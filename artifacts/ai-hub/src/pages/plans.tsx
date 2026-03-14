@@ -112,8 +112,12 @@ export default function Plans() {
                     </span>
                     {plan.monthlyPrice > 0 && <span className="text-black/30 mb-1 text-sm">/月</span>}
                   </div>
-                  <div className="text-xs text-black/50 font-medium mt-1">
-                    {plan.includedCredits.toLocaleString()} クレジット / 月
+                  <div className={`inline-flex items-center gap-1.5 mt-2.5 px-2.5 py-1 rounded-lg ${isPro ? "bg-black/10" : "bg-black/5"}`}>
+                    <Zap className={`w-3 h-3 ${isPro ? "text-black" : "text-black/40"}`} />
+                    <span className={`text-sm font-bold ${isPro ? "text-black" : "text-black/60"}`}>
+                      {plan.includedCredits.toLocaleString()} CR
+                    </span>
+                    <span className={`text-xs ${isPro ? "text-black/50" : "text-black/30"}`}>/月</span>
                   </div>
                 </div>
 
