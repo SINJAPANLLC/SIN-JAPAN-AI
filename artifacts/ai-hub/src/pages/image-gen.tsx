@@ -74,6 +74,7 @@ export default function ImageGen() {
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
 
   const { data: models } = useListModels({ query: { queryKey: ["/api/models", { type: "image" }] } });
@@ -196,15 +197,14 @@ export default function ImageGen() {
       {/* メイン入力ボックス — chat.tsx と同じ inline flex 構造 */}
       <div className="border border-black/12 rounded-2xl bg-white shadow-sm focus-within:border-black/25 focus-within:shadow-md transition-all overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-3">
-          {/* + ボタン（オプションパネル開閉） */}
+          {/* + ボタン（ファイルアップロード） */}
           <button
-            onClick={() => setShowOptions(v => !v)}
-            className={`flex-shrink-0 transition-colors ${
-              showOptions ? "text-black" : "text-black/25 hover:text-black"
-            }`}
+            onClick={() => fileInputRef.current?.click()}
+            className="flex-shrink-0 text-black/25 hover:text-black transition-colors"
           >
             <Plus className="w-5 h-5" />
           </button>
+          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" />
 
           {/* テキストエリア */}
           <textarea
@@ -218,8 +218,17 @@ export default function ImageGen() {
             style={{ height: "24px" }}
           />
 
-          {/* 右側ボタン群（chat.tsx と同じ） */}
+          {/* 右側ボタン群 */}
           <div className="flex items-center gap-1 flex-shrink-0">
+            <button
+              onClick={() => setShowOptions(v => !v)}
+              className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
+                showOptions ? "text-black bg-black/8" : "text-black/25 hover:text-black hover:bg-black/5"
+              }`}
+              title="オプション"
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+            </button>
             <button className="w-8 h-8 flex items-center justify-center rounded-full text-black/25 hover:text-black hover:bg-black/5 transition-colors">
               <Mic className="w-4 h-4" />
             </button>
