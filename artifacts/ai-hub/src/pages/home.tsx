@@ -86,13 +86,10 @@ function AppIcon({ model }: { model: any }) {
 
   if (brand) {
     return (
-      <div
-        className="w-full h-full flex items-center justify-center"
-        style={{ backgroundColor: brand.bg }}
-      >
+      <div className="w-full h-full flex items-center justify-center bg-white">
         <span
           className="font-bold select-none tracking-tight"
-          style={{ color: brand.fg, fontSize: brand.label.length > 2 ? "11px" : "14px" }}
+          style={{ color: brand.bg, fontSize: brand.label.length > 2 ? "11px" : "14px" }}
         >
           {brand.label}
         </span>
@@ -102,8 +99,8 @@ function AppIcon({ model }: { model: any }) {
 
   const initial = model.name.replace(/[^a-zA-Z0-9\u3040-\u9fff]/g, "").charAt(0).toUpperCase() || "A";
   return (
-    <div className="w-full h-full flex items-center justify-center bg-zinc-100">
-      <span className="text-base font-bold text-black/40 select-none">{initial}</span>
+    <div className="w-full h-full flex items-center justify-center bg-white">
+      <span className="text-base font-bold text-black/30 select-none">{initial}</span>
     </div>
   );
 }
