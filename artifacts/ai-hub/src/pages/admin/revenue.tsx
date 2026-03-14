@@ -43,7 +43,7 @@ const marginStyle = (m: number) =>
   : m >= 25 ? "text-orange-500 bg-orange-50 border-orange-200"
   : "text-red-600 bg-red-50 border-red-200";
 
-const TABS = ["概要", "シミュレーター", "プラットフォーム", "資金繰り"] as const;
+const TABS = ["概要", "資金繰り", "シミュレーター", "プラットフォーム"] as const;
 type Tab = typeof TABS[number];
 
 // 入金サイクル（日数）
@@ -82,6 +82,7 @@ export default function AdminRevenue() {
   const [openPlan, setOpenPlan]  = useState<string | null>(null);
   const [mc, setMc] = useState(MODEL_CALC_DEFAULT);
   const [showModelCosts, setShowModelCosts] = useState(false);
+  const [cashMode, setCashMode] = useState<"実績" | "シミュレーション">("実績");
 
   if (loading) return <AdminLayout><div className="text-black/25 text-sm py-20 text-center">読み込み中...</div></AdminLayout>;
 
@@ -785,13 +786,14 @@ export default function AdminRevenue() {
 
       {/* ══════════ 資金繰りタブ ══════════ */}
       {tab === "資金繰り" && (() => {
-        // ── キャッシュフロー計算 ────────────────────────────────────────────────
-        const totalApi2   = simRows.reduce((s, r) => s + r.apiCost, 0);
-        const totalGross2 = simRows.reduce((s, r) => s + r.gross, 0);
+        // ── モード切り替え ────────────────────────────────────────────────────
+        const useActual = cashMode === "実績";
+        const baseGross = useActual ? mrr : simRows.reduce((s, r) => s + r.gross, 0);
+        const baseApi   = useActual ? (creditsUsed * cpCR) : simRows.reduce((s, r) => s + r.apiCost, 0);
 
-        const webRevenue    = totalGross2 * (pSplit.web    / 100);
-        const appleRevenue  = totalGross2 * (pSplit.apple  / 100);
-        const googleRevenue = totalGross2 * (pSplit.google / 100);
+        const webRevenue    = baseGross * (pSplit.web    / 100);
+        const appleRevenue  = baseGross * (pSplit.apple  / 100);
+        const googleRevenue = baseGross * (pSplit.google / 100);
 
         const webFeeTotal    = webRevenue    * PLATFORMS.web.fee;
         const appleFeeTotal  = appleRevenue  * PLATFORMS.apple.fee;
@@ -802,8 +804,8 @@ export default function AdminRevenue() {
         const googleNet = googleRevenue - googleFeeTotal;
 
         // 運転資金：API先払い分のうちApple/Googleから回収されるまで待つ金額
-        const apiForApple  = totalApi2 * (pSplit.apple  / 100);
-        const apiForGoogle = totalApi2 * (pSplit.google / 100);
+        const apiForApple  = baseApi * (pSplit.apple  / 100);
+        const apiForGoogle = baseApi * (pSplit.google / 100);
         const workingCapital = apiForApple * (PAYOUT_DAYS.apple / 30) + apiForGoogle * (PAYOUT_DAYS.google / 30);
 
         // 常時滞留している売掛金（Apple/Google未入金分）
@@ -822,6 +824,35 @@ export default function AdminRevenue() {
 
         return (
           <div className="space-y-5">
+
+            {/* ── モード切り替えトグル ── */}
+            <div className="flex items-center gap-3">
+              <div className="flex items-center bg-black/5 rounded-xl p-1 gap-1">
+                {(["実績", "シミュレーション"] as const).map(m => (
+                  <button key={m} onClick={() => setCashMode(m)}
+                    className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                      cashMode === m ? "bg-black text-white shadow-sm" : "text-black/40 hover:text-black/70"
+                    }`}>
+                    {m}
+                  </button>
+                ))}
+              </div>
+              {useActual ? (
+                <span className="text-xs text-black/40">DBの実データを使用 — MRR {fmt(mrr)} / 消費 {creditsUsed.toLocaleString()} CR</span>
+              ) : (
+                <span className="text-xs text-black/40">シミュレーター設定の数値を使用</span>
+              )}
+            </div>
+
+            {useActual && mrr === 0 && (
+              <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-2xl px-5 py-4">
+                <span className="text-lg mt-0.5">⚠️</span>
+                <div>
+                  <div className="text-sm font-semibold text-amber-700">実績データがまだありません</div>
+                  <div className="text-xs text-amber-600 mt-0.5">現在のMRRは¥0です。シミュレーションモードに切り替えると予測値で確認できます。</div>
+                </div>
+              </div>
+            )}
 
             {/* ── 1. 入金タイミング ── */}
             <div className="bg-white border border-black/8 rounded-2xl p-6">
@@ -871,7 +902,7 @@ export default function AdminRevenue() {
                 <div className="mt-6 grid grid-cols-2 gap-3">
                   <div className="bg-red-50 border border-red-100 rounded-xl p-4">
                     <div className="text-xs text-red-500 font-medium mb-1">今月の先払い支出（API原価）</div>
-                    <div className="text-2xl font-bold text-red-600">{fmt(totalApi2)}</div>
+                    <div className="text-2xl font-bold text-red-600">{fmt(baseApi)}</div>
                     <div className="text-xs text-red-400 mt-0.5">OpenRouter / 月初に発生</div>
                   </div>
                   <div className="bg-green-50 border border-green-100 rounded-xl p-4">
@@ -895,7 +926,7 @@ export default function AdminRevenue() {
 
             {/* ── 2. 運転資金 ── */}
             <div className="bg-white border border-black/8 rounded-2xl p-6">
-              <h3 className="text-sm font-semibold text-black mb-1">必要運転資金（シミュレーター設定ベース）</h3>
+              <h3 className="text-sm font-semibold text-black mb-1">必要運転資金（{useActual ? "実績ベース" : "シミュレーター設定ベース"}）</h3>
               <p className="text-xs text-black/35 mb-5">
                 Apple/Google分のAPI原価は先払いだが、入金は30〜45日後。この間の資金ギャップが「必要運転資金」です。
               </p>
@@ -921,19 +952,19 @@ export default function AdminRevenue() {
                 </div>
                 <div className="bg-black/3 rounded-2xl p-5 flex flex-col justify-center gap-3">
                   <div className="text-xs font-medium text-black/50 mb-2">資金ショートリスク</div>
-                  {webNet >= totalApi2 ? (
+                  {webNet >= baseApi ? (
                     <div className="flex items-start gap-3 bg-green-50 border border-green-200 rounded-xl p-3">
                       <span className="text-xl mt-0.5">✅</span>
                       <div>
                         <div className="text-sm font-semibold text-green-700">Web収益だけでAPI原価をカバー</div>
-                        <div className="text-xs text-green-600 mt-0.5">Webユーザーの収益（{fmt(webNet)}）がAPI総原価（{fmt(totalApi2)}）を上回っています</div>
+                        <div className="text-xs text-green-600 mt-0.5">Webユーザーの収益（{fmt(webNet)}）がAPI総原価（{fmt(baseApi)}）を上回っています</div>
                       </div>
                     </div>
                   ) : (
                     <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl p-3">
                       <span className="text-xl mt-0.5">⚠️</span>
                       <div>
-                        <div className="text-sm font-semibold text-amber-700">月初に {fmt(totalApi2 - webNet)} の資金が必要</div>
+                        <div className="text-sm font-semibold text-amber-700">月初に {fmt(baseApi - webNet)} の資金が必要</div>
                         <div className="text-xs text-amber-600 mt-0.5">Apple/Google入金前にAPI費用を立て替える必要があります。Webユーザー比率を上げると解消します。</div>
                       </div>
                     </div>
