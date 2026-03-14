@@ -556,7 +556,7 @@ export default function ImageGen() {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.35 }}
-                  className="text-3xl font-semibold text-black mb-10 text-center"
+                  className="text-xl sm:text-3xl font-semibold text-black mb-10 text-center break-keep"
                 >
                   どんな画像をつくりますか？
                 </motion.h1>

@@ -335,7 +335,7 @@ export default function CodePage() {
           <div className={`flex flex-col min-h-0 min-w-0 transition-all duration-300 ${isMobile ? (previewBlocks.length > 0 && mobileTab === "editor" ? "hidden" : "flex-1") : (previewBlocks.length > 0 ? "w-[42%]" : "flex-1")}`}>
             {showWelcome ? (
               <div className="flex-1 flex flex-col items-center justify-center px-4">
-                <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-3xl font-semibold text-black mb-10 text-center">どんなコードを書きますか？</motion.h1>
+                <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-xl sm:text-3xl font-semibold text-black mb-10 text-center break-keep">どんなコードを書きますか？</motion.h1>
                 <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="w-full max-w-xl">
                   {inputBox}
                   <p className="text-center text-xs text-black/20 mt-3">SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。</p>

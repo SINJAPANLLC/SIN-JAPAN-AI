@@ -270,7 +270,7 @@ export default function AudioGen() {
           <div className="flex-1 flex flex-col min-w-0">
             {showWelcome ? (
               <div className="flex-1 flex flex-col items-center justify-center px-4">
-                <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-3xl font-semibold text-black mb-10 text-center">どんな音声をつくりますか？</motion.h1>
+                <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-xl sm:text-3xl font-semibold text-black mb-10 text-center break-keep">どんな音声をつくりますか？</motion.h1>
                 <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="w-full max-w-2xl">
                   {inputBox}
                   <p className="text-center text-xs text-black/20 mt-3">SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。</p>
