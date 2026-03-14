@@ -26,6 +26,7 @@ import AdminAgents from "./pages/admin/agents";
 import AdminUsers from "./pages/admin/users";
 import AdminSettings from "./pages/admin/settings";
 import Company from "./pages/company";
+import Settings from "./pages/settings";
 import Terms from "./pages/terms";
 import Privacy from "./pages/privacy";
 import ForgotPassword from "./pages/forgot-password";
@@ -102,6 +103,9 @@ function Router() {
       </Route>
       <Route path="/plans">
         <ProtectedRoute component={Plans} />
+      </Route>
+      <Route path="/settings">
+        <ProtectedRoute component={Settings} />
       </Route>
 
       {/* Protected Admin Routes */}
