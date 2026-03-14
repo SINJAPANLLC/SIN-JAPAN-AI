@@ -51,7 +51,7 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
           >
-            Claude でチャット、画像を生成、動画を作成、カスタムエージェントを構築—すべて一つのインターフェースで。
+            ChatGPT・Claude・Gemini・Grok etc…<br />チャット、画像生成、動画生成、AIエージェントまで。<br />すべてを一つのインターフェースで。
           </motion.p>
           
           <motion.div 
