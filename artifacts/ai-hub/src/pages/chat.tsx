@@ -21,7 +21,7 @@ import {
   Search, Image, Video, Mic, FileText, Code2, Cpu,
   RefreshCw, User as UserIcon, Zap,
   LayoutDashboard, LogOut, CreditCard, Activity, Menu,
-  ChevronDown, X, Check
+  ChevronDown, X
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useQueryClient } from "@tanstack/react-query";
@@ -116,6 +116,13 @@ export default function Chat() {
   const { data: wallet } = useGetCreditWallet({ query: { enabled: isAuthenticated } });
 
   const availableModels = allModels?.filter(m => m.modelType === "text" || m.modelType === "agent") || [];
+
+  const filteredPickerModels = availableModels.filter(m =>
+    !modelSearch.trim() ||
+    m.name.toLowerCase().includes(modelSearch.toLowerCase()) ||
+    (m as any).provider?.name?.toLowerCase().includes(modelSearch.toLowerCase())
+  );
+
   const [selectedModelId, setSelectedModelId] = useState<string>("");
 
   useEffect(() => {
@@ -365,107 +372,115 @@ export default function Chat() {
       {/* ── MAIN AREA ── */}
       <div className="flex-1 flex flex-col min-w-0 bg-white relative">
 
-        {/* ── MODEL PICKER PANEL ── */}
+        {/* ── MODEL PICKER (LP スタイル) ── */}
         <AnimatePresence>
           {showModelPanel && (
-            <>
-              {/* Backdrop */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                className="absolute inset-0 bg-black/10 z-30 backdrop-blur-[1px]"
-                onClick={() => setShowModelPanel(false)}
-              />
-              {/* Slide panel */}
-              <motion.div
-                initial={{ x: "100%" }}
-                animate={{ x: 0 }}
-                exit={{ x: "100%" }}
-                transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-                className="absolute top-0 right-0 h-full w-[340px] bg-white border-l border-black/8 shadow-2xl z-40 flex flex-col"
-              >
-                {/* Panel header */}
-                <div className="flex items-center justify-between px-5 py-4 border-b border-black/6">
-                  <h2 className="font-semibold text-sm text-black">モデルを選択</h2>
-                  <button
-                    onClick={() => setShowModelPanel(false)}
-                    className="w-7 h-7 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              className="absolute inset-0 bg-white z-30 flex flex-col"
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between px-6 py-3 border-b border-black/6 flex-shrink-0">
+                <div className="flex items-center gap-3">
+                  <h2 className="font-semibold text-sm text-black">チャットモデルを選択</h2>
                 </div>
+                <button
+                  onClick={() => setShowModelPanel(false)}
+                  className="w-7 h-7 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
 
-                {/* Search */}
-                <div className="px-4 pt-3 pb-2">
-                  <div className="flex items-center gap-2 border border-black/10 rounded-xl px-3 py-2 bg-black/3 focus-within:border-black/25 transition-colors">
-                    <Search className="w-3.5 h-3.5 text-black/30 flex-shrink-0" />
-                    <input
-                      autoFocus
-                      value={modelSearch}
-                      onChange={e => setModelSearch(e.target.value)}
-                      placeholder="モデルを検索..."
-                      className="flex-1 text-sm bg-transparent outline-none text-black placeholder:text-black/30"
-                    />
-                    {modelSearch && (
-                      <button onClick={() => setModelSearch("")} className="text-black/25 hover:text-black">
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+              {/* Search bar — LP スタイル */}
+              <div className="px-6 py-4 flex-shrink-0">
+                <div className="flex items-center gap-3 border border-black/12 rounded-2xl bg-white shadow-sm px-4 py-3 focus-within:border-black/25 focus-within:shadow-md transition-all">
+                  <Search className="w-4 h-4 text-black/30 flex-shrink-0" />
+                  <input
+                    autoFocus
+                    value={modelSearch}
+                    onChange={e => setModelSearch(e.target.value)}
+                    placeholder="モデルを検索..."
+                    className="flex-1 text-sm bg-transparent outline-none text-black placeholder:text-black/30"
+                  />
+                  {modelSearch && (
+                    <button onClick={() => setModelSearch("")} className="text-black/25 hover:text-black transition-colors">
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Model grid — LP スタイルアイコン */}
+              <div className="flex-1 overflow-y-auto px-6 pb-8">
+                {modelSearch.trim() ? (
+                  /* 検索結果: フラットグリッド */
+                  filteredPickerModels.length === 0 ? (
+                    <div className="py-20 text-center text-black/30 flex flex-col items-center">
+                      <Search className="w-8 h-8 mb-3 opacity-30" />
+                      <p className="text-sm">該当するモデルが見つかりませんでした。</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-x-4 gap-y-6 pt-2">
+                      {filteredPickerModels.map(model => {
+                        const isSelected = model.id.toString() === selectedModelId;
+                        return (
+                          <button
+                            key={model.id}
+                            onClick={() => { setSelectedModelId(model.id.toString()); setShowModelPanel(false); }}
+                            className="flex flex-col items-center gap-1.5 cursor-pointer group"
+                          >
+                            <div className={`w-[68px] h-[68px] rounded-[16px] overflow-hidden border transition-all duration-200 shadow-sm ${
+                              isSelected ? "border-black/40 ring-2 ring-black/20 scale-105" : "border-black/8 group-hover:scale-105"
+                            }`}>
+                              <ModelIcon model={model} />
+                            </div>
+                            <span className={`text-[11px] text-center line-clamp-2 leading-tight w-full transition-colors ${
+                              isSelected ? "text-black font-semibold" : "text-black/55 group-hover:text-black"
+                            }`}>{model.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )
+                ) : (
+                  /* 通常表示: LP と同じ横スクロール行 */
+                  <div className="space-y-8 pt-2">
+                    {/* 全モデルを横スクロールで表示 */}
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-base font-semibold text-black">チャット</h3>
+                        <span className="text-xs text-black/30">{availableModels.length} モデル</span>
+                      </div>
+                      <div className="flex gap-5 overflow-x-auto pb-3 -mx-1 px-1" style={{ scrollbarWidth: "none" }}>
+                        {availableModels.map(model => {
+                          const isSelected = model.id.toString() === selectedModelId;
+                          return (
+                            <button
+                              key={model.id}
+                              onClick={() => { setSelectedModelId(model.id.toString()); setShowModelPanel(false); }}
+                              className="flex flex-col items-center gap-1.5 w-[68px] flex-shrink-0 cursor-pointer group"
+                            >
+                              <div className={`w-[68px] h-[68px] rounded-[16px] overflow-hidden border bg-white transition-all duration-200 shadow-sm ${
+                                isSelected ? "border-black/40 ring-2 ring-black/20 scale-105" : "border-black/8 group-hover:scale-105"
+                              }`}>
+                                <ModelIcon model={model} />
+                              </div>
+                              <span className={`text-[11px] text-center line-clamp-2 leading-tight w-full transition-colors ${
+                                isSelected ? "text-black font-semibold" : "text-black/55 group-hover:text-black"
+                              }`}>{model.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
-                </div>
-
-                {/* Model list */}
-                <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1">
-                  {availableModels
-                    .filter(m => !modelSearch.trim() ||
-                      m.name.toLowerCase().includes(modelSearch.toLowerCase()) ||
-                      m.description?.toLowerCase().includes(modelSearch.toLowerCase()) ||
-                      m.provider?.name?.toLowerCase().includes(modelSearch.toLowerCase())
-                    )
-                    .map(model => {
-                      const isSelected = model.id.toString() === selectedModelId;
-                      return (
-                        <button
-                          key={model.id}
-                          onClick={() => {
-                            setSelectedModelId(model.id.toString());
-                            setShowModelPanel(false);
-                          }}
-                          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors group ${
-                            isSelected
-                              ? "bg-black/6 border border-black/10"
-                              : "hover:bg-black/4 border border-transparent"
-                          }`}
-                        >
-                          {/* Icon */}
-                          <div className="w-9 h-9 rounded-[10px] overflow-hidden flex-shrink-0 border border-black/8 shadow-sm">
-                            <ModelIcon model={model} />
-                          </div>
-                          {/* Info */}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-1.5 mb-0.5">
-                              <span className="text-sm font-medium text-black truncate">{model.name}</span>
-                              {model.badge && (
-                                <span className="text-[10px] bg-black/8 text-black/50 px-1.5 py-0.5 rounded-full flex-shrink-0">{model.badge}</span>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-2">
-                              {model.provider?.name && (
-                                <span className="text-[11px] text-black/35 truncate">{model.provider.name}</span>
-                              )}
-                              <span className="text-[11px] text-black/30 flex-shrink-0">{model.creditCost} cr</span>
-                            </div>
-                          </div>
-                          {/* Check */}
-                          {isSelected && <Check className="w-4 h-4 text-black flex-shrink-0" />}
-                        </button>
-                      );
-                    })}
-                </div>
-              </motion.div>
-            </>
+                )}
+              </div>
+            </motion.div>
           )}
         </AnimatePresence>
 
