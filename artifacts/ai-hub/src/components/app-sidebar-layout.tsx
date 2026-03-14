@@ -7,18 +7,16 @@ import {
   LayoutDashboard, LogOut, CreditCard, Activity
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/hooks/use-auth";
 import { useListConversations, useGetCreditWallet } from "@workspace/api-client-react";
-
 
 const NAV_ITEMS = [
   { label: "チャット",     icon: MessageSquare, href: "/chat" },
   { label: "画像",         icon: Image,         href: "/images" },
   { label: "動画",         icon: Video,         href: "/videos" },
-  { label: "音声",         icon: Mic,           href: "/chat" },
-  { label: "文章",         icon: FileText,      href: "/chat" },
-  { label: "コード",       icon: Code2,         href: "/chat" },
+  { label: "音声",         icon: Mic,           href: "/audio" },
+  { label: "文章",         icon: FileText,      href: "/writing" },
+  { label: "コード",       icon: Code2,         href: "/code" },
   { label: "エージェント", icon: Cpu,           href: "/agents" },
 ];
 
@@ -41,7 +39,6 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [convSearch, setConvSearch] = useState("");
 
-
   const { data: conversations, isLoading: isLoadingConvos } = useListConversations();
   const { data: wallet } = useGetCreditWallet({ query: { enabled: isAuthenticated } });
 
@@ -54,7 +51,6 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
   return (
     <div className="flex h-screen bg-white overflow-hidden">
 
-      {/* ── SIDEBAR ── */}
       <AnimatePresence initial={false}>
         {sidebarOpen && (
           <motion.aside
@@ -62,13 +58,12 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
             animate={{ width: 260 }}
             exit={{ width: 0 }}
             transition={{ duration: 0.2, ease: "easeInOut" }}
-            className="flex-shrink-0 flex flex-col bg-[#f9f9f9] border-r border-black/6 overflow-hidden"
+            className="flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden"
             style={{ minWidth: 0 }}
           >
-            <div className="flex flex-col flex-1 min-w-[260px]">
+            <div className="flex flex-col flex-1 min-w-[260px] overflow-hidden">
 
-              {/* Logo + toggle */}
-              <div className="flex items-center justify-between px-3 pt-4 pb-2">
+              <div className="flex items-center justify-between px-3 pt-4 pb-2 flex-shrink-0">
                 <Link href="/chat">
                   <img
                     src={`${import.meta.env.BASE_URL}images/logo-icon.png`}
@@ -84,8 +79,7 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
                 </button>
               </div>
 
-              {/* New chat + Search */}
-              <div className="px-2 py-1 space-y-1">
+              <div className="px-2 py-1 space-y-1 flex-shrink-0">
                 <button
                   onClick={() => setLocation("/chat")}
                   className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-black/70 hover:text-black hover:bg-black/6 transition-colors font-medium"
@@ -105,8 +99,7 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
                 </div>
               </div>
 
-              {/* Nav */}
-              <div className="px-2 pt-3 pb-1">
+              <div className="px-2 pt-3 pb-1 flex-shrink-0">
                 <p className="px-3 text-[10px] font-semibold text-black/25 uppercase tracking-wider mb-1">メニュー</p>
                 {NAV_ITEMS.map(item => {
                   const isActive = location === item.href || location.startsWith(item.href + "/");
@@ -125,10 +118,9 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
                 })}
               </div>
 
-              {/* Conversations */}
-              <div className="flex-1 overflow-hidden flex flex-col pt-3 px-2">
-                <p className="px-3 text-[10px] font-semibold text-black/25 uppercase tracking-wider mb-1">あなたのチャット</p>
-                <ScrollArea className="flex-1">
+              <div className="flex-1 min-h-0 overflow-hidden flex flex-col pt-3 px-2">
+                <p className="px-3 text-[10px] font-semibold text-black/25 uppercase tracking-wider mb-1 flex-shrink-0">あなたのチャット</p>
+                <div className="flex-1 min-h-0 overflow-y-auto">
                   <div className="space-y-0.5 pr-1">
                     {isLoadingConvos ? (
                       <div className="px-3 py-2 text-xs text-black/30">読み込み中...</div>
@@ -149,11 +141,10 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
                       ))
                     )}
                   </div>
-                </ScrollArea>
+                </div>
               </div>
 
-              {/* User profile */}
-              <div className="px-2 pb-3 pt-2 border-t border-black/6 mt-1 relative">
+              <div className="flex-shrink-0 px-2 pb-3 pt-2 border-t border-black/6 mt-1 relative">
                 <button
                   onClick={() => setShowUserMenu(!showUserMenu)}
                   className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-black/6 transition-colors"
@@ -221,10 +212,7 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
         )}
       </AnimatePresence>
 
-      {/* ── MAIN ── */}
       <div className="flex-1 flex flex-col min-w-0 bg-white">
-
-        {/* Top bar */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-black/6 flex-shrink-0">
           <div className="flex items-center gap-2">
             {!sidebarOpen && (
@@ -250,7 +238,6 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
           </div>
         </div>
 
-        {/* Page content */}
         <div className="flex-1 overflow-y-auto">
           {children}
         </div>
