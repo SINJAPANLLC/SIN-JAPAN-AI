@@ -205,22 +205,19 @@ function LandingPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.15 }}
           >
-            <div className="rounded-2xl border border-black/12 bg-white shadow-sm flex flex-col">
-              <textarea
-                className="w-full px-5 pt-4 pb-2 text-base border-0 outline-none bg-transparent placeholder:text-black/30 resize-none min-h-[60px] leading-relaxed"
+            <div className="rounded-2xl border border-black/12 bg-white shadow-sm flex items-center px-5 py-4 gap-3">
+              <input
+                className="flex-1 text-base border-0 outline-none bg-transparent placeholder:text-black/30"
                 placeholder="チャット、画像生成、動画生成、エージェントを検索..."
-                rows={2}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
-              <div className="flex justify-end px-3 pb-3">
-                <button
-                  className="w-8 h-8 rounded-full bg-black flex items-center justify-center hover:bg-black/80 transition-colors"
-                  tabIndex={-1}
-                >
-                  <ArrowUp className="w-4 h-4 text-white" />
-                </button>
-              </div>
+              <button
+                className="w-8 h-8 rounded-full bg-black flex items-center justify-center hover:bg-black/80 transition-colors flex-shrink-0"
+                tabIndex={-1}
+              >
+                <ArrowUp className="w-4 h-4 text-white" />
+              </button>
             </div>
           </motion.div>
 
