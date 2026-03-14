@@ -590,7 +590,7 @@ export default function Chat() {
                   <div className="flex items-end gap-2 px-4 py-3">
                     <button
                       onClick={() => fileInputRef.current?.click()}
-                      className="flex-shrink-0 text-black/25 hover:text-black transition-colors mb-2"
+                      className="flex-shrink-0 text-black/25 hover:text-black transition-colors mb-1"
                     >
                       <Plus className="w-5 h-5" />
                     </button>
@@ -606,7 +606,7 @@ export default function Chat() {
                       onKeyDown={handleKeyDown}
                       placeholder="質問してみましょう"
                       disabled={!selectedModelId}
-                      className="flex-1 resize-none outline-none text-sm text-black placeholder:text-black/30 bg-transparent leading-relaxed min-h-[24px] max-h-[180px] overflow-y-auto mb-2"
+                      className="flex-1 resize-none outline-none text-sm text-black placeholder:text-black/30 bg-transparent leading-relaxed min-h-[24px] max-h-[180px] overflow-y-auto mb-1"
                       style={{ height: "24px" }}
                     />
                     <div className="flex items-center gap-1 flex-shrink-0 mb-0.5">
@@ -726,7 +726,7 @@ export default function Chat() {
                 <div className="flex items-end gap-2 px-4 py-3">
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex-shrink-0 text-black/25 hover:text-black transition-colors mb-2"
+                    className="flex-shrink-0 text-black/25 hover:text-black transition-colors mb-1"
                   >
                     <Plus className="w-5 h-5" />
                   </button>
@@ -740,7 +740,7 @@ export default function Chat() {
                     }}
                     onKeyDown={handleKeyDown}
                     placeholder="メッセージを入力..."
-                    className="flex-1 resize-none outline-none text-sm text-black placeholder:text-black/30 bg-transparent leading-relaxed min-h-[24px] max-h-[180px] overflow-y-auto select-text mb-2"
+                    className="flex-1 resize-none outline-none text-sm text-black placeholder:text-black/30 bg-transparent leading-relaxed min-h-[24px] max-h-[180px] overflow-y-auto select-text mb-1"
                     style={{ height: "24px" }}
                   />
                   <div className="flex items-center gap-1 flex-shrink-0 mb-0.5">
