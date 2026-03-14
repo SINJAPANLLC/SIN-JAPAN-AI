@@ -15,7 +15,6 @@ import {
   getListConversationsQueryKey,
 } from "@workspace/api-client-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Bot, Plus, MessageSquare, Loader2, PenSquare,
   Search, Image, Video, Mic, FileText, Code2, Cpu,
@@ -307,7 +306,7 @@ export default function Chat() {
               {/* Conversations */}
               <div className="flex-1 min-h-0 overflow-hidden flex flex-col pt-3 px-2">
                 <p className="px-3 text-[10px] font-semibold text-black/25 uppercase tracking-wider mb-1">あなたのチャット</p>
-                <ScrollArea className="flex-1">
+                <div className="flex-1 overflow-y-auto">
                   <div className="space-y-0.5 pr-1">
                     {isLoadingConvos ? (
                       <div className="px-3 py-2 text-xs text-black/30">読み込み中...</div>
@@ -335,7 +334,7 @@ export default function Chat() {
                       })
                     )}
                   </div>
-                </ScrollArea>
+                </div>
               </div>
 
               {/* User profile */}

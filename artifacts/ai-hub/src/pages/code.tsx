@@ -9,7 +9,6 @@ import {
   useSendMessage, useListMessages,
 } from "@workspace/api-client-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Bot, Plus, Loader2, PenSquare, Search,
   Image, Video, Mic, FileText, Code2, Cpu,
@@ -161,7 +160,7 @@ export default function CodePage() {
               </div>
               <div className="flex-1 min-h-0 overflow-hidden flex flex-col pt-3 px-2">
                 <p className="px-3 text-[10px] font-semibold text-black/25 uppercase tracking-wider mb-1">コード履歴</p>
-                <ScrollArea className="flex-1">
+                <div className="flex-1 overflow-y-auto">
                   {filteredConvs.length === 0
                     ? <p className="px-3 py-2 text-xs text-black/30">{histSearch ? "見つかりません" : "まだコードがありません"}</p>
                     : filteredConvs.map((c: any) => (
@@ -171,7 +170,7 @@ export default function CodePage() {
                       </button>
                     ))
                   }
-                </ScrollArea>
+                </div>
               </div>
               <div className="px-2 pb-3 pt-2 border-t border-black/6 mt-1 relative">
                 <button onClick={() => setShowUserMenu(!showUserMenu)} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-black/6 transition-colors">
