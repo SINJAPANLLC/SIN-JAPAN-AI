@@ -152,10 +152,18 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req, 
     .where(eq(messagesTable.conversationId, conversationId))
     .orderBy(messagesTable.createdAt);
 
+  const systemPrompts: Record<string, string> = {
+    chat:    `あなたは「SIN JAPAN AI」の汎用AIアシスタントです。丁寧でわかりやすい日本語で回答してください。`,
+    writing: `あなたは「SIN JAPAN AI」のプロライターです。ユーザーの要望に応じて、構成・表現・文体に優れた日本語の文章を作成してください。ブログ記事、メール、プレスリリース、物語など、どんなジャンルにも対応します。`,
+    code:    `あなたは「SIN JAPAN AI」の上級エンジニアです。ユーザーの要望に応じて、正確で読みやすいコードを生成・解説してください。言語は指定がない限りユーザーの意図に合わせて選択し、コードブロックで出力してください。`,
+    agent:   `あなたは「SIN JAPAN AI」の自律型AIエージェントです。ユーザーのタスクを分解し、ステップバイステップで解決策を提示してください。必要なら調査・計画・実行の順で丁寧に進めてください。`,
+  };
+  const systemPrompt = systemPrompts[conv.type] ?? systemPrompts["chat"];
+
   const chatMessages: OpenAI.ChatCompletionMessageParam[] = [
     {
       role: "system",
-      content: `あなたは「SIN JAPAN AI」というAIアシスタントです。丁寧な日本語で回答してください。モデル名: ${modelName}`,
+      content: `${systemPrompt} (使用モデル: ${modelName})`,
     },
     ...priorMessages.map((m) => ({
       role: m.role as "user" | "assistant",

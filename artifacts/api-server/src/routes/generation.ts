@@ -3,6 +3,12 @@ import { db, generationJobsTable, aiModelsTable, categoriesTable, providersTable
 import { eq, and, desc } from "drizzle-orm";
 import { requireAuth } from "../lib/auth.js";
 import { deductCredits } from "../lib/credits.js";
+import OpenAI from "openai";
+
+const openai = new OpenAI({
+  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+});
 
 const router: IRouter = Router();
 
@@ -43,9 +49,10 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
   if (!type || !prompt) { res.status(400).json({ error: "Type and prompt are required" }); return; }
 
   let creditCost = 5;
+  let modelName = "AI";
   if (aiModelId) {
     const [model] = await db.select().from(aiModelsTable).where(eq(aiModelsTable.id, aiModelId));
-    if (model) creditCost = model.creditCost;
+    if (model) { creditCost = model.creditCost; modelName = model.name; }
   }
 
   const [wallet] = await db.select().from(creditWalletsTable).where(eq(creditWalletsTable.userId, user.id));
@@ -55,12 +62,60 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
   }
 
   const allParams = { ...params, negativePrompt };
+  const startTime = Date.now();
+  let resultData: string[] = [];
+  let status = "completed";
 
-  // TODO: Integrate with actual image/video generation APIs (e.g., Replicate, RunwayML, etc.)
-  // For now, create a mock completed job with placeholder results
-  const mockResult = type === "image"
-    ? ["/images/pattern-mesh.png"]
-    : [];
+  try {
+    if (type === "image") {
+      // DALL-E 3 で画像生成
+      const imageResponse = await openai.images.generate({
+        model: "dall-e-3",
+        prompt: prompt,
+        n: 1,
+        size: "1024x1024",
+        quality: "standard",
+      });
+      const imageUrl = imageResponse.data?.[0]?.url;
+      if (imageUrl) resultData = [imageUrl];
+    } else if (type === "video") {
+      // ChatGPT で動画シナリオを生成
+      const completion = await openai.chat.completions.create({
+        model: "gpt-5.2",
+        max_completion_tokens: 2048,
+        messages: [
+          {
+            role: "system",
+            content: "あなたはプロの動画ディレクターです。ユーザーのプロンプトに基づいて、詳細な動画シナリオ（シーン構成・ナレーション・演出の指示）を日本語で作成してください。",
+          },
+          { role: "user", content: prompt },
+        ],
+      });
+      const script = completion.choices[0]?.message?.content ?? "";
+      resultData = [script];
+    } else if (type === "audio") {
+      // ChatGPT で音声ナレーションを生成
+      const completion = await openai.chat.completions.create({
+        model: "gpt-5.2",
+        max_completion_tokens: 2048,
+        messages: [
+          {
+            role: "system",
+            content: "あなたはプロのナレーター・音声コンテンツクリエイターです。ユーザーのプロンプトに基づいて、読み上げ用の自然な日本語テキスト（ナレーション原稿）を作成してください。",
+          },
+          { role: "user", content: prompt },
+        ],
+      });
+      const narration = completion.choices[0]?.message?.content ?? "";
+      resultData = [narration];
+    }
+  } catch (err: any) {
+    console.error("Generation error:", err?.message);
+    status = "failed";
+    resultData = [];
+  }
+
+  const latencyMs = Date.now() - startTime;
 
   const [job] = await db.insert(generationJobsTable).values({
     userId: user.id,
@@ -68,8 +123,8 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
     aiModelId: aiModelId || null,
     prompt,
     paramsJson: JSON.stringify(allParams),
-    status: "completed",
-    resultJson: JSON.stringify(mockResult),
+    status,
+    resultJson: JSON.stringify(resultData),
     creditUsed: creditCost,
     rawCost: creditCost * 0.01,
   }).returning();
@@ -79,12 +134,12 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
     userId: user.id,
     aiModelId: aiModelId || null,
     requestType: type,
-    inputUnits: 1,
-    outputUnits: 1,
+    inputUnits: prompt.split(" ").length,
+    outputUnits: resultData.join("").split(" ").length,
     rawCost: creditCost * 0.01,
     creditUsed: creditCost,
-    latencyMs: 2000,
-    status: "success",
+    latencyMs,
+    status: status === "completed" ? "success" : "error",
   });
 
   const result = await jobWithModel(job);

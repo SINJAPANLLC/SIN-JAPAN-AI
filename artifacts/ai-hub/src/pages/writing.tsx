@@ -98,7 +98,7 @@ export default function WritingPage() {
     try {
       let convId = activeConvId;
       if (!convId) {
-        const conv = await createConv.mutateAsync({ data: { aiModelId: parseInt(selectedModelId, 10), title: p.slice(0, 60) } });
+        const conv = await createConv.mutateAsync({ data: { type: "writing", aiModelId: parseInt(selectedModelId, 10), title: p.slice(0, 60) } as any });
         convId = conv.id; setActiveConvId(convId);
       }
       await sendMsg.mutateAsync({ conversationId: convId!, data: { content: p, role: "user" } as any });

@@ -277,7 +277,9 @@ export default function VideoGen() {
                               : job.status === "failed"
                               ? <div className="bg-red-50 border border-red-100 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-red-400">生成に失敗しました。</div>
                               : job.resultUrls?.[0]
-                              ? <div className="space-y-2"><video src={job.resultUrls[0]} controls className="max-w-sm rounded-2xl border border-black/8" /><a href={job.resultUrls[0]} download className="flex items-center gap-1 text-xs text-black/30 hover:text-black/60 px-1"><Download className="w-3 h-3" />保存</a></div>
+                              ? job.resultUrls[0].startsWith("http")
+                                ? <div className="space-y-2"><video src={job.resultUrls[0]} controls className="max-w-sm rounded-2xl border border-black/8" /><a href={job.resultUrls[0]} download className="flex items-center gap-1 text-xs text-black/30 hover:text-black/60 px-1"><Download className="w-3 h-3" />保存</a></div>
+                                : <div className="bg-black/4 border border-black/8 rounded-2xl rounded-tl-sm px-5 py-4 text-sm text-black/80 whitespace-pre-wrap leading-relaxed max-w-2xl">{job.resultUrls[0]}</div>
                               : null
                             }
                           </div>
