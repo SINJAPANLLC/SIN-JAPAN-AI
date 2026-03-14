@@ -801,7 +801,6 @@ export default function AdminRevenue() {
 
             {useActual && mrr === 0 && (
               <div className="flex items-start gap-3 bg-black/5 border border-black/10 rounded-2xl px-5 py-4">
-                <span className="text-lg mt-0.5">⚠️</span>
                 <div>
                   <div className="text-sm font-semibold text-black">実績データがまだありません</div>
                   <div className="text-xs text-black/50 mt-0.5">現在のMRRは¥0です。シミュレーションモードに切り替えると予測値で確認できます。</div>
@@ -908,20 +907,14 @@ export default function AdminRevenue() {
                 <div className="bg-black/3 rounded-2xl p-5 flex flex-col justify-center gap-3">
                   <div className="text-xs font-medium text-black/50 mb-2">資金ショートリスク</div>
                   {webNet >= baseApi ? (
-                    <div className="flex items-start gap-3 bg-black/5 border border-black/10 rounded-xl p-3">
-                      <span className="text-xl mt-0.5">✅</span>
-                      <div>
-                        <div className="text-sm font-semibold text-black">Web収益だけでAPI原価をカバー</div>
-                        <div className="text-xs text-black/50 mt-0.5">Webユーザーの収益（{fmt(webNet)}）がAPI総原価（{fmt(baseApi)}）を上回っています</div>
-                      </div>
+                    <div className="bg-black/5 border border-black/10 rounded-xl p-3">
+                      <div className="text-sm font-semibold text-black">Web収益だけでAPI原価をカバー</div>
+                      <div className="text-xs text-black/50 mt-0.5">Webユーザーの収益（{fmt(webNet)}）がAPI総原価（{fmt(baseApi)}）を上回っています</div>
                     </div>
                   ) : (
-                    <div className="flex items-start gap-3 bg-black/5 border border-black/10 rounded-xl p-3">
-                      <span className="text-xl mt-0.5">⚠️</span>
-                      <div>
-                        <div className="text-sm font-semibold text-black">月初に {fmt(baseApi - webNet)} の資金が必要</div>
-                        <div className="text-xs text-black/50 mt-0.5">Apple/Google入金前にAPI費用を立て替える必要があります。Webユーザー比率を上げると解消します。</div>
-                      </div>
+                    <div className="bg-black/5 border border-black/10 rounded-xl p-3">
+                      <div className="text-sm font-semibold text-black">月初に {fmt(baseApi - webNet)} の資金が必要</div>
+                      <div className="text-xs text-black/50 mt-0.5">Apple/Google入金前にAPI費用を立て替える必要があります。Webユーザー比率を上げると解消します。</div>
                     </div>
                   )}
                 </div>
