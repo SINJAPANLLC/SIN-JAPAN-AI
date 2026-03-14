@@ -12,7 +12,7 @@ import {
   Bot, Plus, Loader2, PenSquare, Search,
   Image, Video, Mic, FileText, Code2, Cpu,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
-  Activity, Menu, ChevronDown, X, ArrowUp,
+  Settings, HelpCircle, Menu, ChevronDown, X, ArrowUp,
   User as UserIcon, ChevronRight,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
@@ -170,7 +170,8 @@ export default function AgentPage() {
                     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }}
                       className="absolute bottom-full left-2 right-2 mb-1 bg-white border border-black/10 rounded-xl shadow-lg overflow-hidden z-50">
                       {wallet && <div className="px-3 py-2 border-b border-black/6 flex items-center gap-2 text-xs text-black/50"><Zap className="w-3.5 h-3.5" />{wallet.balance.toLocaleString()} クレジット</div>}
-                      {[{ href: "/profile", icon: UserIcon, label: "プロフィール" }, { href: "/credits", icon: Zap, label: "クレジット" }, { href: "/plans", icon: CreditCard, label: "プラン・料金" }, { href: "/history", icon: Activity, label: "利用履歴" }, ...(user?.role === "admin" ? [{ href: "/admin", icon: LayoutDashboard, label: "管理ダッシュボード" }] : [])].map(i => (
+                      {[{ href: "/profile", icon: UserIcon, label: "プロフィール" }, { href: "/credits", icon: Zap, label: "クレジット" }, { href: "/plans", icon: CreditCard, label: "料金プラン" }, { href: "/settings", icon: Settings, label: "設定" },
+                          { href: "/help",     icon: HelpCircle,  label: "ヘルプ" }, ...(user?.role === "admin" ? [{ href: "/admin", icon: LayoutDashboard, label: "管理ダッシュボード" }] : [])].map(i => (
                         <Link key={i.href} href={i.href}><button onClick={() => setShowUserMenu(false)} className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-black/70 hover:text-black hover:bg-black/5 transition-colors"><i.icon className="w-4 h-4" />{i.label}</button></Link>
                       ))}
                       <div className="border-t border-black/6" />

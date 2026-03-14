@@ -180,8 +180,9 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
                       {[
                         { href: "/profile", icon: UserIcon,       label: "プロフィール" },
                         { href: "/credits", icon: Zap,            label: "クレジット" },
-                        { href: "/plans",   icon: CreditCard,     label: "プラン・料金" },
-                        { href: "/history", icon: Activity,       label: "利用履歴" },
+                        { href: "/plans",   icon: CreditCard,     label: "料金プラン" },
+                        { href: "/settings", icon: Settings, label: "設定" },
+                          { href: "/help",     icon: HelpCircle,  label: "ヘルプ" },
                         ...(user?.role === "admin" ? [{ href: "/admin", icon: LayoutDashboard, label: "管理ダッシュボード" }] : []),
                       ].map(item => (
                         <Link key={item.href} href={item.href}>
