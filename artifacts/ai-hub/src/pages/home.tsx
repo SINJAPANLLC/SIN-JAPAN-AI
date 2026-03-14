@@ -37,7 +37,8 @@ function AppIcon({ model }: { model: any }) {
   const [imgFailed, setImgFailed] = useState(false);
   const [fallbackFailed, setFallbackFailed] = useState(false);
 
-  const src = (model.thumbnailUrl && !imgFailed) ? model.thumbnailUrl : FALLBACK_ICON;
+  const rawSrc = (model.thumbnailUrl && !imgFailed) ? model.thumbnailUrl : FALLBACK_ICON;
+  const src = rawSrc.startsWith("http") ? rawSrc : import.meta.env.BASE_URL + rawSrc;
 
   if (!fallbackFailed) {
     return (

@@ -40,8 +40,9 @@ function ModelIcon({ model }: { model: any }) {
   const [imgFailed, setImgFailed] = useState(false);
   const slug = model.provider?.slug ?? "";
   const brand = providerBrand[slug];
-  if (model.thumbnailUrl && !imgFailed) {
-    return <img src={model.thumbnailUrl} alt={model.name} className="w-full h-full object-cover" onError={() => setImgFailed(true)} />;
+  const iconSrc = model.thumbnailUrl ? (model.thumbnailUrl.startsWith("http") ? model.thumbnailUrl : import.meta.env.BASE_URL + model.thumbnailUrl) : null;
+  if (iconSrc && !imgFailed) {
+    return <img src={iconSrc} alt={model.name} className="w-full h-full object-cover mix-blend-multiply" onError={() => setImgFailed(true)} />;
   }
   if (brand) {
     return (
