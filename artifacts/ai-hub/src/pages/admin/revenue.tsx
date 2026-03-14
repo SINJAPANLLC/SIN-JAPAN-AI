@@ -800,11 +800,11 @@ export default function AdminRevenue() {
             </div>
 
             {useActual && mrr === 0 && (
-              <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-2xl px-5 py-4">
+              <div className="flex items-start gap-3 bg-black/5 border border-black/10 rounded-2xl px-5 py-4">
                 <span className="text-lg mt-0.5">⚠️</span>
                 <div>
-                  <div className="text-sm font-semibold text-amber-700">実績データがまだありません</div>
-                  <div className="text-xs text-amber-600 mt-0.5">現在のMRRは¥0です。シミュレーションモードに切り替えると予測値で確認できます。</div>
+                  <div className="text-sm font-semibold text-black">実績データがまだありません</div>
+                  <div className="text-xs text-black/50 mt-0.5">現在のMRRは¥0です。シミュレーションモードに切り替えると予測値で確認できます。</div>
                 </div>
               </div>
             )}
@@ -855,25 +855,25 @@ export default function AdminRevenue() {
                   })}
                 </div>
                 <div className="mt-6 grid grid-cols-2 gap-3">
-                  <div className="bg-red-50 border border-red-100 rounded-xl p-4">
-                    <div className="text-xs text-red-500 font-medium mb-1">今月の先払い支出（API原価）</div>
-                    <div className="text-2xl font-bold text-red-600">{fmt(baseApi)}</div>
-                    <div className="text-xs text-red-400 mt-0.5">OpenRouter / 月初に発生</div>
+                  <div className="bg-black rounded-xl p-4">
+                    <div className="text-xs text-white/50 font-medium mb-1">今月の先払い支出（API原価）</div>
+                    <div className="text-2xl font-bold text-white">{fmt(baseApi)}</div>
+                    <div className="text-xs text-white/35 mt-0.5">OpenRouter / 月初に発生</div>
                   </div>
-                  <div className="bg-green-50 border border-green-100 rounded-xl p-4">
-                    <div className="text-xs text-green-600 font-medium mb-1">今月すぐ入金（Web分）</div>
-                    <div className="text-2xl font-bold text-green-700">{fmt(webNet)}</div>
-                    <div className="text-xs text-green-500 mt-0.5">Square / T+2日</div>
+                  <div className="bg-black/8 border border-black/8 rounded-xl p-4">
+                    <div className="text-xs text-black/50 font-medium mb-1">今月すぐ入金（Web分）</div>
+                    <div className="text-2xl font-bold text-black">{fmt(webNet)}</div>
+                    <div className="text-xs text-black/35 mt-0.5">Square / T+2日</div>
                   </div>
-                  <div className="bg-amber-50 border border-amber-100 rounded-xl p-4">
-                    <div className="text-xs text-amber-600 font-medium mb-1">30日後に入金（Google分）</div>
-                    <div className="text-2xl font-bold text-amber-700">{fmt(googleNet)}</div>
-                    <div className="text-xs text-amber-500 mt-0.5">Google Play / 翌月15日</div>
+                  <div className="bg-black/5 border border-black/8 rounded-xl p-4">
+                    <div className="text-xs text-black/50 font-medium mb-1">30日後に入金（Google分）</div>
+                    <div className="text-2xl font-bold text-black">{fmt(googleNet)}</div>
+                    <div className="text-xs text-black/35 mt-0.5">Google Play / 翌月15日</div>
                   </div>
-                  <div className="bg-orange-50 border border-orange-100 rounded-xl p-4">
-                    <div className="text-xs text-orange-600 font-medium mb-1">45日後に入金（Apple分）</div>
-                    <div className="text-2xl font-bold text-orange-700">{fmt(appleNet)}</div>
-                    <div className="text-xs text-orange-500 mt-0.5">App Store / 翌々月1日</div>
+                  <div className="bg-black/3 border border-black/8 rounded-xl p-4">
+                    <div className="text-xs text-black/50 font-medium mb-1">45日後に入金（Apple分）</div>
+                    <div className="text-2xl font-bold text-black">{fmt(appleNet)}</div>
+                    <div className="text-xs text-black/35 mt-0.5">App Store / 翌々月1日</div>
                   </div>
                 </div>
               </div>
@@ -908,19 +908,19 @@ export default function AdminRevenue() {
                 <div className="bg-black/3 rounded-2xl p-5 flex flex-col justify-center gap-3">
                   <div className="text-xs font-medium text-black/50 mb-2">資金ショートリスク</div>
                   {webNet >= baseApi ? (
-                    <div className="flex items-start gap-3 bg-green-50 border border-green-200 rounded-xl p-3">
+                    <div className="flex items-start gap-3 bg-black/5 border border-black/10 rounded-xl p-3">
                       <span className="text-xl mt-0.5">✅</span>
                       <div>
-                        <div className="text-sm font-semibold text-green-700">Web収益だけでAPI原価をカバー</div>
-                        <div className="text-xs text-green-600 mt-0.5">Webユーザーの収益（{fmt(webNet)}）がAPI総原価（{fmt(baseApi)}）を上回っています</div>
+                        <div className="text-sm font-semibold text-black">Web収益だけでAPI原価をカバー</div>
+                        <div className="text-xs text-black/50 mt-0.5">Webユーザーの収益（{fmt(webNet)}）がAPI総原価（{fmt(baseApi)}）を上回っています</div>
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                    <div className="flex items-start gap-3 bg-black/5 border border-black/10 rounded-xl p-3">
                       <span className="text-xl mt-0.5">⚠️</span>
                       <div>
-                        <div className="text-sm font-semibold text-amber-700">月初に {fmt(baseApi - webNet)} の資金が必要</div>
-                        <div className="text-xs text-amber-600 mt-0.5">Apple/Google入金前にAPI費用を立て替える必要があります。Webユーザー比率を上げると解消します。</div>
+                        <div className="text-sm font-semibold text-black">月初に {fmt(baseApi - webNet)} の資金が必要</div>
+                        <div className="text-xs text-black/50 mt-0.5">Apple/Google入金前にAPI費用を立て替える必要があります。Webユーザー比率を上げると解消します。</div>
                       </div>
                     </div>
                   )}
