@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { AdminLayout } from "@/components/layout";
-import { TrendingUp, Users, Zap, ArrowRight, Info, ChevronDown, ChevronUp } from "lucide-react";
+import { TrendingUp, Users, Zap, ArrowRight, Info, ChevronDown, ChevronUp, Globe } from "lucide-react";
+import { SiApple, SiGoogle } from "react-icons/si";
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip,
   ComposedChart, Bar, Line, Legend,
@@ -24,9 +25,9 @@ const CREDIT_PACKAGES = [
 ];
 
 const PLATFORMS = {
-  web:    { name: "Web (Square)", icon: "🌐", fee: 0.0325, color: "#000",    bg: "bg-black",    light: "bg-black/8",   text: "text-black"   },
-  apple:  { name: "App Store",    icon: "🍎", fee: 0.15,   color: "#6b7280", bg: "bg-gray-500", light: "bg-gray-100",  text: "text-gray-600" },
-  google: { name: "Google Play",  icon: "▶",  fee: 0.15,   color: "#9ca3af", bg: "bg-gray-400", light: "bg-gray-50",   text: "text-gray-500" },
+  web:    { name: "Web (Square)", Icon: Globe,    fee: 0.0325, color: "#000",    bg: "bg-black",    light: "bg-black/8",   text: "text-black"   },
+  apple:  { name: "App Store",    Icon: SiApple,  fee: 0.15,   color: "#6b7280", bg: "bg-gray-500", light: "bg-gray-100",  text: "text-gray-600" },
+  google: { name: "Google Play",  Icon: SiGoogle, fee: 0.15,   color: "#9ca3af", bg: "bg-gray-400", light: "bg-gray-50",   text: "text-gray-500" },
 };
 
 const COST_SCENARIOS = {
@@ -271,7 +272,10 @@ export default function AdminRevenue() {
                   return (
                     <div key={pk}>
                       <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-sm text-black/70">{p.icon} {p.name}</span>
+                        <span className="flex items-center gap-2 text-sm text-black/70">
+                          <p.Icon className="w-3.5 h-3.5 flex-shrink-0" />
+                          {p.name}
+                        </span>
                         <div className="flex items-center gap-2">
                           <span className="text-xs text-black/40 bg-black/5 px-2 py-0.5 rounded-full">
                             手数料 {(p.fee * 100).toFixed(2)}%
@@ -304,9 +308,9 @@ export default function AdminRevenue() {
                 <div className="bg-gray-200 transition-all rounded-r-xl" style={{ width: `${pSplit.google}%` }} />
               </div>
               <div className="flex justify-between text-[11px] text-black/40 mt-1.5">
-                <span>🌐 Web {pSplit.web}%</span>
-                <span>🍎 Apple {pSplit.apple}%</span>
-                <span>▶ Google {pSplit.google}%</span>
+                <span className="flex items-center gap-1"><Globe className="w-3 h-3" /> Web {pSplit.web}%</span>
+                <span className="flex items-center gap-1"><SiApple className="w-3 h-3" /> Apple {pSplit.apple}%</span>
+                <span className="flex items-center gap-1"><SiGoogle className="w-3 h-3" /> Google {pSplit.google}%</span>
               </div>
 
               {/* API原価シナリオ */}
@@ -425,9 +429,9 @@ export default function AdminRevenue() {
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
                         {[
                           { label: "総売上", value: fmt(r.gross), note: `${r.u}名分` },
-                          { label: "🍎 Apple手数料", value: `－ ${fmt(r.appleFee)}`, note: `${(PLATFORMS.apple.fee*100).toFixed(0)}% × ${pSplit.apple}%分` },
-                          { label: "▶ Google手数料", value: `－ ${fmt(r.googleFee)}`, note: `${(PLATFORMS.google.fee*100).toFixed(0)}% × ${pSplit.google}%分` },
-                          { label: "🌐 Web手数料", value: `－ ${fmt(r.webFee)}`, note: `${(PLATFORMS.web.fee*100).toFixed(2)}% × ${pSplit.web}%分` },
+                          { label: "Apple手数料", value: `－ ${fmt(r.appleFee)}`, note: `${(PLATFORMS.apple.fee*100).toFixed(0)}% × ${pSplit.apple}%分` },
+                          { label: "Google手数料", value: `－ ${fmt(r.googleFee)}`, note: `${(PLATFORMS.google.fee*100).toFixed(0)}% × ${pSplit.google}%分` },
+                          { label: "Web手数料", value: `－ ${fmt(r.webFee)}`, note: `${(PLATFORMS.web.fee*100).toFixed(2)}% × ${pSplit.web}%分` },
                           { label: "API原価", value: `－ ${fmt(r.apiCost)}`, note: `${r.credits.toLocaleString()}CR × ¥${cpCR}` },
                           { label: "粗利益", value: fmt(r.profit), note: `粗利率 ${r.price>0?pct(r.margin):"—"}` },
                         ].map((item, i) => (
@@ -495,7 +499,9 @@ export default function AdminRevenue() {
               const isWeb = pk === "web";
               return (
                 <div key={pk} className={`rounded-2xl p-6 ${isWeb ? "bg-black text-white" : "bg-white border border-black/8"}`}>
-                  <div className="text-3xl mb-3">{p.icon}</div>
+                  <div className="mb-4">
+                    <p.Icon className={`w-8 h-8 ${isWeb ? "text-white" : "text-black/70"}`} />
+                  </div>
                   <div className={`text-base font-bold mb-1 ${isWeb ? "text-white" : "text-black"}`}>{p.name}</div>
                   <div className={`text-5xl font-bold mb-3 ${isWeb ? "text-white" : "text-black"}`}>
                     {(p.fee * 100).toFixed(2)}%
@@ -557,7 +563,7 @@ export default function AdminRevenue() {
                         return (
                           <div key={pk} className="border border-black/8 rounded-xl p-4">
                             <div className="flex items-center gap-2 mb-3">
-                              <span>{plat.icon}</span>
+                              <plat.Icon className="w-3.5 h-3.5 text-black/50 flex-shrink-0" />
                               <span className="text-xs font-medium text-black/60">{plat.name}</span>
                             </div>
                             {/* Flow visual */}
@@ -599,11 +605,16 @@ export default function AdminRevenue() {
                   <tr className="border-b border-black/8">
                     <th className="text-left text-xs font-medium text-black/35 pb-3 pr-4">パッケージ</th>
                     <th className="text-right text-xs font-medium text-black/35 pb-3 pr-4">定価</th>
-                    {(Object.keys(PLATFORMS) as (keyof typeof PLATFORMS)[]).map(pk => (
-                      <th key={pk} className="text-right text-xs font-medium text-black/35 pb-3 px-3">
-                        {PLATFORMS[pk].icon} 手取り
-                      </th>
-                    ))}
+                    {(Object.keys(PLATFORMS) as (keyof typeof PLATFORMS)[]).map(pk => {
+                      const Ic = PLATFORMS[pk].Icon;
+                      return (
+                        <th key={pk} className="text-right text-xs font-medium text-black/35 pb-3 px-3">
+                          <span className="inline-flex items-center justify-end gap-1">
+                            <Ic className="w-3 h-3" /> 手取り
+                          </span>
+                        </th>
+                      );
+                    })}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-black/4">
