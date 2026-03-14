@@ -41,8 +41,8 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
           >
-            ひとつのプランで、<br />
-            <span className="text-black/50">すべての AI。</span>
+            8IN JAPAN AI で<br />
+            <span className="text-black/50">すべての AI がつかえる。</span>
           </motion.h1>
           
           <motion.p 
