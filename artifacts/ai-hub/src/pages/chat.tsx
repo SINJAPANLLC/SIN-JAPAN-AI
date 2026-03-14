@@ -606,7 +606,7 @@ export default function Chat() {
                       onKeyDown={handleKeyDown}
                       placeholder="質問してみましょう"
                       disabled={!selectedModelId}
-                      className="flex-1 resize-none outline-none text-sm text-black placeholder:text-black/30 bg-transparent leading-relaxed min-h-[24px] max-h-[180px] overflow-y-auto"
+                      className="flex-1 resize-none outline-none text-sm text-black placeholder:text-black/30 bg-transparent leading-relaxed min-h-[24px] max-h-[180px] overflow-y-auto mb-2"
                       style={{ height: "24px" }}
                     />
                     <div className="flex items-center gap-1 flex-shrink-0 mb-0.5">
@@ -740,7 +740,7 @@ export default function Chat() {
                     }}
                     onKeyDown={handleKeyDown}
                     placeholder="メッセージを入力..."
-                    className="flex-1 resize-none outline-none text-sm text-black placeholder:text-black/30 bg-transparent leading-relaxed min-h-[24px] max-h-[180px] overflow-y-auto select-text"
+                    className="flex-1 resize-none outline-none text-sm text-black placeholder:text-black/30 bg-transparent leading-relaxed min-h-[24px] max-h-[180px] overflow-y-auto select-text mb-2"
                     style={{ height: "24px" }}
                   />
                   <div className="flex items-center gap-1 flex-shrink-0 mb-0.5">
