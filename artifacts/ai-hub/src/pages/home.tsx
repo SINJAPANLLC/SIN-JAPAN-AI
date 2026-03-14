@@ -146,13 +146,34 @@ export default function Home() {
       <section className="relative pt-20 pb-14 overflow-hidden flex items-center justify-center">
         <div className="relative z-10 container px-4 md:px-6 mx-auto flex flex-col items-center text-center">
           <motion.h1
-            className="text-3xl md:text-4xl font-bold tracking-tight mb-6 text-black"
+            className="text-5xl md:text-7xl font-bold tracking-tighter mb-5 max-w-4xl text-black"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.05 }}
+            transition={{ duration: 0.5, delay: 0.05 }}
+          >
+            SIN JAPAN AI で<br />
+            <span className="text-black/50">すべての AI がつかえる。</span>
+          </motion.h1>
+
+          <motion.p
+            className="text-base md:text-lg text-black/40 mb-8 max-w-xl leading-relaxed"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.15 }}
+          >
+            ChatGPT・Claude・Gemini・Grok etc…<br />
+            チャット、画像生成、動画生成、AIエージェントまで。<br />
+            すべてを一つのインターフェースで。
+          </motion.p>
+
+          <motion.h2
+            className="text-2xl md:text-3xl font-bold tracking-tight mb-5 text-black"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.2 }}
           >
             何をお手伝いしましょうか？
-          </motion.h1>
+          </motion.h2>
 
           <motion.div
             className="w-full max-w-2xl relative"
