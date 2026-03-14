@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
@@ -34,7 +35,8 @@ const NAV_ITEMS = [
 export default function AgentPage() {
   const { user, logout, isAuthenticated } = useAuth();
   const [prompt, setPrompt]           = useState("");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== "undefined" ? window.innerWidth >= 768 : true);
+  const isMobile = useIsMobile();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [agentSearch, setAgentSearch] = useState("");
   const [showWelcome, setShowWelcome] = useState(true);
@@ -114,10 +116,15 @@ export default function AgentPage() {
   return (
     <div className="flex h-screen bg-white overflow-hidden">
       <input ref={fileRef} type="file" className="hidden" />
+      {isMobile && sidebarOpen && (
+        <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setSidebarOpen(false)} />
+      )}
+
       <AnimatePresence initial={false}>
         {sidebarOpen && (
-          <motion.aside initial={{ width: 0 }} animate={{ width: 260 }} exit={{ width: 0 }} transition={{ duration: 0.2 }}
-            className="flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden" style={{ minWidth: 0 }}>
+          <motion.aside initial={isMobile ? { x: -260 } : { width: 0 }} animate={isMobile ? { x: 0 } : { width: 260 }} exit={isMobile ? { x: -260 } : { width: 0 }} transition={{ duration: 0.2 }}
+            style={!isMobile ? { minWidth: 0 } : undefined}
+            className={`flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden ${isMobile ? "fixed left-0 top-0 z-50 w-[260px]" : ""}`}>
             <div className="flex flex-col flex-1 min-w-[260px] overflow-hidden">
               <div className="flex items-center justify-between px-3 pt-4 pb-2">
                 <Link href="/"><img src={`${import.meta.env.BASE_URL}images/logo-icon.png`} alt="SIN JAPAN AI" className="h-8 w-auto hover:opacity-70 transition-opacity mix-blend-multiply" /></Link>
@@ -205,7 +212,7 @@ export default function AgentPage() {
           <div className="flex-1 flex flex-col min-w-0">
             {showWelcome ? (
               <div className="flex-1 flex flex-col items-center justify-center px-4">
-                <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-3xl font-semibold text-black mb-3 text-center">どのエージェントと話しますか？</motion.h1>
+                <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-xl sm:text-3xl font-semibold text-black mb-3 text-center break-keep">どのエージェントと話しますか？</motion.h1>
                 <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="text-sm text-black/40 mb-10 text-center">左のサイドバーからエージェントを選んでください。</motion.p>
                 {agents.length > 0 && (
                   <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="w-full max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-3">
