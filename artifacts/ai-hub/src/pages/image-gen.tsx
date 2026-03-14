@@ -10,7 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 import {
   ArrowUp, Download, Loader2, X, Wand2, ZoomIn,
-  ChevronDown, Search, SlidersHorizontal
+  ChevronDown, Search, SlidersHorizontal, Plus, Mic
 } from "lucide-react";
 
 /* ── プロバイダーブランドカラー (chat.tsx と同じ) ── */
@@ -196,15 +196,14 @@ export default function ImageGen() {
       {/* メイン入力ボックス — chat.tsx と同じ inline flex 構造 */}
       <div className="border border-black/12 rounded-2xl bg-white shadow-sm focus-within:border-black/25 focus-within:shadow-md transition-all overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-3">
-          {/* オプションボタン（chat の + ボタンと同じ位置） */}
+          {/* + ボタン（オプションパネル開閉） */}
           <button
             onClick={() => setShowOptions(v => !v)}
             className={`flex-shrink-0 transition-colors ${
               showOptions ? "text-black" : "text-black/25 hover:text-black"
             }`}
-            title="オプション"
           >
-            <SlidersHorizontal className="w-5 h-5" />
+            <Plus className="w-5 h-5" />
           </button>
 
           {/* テキストエリア */}
@@ -219,21 +218,26 @@ export default function ImageGen() {
             style={{ height: "24px" }}
           />
 
-          {/* 送信ボタン */}
-          <button
-            onClick={handleSubmit}
-            disabled={!prompt.trim() || !selectedModelId || generateMutation.isPending}
-            className={`flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full transition-all ${
-              prompt.trim() && selectedModelId
-                ? "bg-black text-white hover:bg-black/80"
-                : "bg-black/8 text-black/25 cursor-not-allowed"
-            }`}
-          >
-            {generateMutation.isPending
-              ? <Loader2 className="w-4 h-4 animate-spin" />
-              : <ArrowUp className="w-4 h-4" />
-            }
-          </button>
+          {/* 右側ボタン群（chat.tsx と同じ） */}
+          <div className="flex items-center gap-1 flex-shrink-0">
+            <button className="w-8 h-8 flex items-center justify-center rounded-full text-black/25 hover:text-black hover:bg-black/5 transition-colors">
+              <Mic className="w-4 h-4" />
+            </button>
+            <button
+              onClick={handleSubmit}
+              disabled={!prompt.trim() || !selectedModelId || generateMutation.isPending}
+              className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${
+                prompt.trim() && selectedModelId
+                  ? "bg-black text-white hover:bg-black/80"
+                  : "bg-black/8 text-black/25 cursor-not-allowed"
+              }`}
+            >
+              {generateMutation.isPending
+                ? <Loader2 className="w-4 h-4 animate-spin" />
+                : <ArrowUp className="w-4 h-4" />
+              }
+            </button>
+          </div>
         </div>
 
       </div>
