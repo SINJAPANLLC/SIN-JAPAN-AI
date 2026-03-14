@@ -11,3 +11,4 @@ export * from "./credits";
 export * from "./usageLogs";
 export * from "./integrations";
 export * from "./system";
+export * from "./passwordResets";

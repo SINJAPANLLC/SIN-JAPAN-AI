@@ -14,6 +14,7 @@ import integrationsRouter from "./integrations.js";
 import usersRouter from "./users.js";
 import adminRouter from "./admin.js";
 import oauthRouter from "./oauth.js";
+import passwordResetRouter from "./password-reset.js";
 import { db, systemSettingsTable } from "@workspace/db";
 import { inArray } from "drizzle-orm";
 
@@ -58,5 +59,6 @@ router.use(integrationsRouter);
 router.use(usersRouter);
 router.use(adminRouter);
 router.use(oauthRouter);
+router.use(passwordResetRouter);
 
 export default router;

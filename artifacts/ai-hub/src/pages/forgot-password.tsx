@@ -4,18 +4,36 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2, ArrowLeft, CheckCircle } from "lucide-react";
 import { motion } from "framer-motion";
+import { useLanguage } from "@/contexts/language-context";
 
 export default function ForgotPassword() {
+  const { lang } = useLanguage();
   const [email, setEmail] = useState("");
   const [isPending, setIsPending] = useState(false);
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError("");
     setIsPending(true);
-    await new Promise((r) => setTimeout(r, 1200));
-    setIsPending(false);
-    setSent(true);
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), lang }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "エラーが発生しました");
+        return;
+      }
+      setSent(true);
+    } catch {
+      setError("通信エラーが発生しました。しばらく後にお試しください。");
+    } finally {
+      setIsPending(false);
+    }
   };
 
   return (
@@ -41,7 +59,8 @@ export default function ForgotPassword() {
             <p className="text-sm text-black/40 mb-8 leading-relaxed">
               <span className="text-black font-medium">{email}</span> に<br />
               パスワード再設定用のリンクを送りました。<br />
-              メールをご確認ください。
+              メールをご確認ください。<br />
+              <span className="text-black/30 text-xs">（迷惑メールフォルダもご確認ください）</span>
             </p>
             <Link href="/login">
               <Button className="w-full bg-black text-white hover:bg-black/80 h-12 rounded-xl text-sm font-medium">
@@ -66,8 +85,11 @@ export default function ForgotPassword() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl border-black/15 bg-white text-black placeholder:text-black/30 h-12 px-4 focus-visible:ring-black/20"
+                className="w-full rounded-xl border-black/15 bg-white text-black placeholder:text/30 h-12 px-4 focus-visible:ring-black/20"
               />
+              {error && (
+                <p className="text-xs text-red-500 px-1">{error}</p>
+              )}
               <Button
                 type="submit"
                 className="w-full bg-black text-white hover:bg-black/80 h-12 rounded-xl text-sm font-medium"
