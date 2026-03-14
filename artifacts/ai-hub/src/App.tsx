@@ -78,6 +78,9 @@ function Router() {
       <Route path="/videos">
         <ProtectedRoute component={VideoGen} />
       </Route>
+      <Route path="/videos/:id">
+        <ProtectedRoute component={VideoGen} />
+      </Route>
       <Route path="/audio">
         <ProtectedRoute component={AudioGen} />
       </Route>

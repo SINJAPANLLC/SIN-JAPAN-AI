@@ -25,9 +25,9 @@ const categoryPath: Record<string, string> = {
   models:  "/chat",
   images:  "/images",
   videos:  "/videos",
-  audio:   "/chat",
-  writing: "/chat",
-  code:    "/chat",
+  audio:   "/audio",
+  writing: "/writing",
+  code:    "/code",
   agents:  "/agents",
 };
 
