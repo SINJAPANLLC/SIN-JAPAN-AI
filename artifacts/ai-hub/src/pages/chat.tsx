@@ -590,7 +590,7 @@ export default function Chat() {
                   <div className="flex items-end gap-2 px-4 py-3">
                     <button
                       onClick={() => fileInputRef.current?.click()}
-                      className="flex-shrink-0 text-black/25 hover:text-black transition-colors mb-0.5"
+                      className="flex-shrink-0 text-black/25 hover:text-black transition-colors mb-2"
                     >
                       <Plus className="w-5 h-5" />
                     </button>
@@ -726,7 +726,7 @@ export default function Chat() {
                 <div className="flex items-end gap-2 px-4 py-3">
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex-shrink-0 text-black/25 hover:text-black transition-colors mb-0.5"
+                    className="flex-shrink-0 text-black/25 hover:text-black transition-colors mb-2"
                   >
                     <Plus className="w-5 h-5" />
                   </button>
