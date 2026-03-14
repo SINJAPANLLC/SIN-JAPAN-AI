@@ -10,7 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 import {
   ArrowUp, Download, Loader2, X, Wand2, ZoomIn,
-  ChevronDown, Search, ImageIcon
+  ChevronDown, Search, SlidersHorizontal
 } from "lucide-react";
 
 /* ── プロバイダーブランドカラー (chat.tsx と同じ) ── */
@@ -145,25 +145,26 @@ export default function ImageGen() {
   const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setPrompt(e.target.value);
     e.target.style.height = "auto";
-    e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px";
+    e.target.style.height = Math.min(e.target.scrollHeight, 180) + "px";
   };
 
   const selectedJob = previewJob ? imageJobs.find(j => j.id === previewJob) : null;
 
-  /* ── 共通入力 UI ── */
+  /* ── 共通入力 UI (chat.tsx と同じ inline 構造) ── */
   const inputBox = (
     <div className="w-full">
+      {/* オプション展開パネル（上に展開） */}
       <AnimatePresence>
         {showOptions && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden mb-2"
+            className="overflow-hidden"
           >
-            <div className="flex flex-wrap gap-2 px-1 pb-1">
+            <div className="border border-black/12 rounded-2xl bg-white shadow-sm mb-2 px-4 py-3 flex flex-wrap gap-3 items-center">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-black/35">比率:</span>
+                <span className="text-xs text-black/35">アスペクト比:</span>
                 <div className="flex gap-1">
                   {ASPECT_OPTIONS.map(opt => (
                     <button
@@ -180,44 +181,49 @@ export default function ImageGen() {
                   ))}
                 </div>
               </div>
-              <div className="w-full">
-                <input
-                  type="text"
-                  placeholder="ネガティブプロンプト（任意）"
-                  value={negativePrompt}
-                  onChange={e => setNegativePrompt(e.target.value)}
-                  className="w-full text-xs bg-black/5 border border-black/8 rounded-lg px-3 py-1.5 text-black/70 placeholder:text-black/25 focus:outline-none focus:border-black/20"
-                />
-              </div>
+              <input
+                type="text"
+                placeholder="ネガティブプロンプト（任意）"
+                value={negativePrompt}
+                onChange={e => setNegativePrompt(e.target.value)}
+                className="flex-1 min-w-[160px] text-xs bg-black/5 rounded-lg px-3 py-1.5 text-black/70 placeholder:text-black/25 focus:outline-none"
+              />
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <div className="relative border border-black/12 rounded-2xl bg-white shadow-sm focus-within:border-black/25 focus-within:shadow-md transition-all overflow-hidden">
-        <textarea
-          ref={textareaRef}
-          rows={1}
-          placeholder="画像のプロンプトを入力..."
-          value={prompt}
-          onChange={handleTextareaChange}
-          onKeyDown={handleKeyDown}
-          className="w-full resize-none bg-transparent px-4 pt-3.5 pb-12 text-sm placeholder:text-black/25 focus:outline-none leading-relaxed max-h-40 overflow-y-auto"
-        />
-        <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between">
+      {/* メイン入力ボックス — chat.tsx と同じ inline flex 構造 */}
+      <div className="border border-black/12 rounded-2xl bg-white shadow-sm focus-within:border-black/25 focus-within:shadow-md transition-all overflow-hidden">
+        <div className="flex items-center gap-2 px-4 py-3">
+          {/* オプションボタン（chat の + ボタンと同じ位置） */}
           <button
             onClick={() => setShowOptions(v => !v)}
-            className={`flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg transition-colors ${
-              showOptions ? "bg-black/8 text-black/60" : "text-black/30 hover:text-black/50 hover:bg-black/5"
+            className={`flex-shrink-0 transition-colors ${
+              showOptions ? "text-black" : "text-black/25 hover:text-black"
             }`}
+            title="オプション"
           >
-            <ChevronDown className={`w-3 h-3 transition-transform ${showOptions ? "rotate-180" : ""}`} />
-            オプション · {aspectRatio}
+            <SlidersHorizontal className="w-5 h-5" />
           </button>
+
+          {/* テキストエリア */}
+          <textarea
+            ref={textareaRef}
+            rows={1}
+            placeholder="画像のプロンプトを入力..."
+            value={prompt}
+            onChange={handleTextareaChange}
+            onKeyDown={handleKeyDown}
+            className="flex-1 resize-none outline-none text-sm text-black placeholder:text-black/30 bg-transparent leading-relaxed min-h-[24px] max-h-[180px] overflow-y-auto"
+            style={{ height: "24px" }}
+          />
+
+          {/* 送信ボタン */}
           <button
             onClick={handleSubmit}
             disabled={!prompt.trim() || !selectedModelId || generateMutation.isPending}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
+            className={`flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full transition-all ${
               prompt.trim() && selectedModelId
                 ? "bg-black text-white hover:bg-black/80"
                 : "bg-black/8 text-black/25 cursor-not-allowed"
@@ -229,6 +235,7 @@ export default function ImageGen() {
             }
           </button>
         </div>
+
       </div>
     </div>
   );
