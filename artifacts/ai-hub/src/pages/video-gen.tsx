@@ -133,7 +133,7 @@ export default function VideoGen() {
         {sidebarOpen && (
           <motion.aside initial={{ width: 0 }} animate={{ width: 260 }} exit={{ width: 0 }} transition={{ duration: 0.2 }}
             className="flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden" style={{ minWidth: 0 }}>
-            <div className="flex flex-col flex-1 min-w-[260px]">
+            <div className="flex flex-col flex-1 min-w-[260px] overflow-hidden">
               <div className="flex items-center justify-between px-3 pt-4 pb-2">
                 <Link href="/"><img src={`${import.meta.env.BASE_URL}images/logo-icon.png`} alt="SIN JAPAN AI" className="h-8 w-auto hover:opacity-70 transition-opacity mix-blend-multiply" /></Link>
                 <button onClick={() => setSidebarOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"><Menu className="w-4 h-4" /></button>
@@ -173,7 +173,7 @@ export default function VideoGen() {
                   }
                 </div>
               </div>
-              <div className="px-2 pb-3 pt-2 border-t border-black/6 mt-1 relative">
+              <div className="flex-shrink-0 px-2 pb-3 pt-2 border-t border-black/6 mt-1 relative">
                 <button onClick={() => setShowUserMenu(!showUserMenu)} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-black/6 transition-colors">
                   <Avatar className="w-7 h-7 border border-black/10"><AvatarFallback className="bg-black/10 text-xs font-bold">{user?.name?.charAt(0).toUpperCase() || "U"}</AvatarFallback></Avatar>
                   <div className="flex-1 min-w-0 text-left"><p className="text-sm font-medium text-black truncate">{user?.name || "ユーザー"}</p></div>

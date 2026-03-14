@@ -251,7 +251,7 @@ export default function Chat() {
             className="flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden"
             style={{ minWidth: 0 }}
           >
-            <div className="flex flex-col flex-1 min-w-[260px]">
+            <div className="flex flex-col flex-1 min-w-[260px] overflow-hidden">
               {/* Top: logo + toggle */}
               <div className="flex items-center justify-between px-3 pt-4 pb-2">
                 <Link href="/">
@@ -338,7 +338,7 @@ export default function Chat() {
               </div>
 
               {/* User profile */}
-              <div className="px-2 pb-3 pt-2 border-t border-black/6 mt-1">
+              <div className="flex-shrink-0 px-2 pb-3 pt-2 border-t border-black/6 mt-1">
                 <div className="relative">
                   <button
                     onClick={() => setShowUserMenu(!showUserMenu)}
