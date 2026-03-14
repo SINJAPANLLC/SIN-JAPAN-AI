@@ -211,29 +211,6 @@ export default function AdminRevenue() {
             </div>
           </div>
 
-          {/* クレジット消費トレンド */}
-          {creditActivity.length > 0 && (
-            <div className="bg-white border border-black/8 rounded-2xl p-6">
-              <h3 className="text-sm font-semibold text-black/60 mb-4">クレジット消費トレンド（30日間）</h3>
-              <div className="h-[180px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={creditActivity} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="gu" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#000" stopOpacity={0.12} />
-                        <stop offset="95%" stopColor="#000" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis dataKey="day" stroke="rgba(0,0,0,0.12)" fontSize={11} tickLine={false} axisLine={false} />
-                    <YAxis stroke="rgba(0,0,0,0.12)" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
-                    <Tooltip contentStyle={{ background: '#fff', border: '1px solid rgba(0,0,0,0.08)', borderRadius: 12, fontSize: 12 }}
-                      formatter={(v: any) => [v, '消費CR']} />
-                    <Area type="monotone" dataKey="used" stroke="#000" strokeWidth={2} fill="url(#gu)" dot={false} />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          )}
 
           {mrr === 0 && (
             <div className="bg-black/3 border border-dashed border-black/10 rounded-2xl p-10 text-center">
