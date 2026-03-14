@@ -69,7 +69,7 @@ export default function AdminAgents() {
           <h1 className="text-xl font-bold text-foreground flex items-center gap-2"><Bot className="w-5 h-5 text-black/40" /> エージェント管理</h1>
           <p className="text-black/35 mt-1 text-sm">AI エージェントの作成・編集・削除</p>
         </div>
-        <Button onClick={openCreate} className="bg-black text-foreground hover:bg-black/90 text-sm gap-2">
+        <Button onClick={openCreate} className="bg-black text-white hover:bg-black/85 text-sm gap-2">
           <Plus className="w-4 h-4" /> 新規作成
         </Button>
       </div>
@@ -156,7 +156,7 @@ export default function AdminAgents() {
             </div>
             <div className="flex gap-2 justify-end pt-2">
               <Button variant="outline" className="border-black/15 text-black/40 hover:text-black text-sm" onClick={() => setModalOpen(false)}>キャンセル</Button>
-              <Button className="bg-black text-foreground hover:bg-black/90 text-sm" onClick={handleSubmit}>
+              <Button className="bg-black text-white hover:bg-black/85 text-sm" onClick={handleSubmit}>
                 {editing ? "更新" : "作成"}
               </Button>
             </div>

@@ -85,7 +85,7 @@ export default function AdminModels() {
         
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-black text-foreground hover:bg-black/90 gap-2 text-sm">
+            <Button className="bg-black text-white hover:bg-black/85 gap-2 text-sm">
               <Plus className="w-4 h-4" /> モデル追加
             </Button>
           </DialogTrigger>
@@ -147,7 +147,7 @@ export default function AdminModels() {
                 <Input type="number" required value={formData.creditCost} onChange={e => setFormData({...formData, creditCost: e.target.value})} className="mt-1 bg-black/5 border-black/10 text-foreground text-sm" />
               </div>
 
-              <Button type="submit" className="w-full bg-black text-foreground hover:bg-black/90 text-sm" disabled={createMutation.isPending}>
+              <Button type="submit" className="w-full bg-black text-white hover:bg-black/85 text-sm" disabled={createMutation.isPending}>
                 {createMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "モデルを保存"}
               </Button>
             </form>

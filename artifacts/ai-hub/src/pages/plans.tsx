@@ -56,7 +56,7 @@ export default function Plans() {
               >
                 {isPro && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <Badge className="bg-black text-foreground px-3 py-0.5 text-xs font-medium">人気</Badge>
+                    <Badge className="bg-black text-white px-3 py-0.5 text-xs font-medium">人気</Badge>
                   </div>
                 )}
                 <div className="mb-4">
@@ -89,7 +89,13 @@ export default function Plans() {
                 </div>
 
                 <Button
-                  className={`w-full text-sm ${isPro ? "bg-black text-foreground hover:bg-black/90" : isCurrentPlan ? "bg-black/8 text-black/40" : "bg-black/10 text-foreground hover:bg-black/15"}`}
+                  className={`w-full text-sm ${
+                    isCurrentPlan
+                      ? "bg-black/8 text-black/40"
+                      : isPro
+                      ? "bg-black text-white hover:bg-black/85"
+                      : "bg-black/10 text-black hover:bg-black/15"
+                  }`}
                   disabled={isCurrentPlan}
                   onClick={() => !isCurrentPlan && handleUpgrade(plan.slug)}
                 >

@@ -29,7 +29,7 @@ export default function Credits() {
         <div className="flex items-center justify-center h-full">
           <div className="text-center">
             <h2 className="text-lg font-semibold mb-3 text-black">クレジットを確認するにはログインが必要です</h2>
-            <Button onClick={() => navigate("/login")} className="bg-black text-foreground hover:bg-black/90">ログイン</Button>
+            <Button onClick={() => navigate("/login")} className="bg-black text-white hover:bg-black/85">ログイン</Button>
           </div>
         </div>
       </AppSidebarLayout>

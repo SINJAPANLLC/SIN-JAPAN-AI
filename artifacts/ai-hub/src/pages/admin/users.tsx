@@ -110,7 +110,7 @@ export default function AdminUsers() {
                   <div className="text-xs text-black/30">{u.email}</div>
                 </td>
                 <td className="px-4 py-3">
-                  <Badge variant={u.role === "admin" ? "default" : "secondary"} className={`text-xs ${u.role === "admin" ? "bg-black text-black" : "bg-black/8 text-black/50 border-0"}`}>
+                  <Badge variant={u.role === "admin" ? "default" : "secondary"} className={`text-xs ${u.role === "admin" ? "bg-black text-white" : "bg-black/8 text-black/50 border-0"}`}>
                     {u.role === "admin" ? <Shield className="w-3 h-3 mr-1" /> : <User className="w-3 h-3 mr-1" />}
                     {roleLabel[u.role] ?? u.role}
                   </Badge>
@@ -156,7 +156,7 @@ export default function AdminUsers() {
             </div>
             <div className="flex gap-2 justify-end">
               <Button variant="outline" className="border-black/15 text-black/50 hover:text-black text-sm" onClick={() => setShowCreditModal(false)}>キャンセル</Button>
-              <Button className="bg-black text-foreground hover:bg-black/90 text-sm" onClick={handleAdjustCredits}>適用</Button>
+              <Button className="bg-black text-white hover:bg-black/85 text-sm" onClick={handleAdjustCredits}>適用</Button>
             </div>
           </div>
         </DialogContent>

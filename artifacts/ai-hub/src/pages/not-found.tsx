@@ -15,7 +15,7 @@ export default function NotFound() {
           お探しのページは存在しないか、移動した可能性があります。
         </p>
         <Link href="/">
-          <Button className="bg-black text-foreground hover:bg-black/90 gap-2 text-sm">
+          <Button className="bg-black text-white hover:bg-black/85 gap-2 text-sm">
             <Home className="w-4 h-4" />
             ホームへ戻る
           </Button>

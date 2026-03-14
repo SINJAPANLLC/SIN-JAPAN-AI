@@ -45,7 +45,7 @@ export default function History() {
         <div className="flex items-center justify-center h-full">
           <div className="text-center">
             <h2 className="text-lg font-semibold mb-3 text-black">利用履歴を確認するにはログインが必要です</h2>
-            <Button onClick={() => navigate("/login")} className="bg-black text-foreground hover:bg-black/90">ログイン</Button>
+            <Button onClick={() => navigate("/login")} className="bg-black text-white hover:bg-black/85">ログイン</Button>
           </div>
         </div>
       </AppSidebarLayout>
@@ -68,7 +68,7 @@ export default function History() {
             <Activity className="w-11 h-11 mx-auto mb-4 opacity-25" />
             <h3 className="font-medium mb-2 text-black/35 text-sm">利用履歴なし</h3>
             <p className="text-xs mb-4">AI モデルを使い始めると履歴が表示されます</p>
-            <Button className="bg-black text-foreground hover:bg-black/90 text-sm" onClick={() => navigate("/")}>モデルを探す</Button>
+            <Button className="bg-black text-white hover:bg-black/85 text-sm" onClick={() => navigate("/")}>モデルを探す</Button>
           </div>
         ) : (
           <div className="bg-card border border-black/8 rounded-2xl overflow-hidden">
