@@ -74,7 +74,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('token', response.token);
       setIsAuthenticated(true);
       await refetch();
-      toast({ title: "Account created successfully!" });
       setLocation("/");
     } catch (err: any) {
       toast({ 
@@ -101,7 +100,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem('token');
       setIsAuthenticated(false);
       setLocation("/login");
-      toast({ title: "Logged out safely" });
     }
   };
 
