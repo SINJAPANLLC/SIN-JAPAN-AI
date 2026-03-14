@@ -48,6 +48,37 @@ Every package extends `tsconfig.base.json` which sets `composite: true`. The roo
 - `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
 - `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
 
+## AI Hub Application
+
+The main app is at `artifacts/ai-hub` (React + Vite, dark purple/indigo theme).
+
+### Frontend Pages
+- `/` — Home / Discover (model grid, search, category filter)
+- `/chat` / `/chat/:id` — Chat interface with credit deduction
+- `/images` — Image generation with model selection and job history
+- `/videos` — Video generation with duration/ratio/resolution params
+- `/agents` — AI Agents list and `/agents/:id` — Agent conversation UI
+- `/profile` — User profile settings
+- `/credits` — Credit wallet, transaction history, plan cards
+- `/history` — Usage log table with request type, model, status
+- `/plans` — Pricing plans (Free/Starter/Pro/Enterprise)
+- `/login`, `/register` — Authentication pages
+- `/admin` — Admin dashboard (stats + activity chart)
+- `/admin/models` — CRUD for AI models
+- `/admin/agents` — CRUD for agents
+- `/admin/users` — User management + credit adjustment
+- `/admin/settings` — System settings + feature flags toggle
+
+### Auth
+- JWT-style tokens stored in `localStorage` as `'token'`
+- Token injected via `Authorization: Bearer <token>` in `lib/api-client-react/src/custom-fetch.ts`
+- Admin: admin@aihub.com / admin123 | Demo: demo@aihub.com / demo123
+- New users get 100 free credits on registration
+
+### Seeded Data
+- 4 plans, 2 users, 4 categories, 10 providers, 14 AI models, 4 agents, 5 integrations
+- System settings and feature flags
+
 ## Packages
 
 ### `artifacts/api-server` (`@workspace/api-server`)

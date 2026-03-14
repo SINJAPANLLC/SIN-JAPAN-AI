@@ -1,0 +1,33 @@
+import { pgTable, text, serial, timestamp, integer, real } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+import { usersTable } from "./users";
+
+export const creditWalletsTable = pgTable("credit_wallets", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().unique().references(() => usersTable.id),
+  balance: integer("balance").notNull().default(0),
+  lifetimePurchased: integer("lifetime_purchased").notNull().default(0),
+  lifetimeUsed: integer("lifetime_used").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+});
+
+export const creditTransactionsTable = pgTable("credit_transactions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => usersTable.id),
+  type: text("type", { enum: ["grant", "purchase", "use", "refund", "adjustment"] }).notNull(),
+  amount: integer("amount").notNull(),
+  balanceAfter: integer("balance_after").notNull(),
+  sourceType: text("source_type"),
+  sourceId: text("source_id"),
+  note: text("note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const insertCreditWalletSchema = createInsertSchema(creditWalletsTable).omit({ id: true, updatedAt: true });
+export type InsertCreditWallet = z.infer<typeof insertCreditWalletSchema>;
+export type CreditWallet = typeof creditWalletsTable.$inferSelect;
+
+export const insertCreditTransactionSchema = createInsertSchema(creditTransactionsTable).omit({ id: true, createdAt: true });
+export type InsertCreditTransaction = z.infer<typeof insertCreditTransactionSchema>;
+export type CreditTransaction = typeof creditTransactionsTable.$inferSelect;

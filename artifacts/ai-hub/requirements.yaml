@@ -1,0 +1,22 @@
+packages:
+  "framer-motion": "For smooth page transitions, modal animations, and polished micro-interactions"
+  "recharts": "For rendering beautiful admin dashboard analytics and usage statistics"
+  "date-fns": "For elegant relative and absolute date formatting in chat and logs"
+
+images:
+  - path: "artifacts/ai-hub/public/images/hero-bg.png"
+    description: "Dark premium abstract background with subtle deep purple and indigo mesh gradients, glowing ethereal orbs, clean and modern futuristic aesthetic"
+    aspect_ratio: "16:9"
+  - path: "artifacts/ai-hub/public/images/logo-mark.png"
+    description: "A minimal, futuristic geometric logo mark in vibrant purple and bright blue, flat transparent background, suitable for an AI platform"
+    aspect_ratio: "1:1"
+  - path: "artifacts/ai-hub/public/images/ai-avatar.png"
+    description: "A sleek, glowing abstract artificial intelligence avatar icon, dark background with bright neon purple and cyan accents"
+    aspect_ratio: "1:1"
+  - path: "artifacts/ai-hub/public/images/pattern-mesh.png"
+    description: "Subtle dark geometric grid pattern with very faint glowing nodes at intersections, used for background texture"
+    aspect_ratio: "16:9"
+
+notes:
+  - Assuming the `customFetch` utility inside the generated API client uses `localStorage.getItem('token')` or handles cookies automatically.
+  - Using a dark-mode first design system with premium glassmorphism elements.

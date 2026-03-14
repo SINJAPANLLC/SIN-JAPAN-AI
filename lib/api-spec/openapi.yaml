@@ -1,22 +1,49 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AI Hub API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: categories
+    description: AI categories
+  - name: providers
+    description: AI providers
+  - name: models
+    description: AI models
+  - name: agents
+    description: AI agents
+  - name: conversations
+    description: Chat conversations
+  - name: messages
+    description: Chat messages
+  - name: generation
+    description: Image/video generation jobs
+  - name: credits
+    description: Credit wallet and transactions
+  - name: subscriptions
+    description: Subscription plans and user subscriptions
+  - name: usage
+    description: Usage logs
+  - name: integrations
+    description: Third-party integrations
+  - name: admin
+    description: Admin management
+  - name: users
+    description: User management
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +51,1127 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # Auth
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # Categories
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [categories]
+      summary: List all categories
+      responses:
+        "200":
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+
+  /categories/{id}:
+    get:
+      operationId: getCategory
+      tags: [categories]
+      summary: Get a category by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # Providers
+  /providers:
+    get:
+      operationId: listProviders
+      tags: [providers]
+      summary: List all providers
+      responses:
+        "200":
+          description: List of providers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Provider"
+
+  # Models
+  /models:
+    get:
+      operationId: listModels
+      tags: [models]
+      summary: List AI models
+      parameters:
+        - name: categoryId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: search
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: featured
+          in: query
+          schema:
+            type: ["boolean", "null"]
+      responses:
+        "200":
+          description: List of AI models
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AIModel"
+
+  /models/{id}:
+    get:
+      operationId: getModel
+      tags: [models]
+      summary: Get an AI model by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: AI model
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AIModel"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # Agents
+  /agents:
+    get:
+      operationId: listAgents
+      tags: [agents]
+      summary: List AI agents
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: featured
+          in: query
+          schema:
+            type: ["boolean", "null"]
+      responses:
+        "200":
+          description: List of AI agents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Agent"
+
+  /agents/{id}:
+    get:
+      operationId: getAgent
+      tags: [agents]
+      summary: Get an AI agent by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: AI agent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # Conversations
+  /conversations:
+    get:
+      operationId: listConversations
+      tags: [conversations]
+      summary: List user conversations
+      responses:
+        "200":
+          description: List of conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+    post:
+      operationId: createConversation
+      tags: [conversations]
+      summary: Create a new conversation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateConversationBody"
+      responses:
+        "201":
+          description: Conversation created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+
+  /conversations/{id}:
+    get:
+      operationId: getConversation
+      tags: [conversations]
+      summary: Get a conversation by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateConversation
+      tags: [conversations]
+      summary: Update a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateConversationBody"
+      responses:
+        "200":
+          description: Updated conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+    delete:
+      operationId: deleteConversation
+      tags: [conversations]
+      summary: Delete a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # Messages
+  /conversations/{conversationId}/messages:
+    get:
+      operationId: listMessages
+      tags: [messages]
+      summary: List messages in a conversation
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Message"
+    post:
+      operationId: sendMessage
+      tags: [messages]
+      summary: Send a message and get AI response
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageBody"
+      responses:
+        "201":
+          description: Message sent and AI response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessagePair"
+
+  # Generation Jobs
+  /generation:
+    get:
+      operationId: listGenerationJobs
+      tags: [generation]
+      summary: List user generation jobs
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: List of generation jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GenerationJob"
+    post:
+      operationId: createGenerationJob
+      tags: [generation]
+      summary: Create a generation job (image/video)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGenerationJobBody"
+      responses:
+        "201":
+          description: Generation job created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerationJob"
+
+  /generation/{id}:
+    get:
+      operationId: getGenerationJob
+      tags: [generation]
+      summary: Get a generation job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Generation job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerationJob"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # Credits
+  /credits/wallet:
+    get:
+      operationId: getCreditWallet
+      tags: [credits]
+      summary: Get user credit wallet
+      responses:
+        "200":
+          description: Credit wallet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreditWallet"
+
+  /credits/transactions:
+    get:
+      operationId: listCreditTransactions
+      tags: [credits]
+      summary: List credit transactions
+      responses:
+        "200":
+          description: Credit transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CreditTransaction"
+
+  # Subscriptions
+  /subscriptions/plans:
+    get:
+      operationId: listPlans
+      tags: [subscriptions]
+      summary: List subscription plans
+      responses:
+        "200":
+          description: Plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubscriptionPlan"
+
+  /subscriptions/current:
+    get:
+      operationId: getCurrentSubscription
+      tags: [subscriptions]
+      summary: Get current user subscription
+      responses:
+        "200":
+          description: Current subscription
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSubscription"
+        "404":
+          description: No subscription
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # Usage
+  /usage:
+    get:
+      operationId: listUsageLogs
+      tags: [usage]
+      summary: List user usage logs
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Usage logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UsageLog"
+
+  # Integrations
+  /integrations:
+    get:
+      operationId: listIntegrationProviders
+      tags: [integrations]
+      summary: List integration providers
+      responses:
+        "200":
+          description: Integration providers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IntegrationProvider"
+
+  /integrations/user:
+    get:
+      operationId: listUserIntegrations
+      tags: [integrations]
+      summary: List user integrations
+      responses:
+        "200":
+          description: User integrations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserIntegration"
+
+  # Admin - Categories
+  /admin/categories:
+    get:
+      operationId: adminListCategories
+      tags: [admin]
+      summary: Admin list categories
+      responses:
+        "200":
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+    post:
+      operationId: adminCreateCategory
+      tags: [admin]
+      summary: Admin create category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCategoryBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+
+  /admin/categories/{id}:
+    patch:
+      operationId: adminUpdateCategory
+      tags: [admin]
+      summary: Admin update category
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCategoryBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+    delete:
+      operationId: adminDeleteCategory
+      tags: [admin]
+      summary: Admin delete category
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # Admin - Providers
+  /admin/providers:
+    get:
+      operationId: adminListProviders
+      tags: [admin]
+      summary: Admin list providers
+      responses:
+        "200":
+          description: Providers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Provider"
+    post:
+      operationId: adminCreateProvider
+      tags: [admin]
+      summary: Admin create provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProviderBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Provider"
+
+  /admin/providers/{id}:
+    patch:
+      operationId: adminUpdateProvider
+      tags: [admin]
+      summary: Admin update provider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProviderBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Provider"
+
+  # Admin - Models
+  /admin/models:
+    get:
+      operationId: adminListModels
+      tags: [admin]
+      summary: Admin list all models
+      responses:
+        "200":
+          description: Models
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AIModel"
+    post:
+      operationId: adminCreateModel
+      tags: [admin]
+      summary: Admin create model
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateModelBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AIModel"
+
+  /admin/models/{id}:
+    patch:
+      operationId: adminUpdateModel
+      tags: [admin]
+      summary: Admin update model
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateModelBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AIModel"
+    delete:
+      operationId: adminDeleteModel
+      tags: [admin]
+      summary: Admin delete model
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # Admin - Agents
+  /admin/agents:
+    get:
+      operationId: adminListAgents
+      tags: [admin]
+      summary: Admin list all agents
+      responses:
+        "200":
+          description: Agents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Agent"
+    post:
+      operationId: adminCreateAgent
+      tags: [admin]
+      summary: Admin create agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAgentBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+
+  /admin/agents/{id}:
+    patch:
+      operationId: adminUpdateAgent
+      tags: [admin]
+      summary: Admin update agent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAgentBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+    delete:
+      operationId: adminDeleteAgent
+      tags: [admin]
+      summary: Admin delete agent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # Admin - Users
+  /admin/users:
+    get:
+      operationId: adminListUsers
+      tags: [admin]
+      summary: Admin list users
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: page
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedUsers"
+
+  /admin/users/{id}:
+    get:
+      operationId: adminGetUser
+      tags: [admin]
+      summary: Admin get user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDetail"
+    patch:
+      operationId: adminUpdateUser
+      tags: [admin]
+      summary: Admin update user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdateUserBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  # Admin - Credits
+  /admin/credits/adjust:
+    post:
+      operationId: adminAdjustCredits
+      tags: [admin]
+      summary: Admin adjust user credits
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdjustCreditsBody"
+      responses:
+        "200":
+          description: Adjusted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreditWallet"
+
+  # Admin - Plans
+  /admin/plans:
+    get:
+      operationId: adminListPlans
+      tags: [admin]
+      summary: Admin list plans
+      responses:
+        "200":
+          description: Plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubscriptionPlan"
+    post:
+      operationId: adminCreatePlan
+      tags: [admin]
+      summary: Admin create plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePlanBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionPlan"
+
+  /admin/plans/{id}:
+    patch:
+      operationId: adminUpdatePlan
+      tags: [admin]
+      summary: Admin update plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePlanBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionPlan"
+
+  # Admin - Usage logs
+  /admin/usage:
+    get:
+      operationId: adminListUsage
+      tags: [admin]
+      summary: Admin list all usage logs
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: page
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Usage logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UsageLog"
+
+  # Admin - Settings
+  /admin/settings:
+    get:
+      operationId: adminListSettings
+      tags: [admin]
+      summary: Admin list system settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SystemSetting"
+    patch:
+      operationId: adminUpdateSetting
+      tags: [admin]
+      summary: Admin update a system setting
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSettingBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemSetting"
+
+  # Admin - Feature Flags
+  /admin/feature-flags:
+    get:
+      operationId: adminListFeatureFlags
+      tags: [admin]
+      summary: Admin list feature flags
+      responses:
+        "200":
+          description: Feature flags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FeatureFlag"
+
+  /admin/feature-flags/{id}:
+    patch:
+      operationId: adminUpdateFeatureFlag
+      tags: [admin]
+      summary: Admin update feature flag
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFeatureFlagBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeatureFlag"
+
+  # Admin - Stats dashboard
+  /admin/stats:
+    get:
+      operationId: adminGetStats
+      tags: [admin]
+      summary: Admin get dashboard stats
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  # User profile
+  /users/me:
+    get:
+      operationId: getUserProfile
+      tags: [users]
+      summary: Get user profile
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDetail"
+    patch:
+      operationId: updateUserProfile
+      tags: [users]
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +1182,1238 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+
+    # Auth
+    RegisterBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - name
+        - email
+        - password
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+      required:
+        - user
+        - token
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [user, admin]
+        avatarUrl:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+        - role
+        - isActive
+        - createdAt
+        - updatedAt
+
+    UserDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [user, admin]
+        avatarUrl:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        wallet:
+          $ref: "#/components/schemas/CreditWallet"
+        subscription:
+          $ref: "#/components/schemas/UserSubscription"
+      required:
+        - id
+        - name
+        - email
+        - role
+        - isActive
+        - createdAt
+        - updatedAt
+
+    UpdateProfileBody:
+      type: object
+      properties:
+        name:
+          type: string
+        avatarUrl:
+          type: ["string", "null"]
+
+    AdminUpdateUserBody:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, admin]
+        isActive:
+          type: boolean
+
+    PaginatedUsers:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+      required:
+        - users
+        - total
+        - page
+        - pageSize
+
+    # Categories
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        icon:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - slug
+        - name
+        - sortOrder
+        - isActive
+        - createdAt
+        - updatedAt
+
+    CreateCategoryBody:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        icon:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+      required:
+        - slug
+        - name
+
+    UpdateCategoryBody:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        icon:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+
+    # Providers
+    Provider:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        type:
+          type: string
+        baseUrl:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - slug
+        - name
+        - type
+        - isActive
+        - createdAt
+        - updatedAt
+
+    CreateProviderBody:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        type:
+          type: string
+        baseUrl:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+      required:
+        - slug
+        - name
+        - type
+
+    UpdateProviderBody:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        type:
+          type: string
+        baseUrl:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+
+    # AI Models
+    AIModel:
+      type: object
+      properties:
+        id:
+          type: integer
+        categoryId:
+          type: integer
+        providerId:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        modelKey:
+          type: string
+        modelType:
+          type: string
+          enum: [text, image, video, agent]
+        tags:
+          type: array
+          items:
+            type: string
+        thumbnailUrl:
+          type: ["string", "null"]
+        badge:
+          type: ["string", "null"]
+        isFeatured:
+          type: boolean
+        isPopular:
+          type: boolean
+        isNew:
+          type: boolean
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+        creditCost:
+          type: integer
+        inputCostPerUnit:
+          type: number
+        outputCostPerUnit:
+          type: number
+        costUnitType:
+          type: string
+          enum: [token, image, video, request]
+        maxTokens:
+          type: ["integer", "null"]
+        maxRequestsPerMinute:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        category:
+          $ref: "#/components/schemas/Category"
+        provider:
+          $ref: "#/components/schemas/Provider"
+      required:
+        - id
+        - categoryId
+        - providerId
+        - slug
+        - name
+        - modelKey
+        - modelType
+        - tags
+        - isFeatured
+        - isPopular
+        - isNew
+        - isActive
+        - sortOrder
+        - creditCost
+        - inputCostPerUnit
+        - outputCostPerUnit
+        - costUnitType
+        - createdAt
+        - updatedAt
+        - category
+        - provider
+
+    CreateModelBody:
+      type: object
+      properties:
+        categoryId:
+          type: integer
+        providerId:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        modelKey:
+          type: string
+        modelType:
+          type: string
+          enum: [text, image, video, agent]
+        tags:
+          type: array
+          items:
+            type: string
+        thumbnailUrl:
+          type: ["string", "null"]
+        badge:
+          type: ["string", "null"]
+        isFeatured:
+          type: boolean
+        isPopular:
+          type: boolean
+        isNew:
+          type: boolean
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+        creditCost:
+          type: integer
+        inputCostPerUnit:
+          type: number
+        outputCostPerUnit:
+          type: number
+        costUnitType:
+          type: string
+          enum: [token, image, video, request]
+        maxTokens:
+          type: ["integer", "null"]
+        maxRequestsPerMinute:
+          type: ["integer", "null"]
+      required:
+        - categoryId
+        - providerId
+        - slug
+        - name
+        - modelKey
+        - modelType
+
+    UpdateModelBody:
+      type: object
+      properties:
+        categoryId:
+          type: integer
+        providerId:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        modelKey:
+          type: string
+        modelType:
+          type: string
+          enum: [text, image, video, agent]
+        tags:
+          type: array
+          items:
+            type: string
+        thumbnailUrl:
+          type: ["string", "null"]
+        badge:
+          type: ["string", "null"]
+        isFeatured:
+          type: boolean
+        isPopular:
+          type: boolean
+        isNew:
+          type: boolean
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+        creditCost:
+          type: integer
+        inputCostPerUnit:
+          type: number
+        outputCostPerUnit:
+          type: number
+        costUnitType:
+          type: string
+          enum: [token, image, video, request]
+        maxTokens:
+          type: ["integer", "null"]
+        maxRequestsPerMinute:
+          type: ["integer", "null"]
+
+    # Agents
+    Agent:
+      type: object
+      properties:
+        id:
+          type: integer
+        categoryId:
+          type: ["integer", "null"]
+        providerId:
+          type: ["integer", "null"]
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        instructions:
+          type: ["string", "null"]
+        systemPrompt:
+          type: ["string", "null"]
+        defaultModelId:
+          type: ["integer", "null"]
+        thumbnailUrl:
+          type: ["string", "null"]
+        badge:
+          type: ["string", "null"]
+        isFeatured:
+          type: boolean
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+        creditCost:
+          type: integer
+        requiredIntegrations:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - slug
+        - name
+        - isFeatured
+        - isActive
+        - sortOrder
+        - creditCost
+        - requiredIntegrations
+        - createdAt
+        - updatedAt
+
+    CreateAgentBody:
+      type: object
+      properties:
+        categoryId:
+          type: ["integer", "null"]
+        providerId:
+          type: ["integer", "null"]
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        instructions:
+          type: ["string", "null"]
+        systemPrompt:
+          type: ["string", "null"]
+        defaultModelId:
+          type: ["integer", "null"]
+        thumbnailUrl:
+          type: ["string", "null"]
+        badge:
+          type: ["string", "null"]
+        isFeatured:
+          type: boolean
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+        creditCost:
+          type: integer
+        requiredIntegrations:
+          type: array
+          items:
+            type: string
+      required:
+        - slug
+        - name
+
+    UpdateAgentBody:
+      type: object
+      properties:
+        categoryId:
+          type: ["integer", "null"]
+        providerId:
+          type: ["integer", "null"]
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        instructions:
+          type: ["string", "null"]
+        systemPrompt:
+          type: ["string", "null"]
+        defaultModelId:
+          type: ["integer", "null"]
+        thumbnailUrl:
+          type: ["string", "null"]
+        badge:
+          type: ["string", "null"]
+        isFeatured:
+          type: boolean
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+        creditCost:
+          type: integer
+        requiredIntegrations:
+          type: array
+          items:
+            type: string
+
+    # Conversations
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        type:
+          type: string
+          enum: [model, image, video, agent]
+        aiModelId:
+          type: ["integer", "null"]
+        agentId:
+          type: ["integer", "null"]
+        title:
+          type: ["string", "null"]
+        isPinned:
+          type: boolean
+        isArchived:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        messageCount:
+          type: integer
+        model:
+          $ref: "#/components/schemas/AIModel"
+        agent:
+          $ref: "#/components/schemas/Agent"
+      required:
+        - id
+        - userId
+        - type
+        - isPinned
+        - isArchived
+        - createdAt
+        - updatedAt
+        - messageCount
+
+    CreateConversationBody:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [model, image, video, agent]
+        aiModelId:
+          type: ["integer", "null"]
+        agentId:
+          type: ["integer", "null"]
+        title:
+          type: ["string", "null"]
+      required:
+        - type
+
+    UpdateConversationBody:
+      type: object
+      properties:
+        title:
+          type: ["string", "null"]
+        isPinned:
+          type: boolean
+        isArchived:
+          type: boolean
+
+    # Messages
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+        conversationId:
+          type: integer
+        role:
+          type: string
+          enum: [user, assistant, system, tool]
+        content:
+          type: string
+        creditUsed:
+          type: integer
+        rawCost:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - conversationId
+        - role
+        - content
+        - creditUsed
+        - rawCost
+        - createdAt
+
+    SendMessageBody:
+      type: object
+      properties:
+        content:
+          type: string
+      required:
+        - content
+
+    MessagePair:
+      type: object
+      properties:
+        userMessage:
+          $ref: "#/components/schemas/Message"
+        assistantMessage:
+          $ref: "#/components/schemas/Message"
+      required:
+        - userMessage
+        - assistantMessage
+
+    # Generation Jobs
+    GenerationJob:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        type:
+          type: string
+          enum: [image, video, agent_task]
+        aiModelId:
+          type: ["integer", "null"]
+        agentId:
+          type: ["integer", "null"]
+        prompt:
+          type: string
+        status:
+          type: string
+          enum: [queued, processing, completed, failed]
+        resultUrls:
+          type: array
+          items:
+            type: string
+        creditUsed:
+          type: integer
+        rawCost:
+          type: number
+        errorMessage:
+          type: ["string", "null"]
+        params:
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        model:
+          $ref: "#/components/schemas/AIModel"
+      required:
+        - id
+        - userId
+        - type
+        - prompt
+        - status
+        - resultUrls
+        - creditUsed
+        - rawCost
+        - params
+        - createdAt
+        - updatedAt
+
+    CreateGenerationJobBody:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [image, video, agent_task]
+        aiModelId:
+          type: integer
+        prompt:
+          type: string
+        negativePrompt:
+          type: ["string", "null"]
+        params:
+          type: object
+          additionalProperties: true
+      required:
+        - type
+        - aiModelId
+        - prompt
+
+    # Credits
+    CreditWallet:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        balance:
+          type: integer
+        lifetimePurchased:
+          type: integer
+        lifetimeUsed:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - balance
+        - lifetimePurchased
+        - lifetimeUsed
+        - updatedAt
+
+    CreditTransaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        type:
+          type: string
+          enum: [grant, purchase, use, refund, adjustment]
+        amount:
+          type: integer
+        balanceAfter:
+          type: integer
+        sourceType:
+          type: ["string", "null"]
+        note:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - type
+        - amount
+        - balanceAfter
+        - createdAt
+
+    AdjustCreditsBody:
+      type: object
+      properties:
+        userId:
+          type: integer
+        amount:
+          type: integer
+        note:
+          type: ["string", "null"]
+      required:
+        - userId
+        - amount
+
+    # Subscription
+    SubscriptionPlan:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        monthlyPrice:
+          type: number
+        includedCredits:
+          type: integer
+        maxRequestsPerDay:
+          type: ["integer", "null"]
+        maxRequestsPerMinute:
+          type: ["integer", "null"]
+        maxTokensPerRequest:
+          type: ["integer", "null"]
+        canUseAgents:
+          type: boolean
+        canUseVideos:
+          type: boolean
+        canUseImages:
+          type: boolean
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - slug
+        - name
+        - monthlyPrice
+        - includedCredits
+        - canUseAgents
+        - canUseVideos
+        - canUseImages
+        - isActive
+        - createdAt
+        - updatedAt
+
+    CreatePlanBody:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        monthlyPrice:
+          type: number
+        includedCredits:
+          type: integer
+        maxRequestsPerDay:
+          type: ["integer", "null"]
+        maxRequestsPerMinute:
+          type: ["integer", "null"]
+        maxTokensPerRequest:
+          type: ["integer", "null"]
+        canUseAgents:
+          type: boolean
+        canUseVideos:
+          type: boolean
+        canUseImages:
+          type: boolean
+        isActive:
+          type: boolean
+      required:
+        - slug
+        - name
+        - monthlyPrice
+        - includedCredits
+
+    UpdatePlanBody:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        monthlyPrice:
+          type: number
+        includedCredits:
+          type: integer
+        maxRequestsPerDay:
+          type: ["integer", "null"]
+        maxRequestsPerMinute:
+          type: ["integer", "null"]
+        maxTokensPerRequest:
+          type: ["integer", "null"]
+        canUseAgents:
+          type: boolean
+        canUseVideos:
+          type: boolean
+        canUseImages:
+          type: boolean
+        isActive:
+          type: boolean
+
+    UserSubscription:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        planId:
+          type: integer
+        status:
+          type: string
+          enum: [active, expired, canceled, trialing]
+        startedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+        autoRenew:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        plan:
+          $ref: "#/components/schemas/SubscriptionPlan"
+      required:
+        - id
+        - userId
+        - planId
+        - status
+        - startedAt
+        - autoRenew
+        - createdAt
+        - updatedAt
+        - plan
+
+    # Usage Logs
+    UsageLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        aiModelId:
+          type: ["integer", "null"]
+        agentId:
+          type: ["integer", "null"]
+        categoryId:
+          type: ["integer", "null"]
+        requestType:
+          type: string
+        inputUnits:
+          type: integer
+        outputUnits:
+          type: integer
+        rawCost:
+          type: number
+        creditUsed:
+          type: integer
+        latencyMs:
+          type: ["integer", "null"]
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        model:
+          $ref: "#/components/schemas/AIModel"
+      required:
+        - id
+        - userId
+        - requestType
+        - inputUnits
+        - outputUnits
+        - rawCost
+        - creditUsed
+        - status
+        - createdAt
+
+    # Integrations
+    IntegrationProvider:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        authType:
+          type: string
+          enum: [oauth, api_key, none]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - slug
+        - name
+        - authType
+        - isActive
+        - createdAt
+        - updatedAt
+
+    UserIntegration:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        integrationProviderId:
+          type: integer
+        status:
+          type: string
+          enum: [connected, disconnected, error]
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        provider:
+          $ref: "#/components/schemas/IntegrationProvider"
+      required:
+        - id
+        - userId
+        - integrationProviderId
+        - status
+        - createdAt
+        - updatedAt
+        - provider
+
+    # System Settings
+    SystemSetting:
+      type: object
+      properties:
+        id:
+          type: integer
+        key:
+          type: string
+        value:
+          type: string
+        type:
+          type: string
+        description:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - key
+        - value
+        - type
+        - updatedAt
+
+    UpdateSettingBody:
+      type: object
+      properties:
+        key:
+          type: string
+        value:
+          type: string
+      required:
+        - key
+        - value
+
+    # Feature Flags
+    FeatureFlag:
+      type: object
+      properties:
+        id:
+          type: integer
+        key:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        isEnabled:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - key
+        - name
+        - isEnabled
+        - updatedAt
+
+    UpdateFeatureFlagBody:
+      type: object
+      properties:
+        isEnabled:
+          type: boolean
+      required:
+        - isEnabled
+
+    # Admin Stats
+    AdminStats:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        activeUsers:
+          type: integer
+        totalModels:
+          type: integer
+        totalAgents:
+          type: integer
+        totalConversations:
+          type: integer
+        totalMessages:
+          type: integer
+        totalGenerationJobs:
+          type: integer
+        totalCreditsUsed:
+          type: integer
+        totalCreditsPurchased:
+          type: integer
+        recentUsage:
+          type: array
+          items:
+            $ref: "#/components/schemas/UsageLog"
+      required:
+        - totalUsers
+        - activeUsers
+        - totalModels
+        - totalAgents
+        - totalConversations
+        - totalMessages
+        - totalGenerationJobs
+        - totalCreditsUsed
+        - totalCreditsPurchased
+        - recentUsage

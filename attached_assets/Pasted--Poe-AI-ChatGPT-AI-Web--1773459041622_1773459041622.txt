@@ -1,0 +1,949 @@
+あなたは上級フルスタックエンジニアです。
+これから、PoeのようなAI一覧画面と、ChatGPTのようなチャット画面を持つ、AIハブWebアプリをフルスタックで構築してください。
+
+最重要条件：
+私は「Models / Images / Videos / Agents」をカテゴリとして持つAIハブを作りたいです。
+ユーザーはカテゴリを選び、その中からモデルやAIを選択し、ChatGPTのようなチャット画面で使います。
+管理画面（admin）から、モデル・画像AI・動画AI・エージェントを追加・編集・無効化できるようにしてください。
+また、クレジット制・原価管理・利益管理・使用量制限まで最初から実装してください。
+見た目は洗練されたChatGPT風、使い勝手はPoe風の一覧＋Chat画面にしてください。
+
+出力方針：
+- 省略せず、動く完成形を目指して実装してください
+- 勝手に簡略版にしないでください
+- 仮実装部分には TODO コメントを明記してください
+- まずMVPではなく、最初から拡張前提の土台をしっかり作ってください
+- UI崩れ、型エラー、importエラー、DB不整合がないようにしてください
+- 実装後に必要な環境変数一覧とセットアップ手順も出してください
+
+================================
+【プロダクト概要】
+================================
+
+アプリ名は仮で「AI Hub」とします。
+
+コンセプト：
+- いろんなAIを1つのアプリでまとめて使える
+- ユーザーは複数のAI事業者と契約しなくていい
+- UIはシンプルで、カテゴリ → モデル選択 → チャット、の流れ
+- ChatGPTっぽいチャット画面
+- PoeっぽいAI一覧・カテゴリ一覧
+- 将来的にApple / Googleアプリ化しやすい構成にする
+
+主なカテゴリ：
+1. Models
+2. Images
+3. Videos
+4. Agents
+
+ユーザー体験：
+- トップでカテゴリ一覧を見る
+- カテゴリ内でAI一覧を見る
+- AIを選ぶ
+- チャット画面で使う
+- 画像AIなら画像生成UI
+- 動画AIなら動画生成UI
+- エージェントならチャットで指示を出す
+- エージェントは将来的にGmail等OAuth連携で操作できる設計にする
+
+================================
+【技術要件】
+================================
+
+必須スタック：
+- Next.js 最新安定版（App Router）
+- TypeScript
+- Tailwind CSS
+- shadcn/ui
+- Prisma
+- PostgreSQL
+- NextAuth または同等の認証基盤
+- Zustand または Context で必要最小限の状態管理
+- React Query / TanStack Query を使ってもよい
+- server actions または API routes は整理して使う
+- バリデーションは Zod
+- フォームは react-hook-form
+- 日付処理は date-fns
+- アイコンは lucide-react
+
+コード品質：
+- 型安全
+- components / lib / services / db / app を明確に分離
+- API呼び出し層を抽象化
+- providerごとの分岐を service層に集約
+- adminとuserで責務を明確に分離
+
+================================
+【画面一覧】
+================================
+
+一般ユーザー画面：
+1. トップ / ホーム
+2. カテゴリ一覧
+3. AI一覧ページ
+4. チャット画面
+5. 画像生成画面
+6. 動画生成画面
+7. エージェント画面
+8. マイページ
+9. 利用履歴
+10. クレジット残高 / プラン確認
+11. 請求 / 支払い画面（UIのみでもよいが構造は作る）
+12. ログイン / 登録
+
+管理画面：
+1. Admin Dashboard
+2. AI Catalog管理
+   - Models
+   - Images
+   - Videos
+   - Agents
+3. Categories管理
+4. Providers管理
+5. Pricing / Credits管理
+6. Cost Control管理
+7. Users管理
+8. Plans管理
+9. Usage Logs管理
+10. Integrations管理
+11. System Settings
+12. Feature Flags
+13. Prompt Templates
+14. Router Rules
+15. Announcements / Home content管理
+
+================================
+【UI要件】
+================================
+
+デザイン方針：
+- モダン
+- クリーン
+- 白 or ダーク系どちらでも切替可能
+- ChatGPT風の余白感
+- Poe風の一覧性
+- モバイルでも破綻しないレスポンシブ
+- PCでは左サイドバー + メインコンテンツ
+- カードUIは洗練していて、余白を広めに取る
+- 情報が多いがごちゃつかないこと
+
+トップ画面要件：
+- 上部に検索バー
+- 最近使ったAI
+- おすすめAI
+- カテゴリ別一覧
+- Models / Images / Videos / Agents が見やすく分かれている
+- 各AIカードに以下を表示
+  - 名前
+  - 説明
+  - provider
+  - タグ
+  - カテゴリ
+  - クレジット消費量
+  - NEWやPOPULARなどのバッジ
+  - enabled状態はユーザーには表示しなくてよい
+- カードを押すと詳細 / 実行画面へ遷移
+
+チャット画面要件：
+- ChatGPTに近いレイアウト
+- 上部に現在のモデル名
+- モデル変更ドロップダウン
+- 会話履歴表示
+- 入力欄
+- 送信ボタン
+- ストップ生成ボタン（UIだけでも可）
+- クレジット消費の目安表示
+- 会話ごとにタイトル自動生成の枠を用意
+- サイドバーに会話履歴一覧
+- 新規チャット作成
+- ピン留め
+- 削除
+- アーカイブ（UIだけでも可）
+
+画像生成画面：
+- プロンプト入力
+- ネガティブプロンプト入力欄（任意）
+- 枚数
+- アスペクト比
+- 生成サイズ
+- 生成ボタン
+- 結果一覧
+- ダウンロードボタン
+- 履歴保存
+
+動画生成画面：
+- プロンプト入力
+- 秒数
+- 比率
+- 解像度
+- 生成ボタン
+- 進行状態表示
+- 結果表示枠
+- 履歴保存
+
+エージェント画面：
+- エージェント名
+- 説明
+- 必要な連携一覧
+- Connectボタン（Gmailなど）
+- ステータス表示（connected / not connected）
+- チャット指示欄
+- 実行ログ表示
+- エージェントの内部使用モデル表示（任意）
+
+================================
+【カテゴリ設計】
+================================
+
+カテゴリは最初から固定で以下を作る：
+
+- models
+- images
+- videos
+- agents
+
+ただし、adminから将来追加できるように category テーブルも設計すること。
+
+各カテゴリの想定：
+Models：
+- GPT
+- Claude
+- Gemini
+- DeepSeek
+- Mistral など
+
+Images：
+- SDXL
+- Flux
+- DALL-E
+- Ideogram など
+
+Videos：
+- Runway
+- Kling
+- Pika など
+
+Agents：
+- Sales Agent
+- SEO Agent
+- Research Agent
+- SNS Agent など
+
+================================
+【認証・権限】
+================================
+
+ユーザー権限：
+- user
+- admin
+
+認証：
+- email/password
+- 将来的にGoogleログインを追加しやすい設計
+- adminのみ管理画面に入れる
+- ルート保護を入れる
+
+================================
+【DB設計】
+================================
+
+Prismaでしっかり設計してください。
+最低限、以下のテーブルを作ってください。
+
+1. User
+- id
+- name
+- email
+- passwordHash
+- role
+- avatarUrl
+- isActive
+- createdAt
+- updatedAt
+
+2. Category
+- id
+- slug
+- name
+- description
+- icon
+- sortOrder
+- isActive
+- createdAt
+- updatedAt
+
+3. Provider
+- id
+- slug
+- name
+- description
+- type (text/image/video/agent/tool)
+- baseUrl
+- isActive
+- createdAt
+- updatedAt
+
+4. AIModel
+- id
+- categoryId
+- providerId
+- slug
+- name
+- description
+- modelKey
+- modelType (text/image/video/agent)
+- tags (json or relation)
+- thumbnailUrl
+- badge
+- isFeatured
+- isPopular
+- isNew
+- isActive
+- sortOrder
+- creditCost
+- inputCostPerUnit
+- outputCostPerUnit
+- costUnitType (token/image/video/request)
+- maxTokens
+- maxRequestsPerMinute
+- configJson
+- createdAt
+- updatedAt
+
+5. Agent
+- id
+- categoryId
+- providerId nullable
+- slug
+- name
+- description
+- instructions
+- systemPrompt
+- defaultModelId nullable
+- toolsJson
+- requiredIntegrationsJson
+- thumbnailUrl
+- badge
+- isFeatured
+- isActive
+- sortOrder
+- creditCost
+- createdAt
+- updatedAt
+
+6. Conversation
+- id
+- userId
+- type (model/image/video/agent)
+- aiModelId nullable
+- agentId nullable
+- title
+- isPinned
+- isArchived
+- createdAt
+- updatedAt
+
+7. Message
+- id
+- conversationId
+- role (user/assistant/system/tool)
+- content
+- metadataJson
+- creditUsed
+- rawCost
+- createdAt
+
+8. GenerationJob
+- id
+- userId
+- type (image/video/agent_task)
+- aiModelId nullable
+- agentId nullable
+- prompt
+- paramsJson
+- status (queued/processing/completed/failed)
+- resultJson
+- creditUsed
+- rawCost
+- errorMessage
+- createdAt
+- updatedAt
+
+9. SubscriptionPlan
+- id
+- slug
+- name
+- description
+- monthlyPrice
+- includedCredits
+- maxRequestsPerDay
+- maxRequestsPerMinute
+- maxTokensPerRequest
+- canUseAgents
+- canUseVideos
+- canUseImages
+- isActive
+- createdAt
+- updatedAt
+
+10. UserSubscription
+- id
+- userId
+- planId
+- status
+- startedAt
+- expiresAt
+- autoRenew
+- createdAt
+- updatedAt
+
+11. CreditWallet
+- id
+- userId
+- balance
+- lifetimePurchased
+- lifetimeUsed
+- updatedAt
+
+12. CreditTransaction
+- id
+- userId
+- type (grant/purchase/use/refund/adjustment)
+- amount
+- balanceAfter
+- sourceType
+- sourceId
+- note
+- createdAt
+
+13. UsageLog
+- id
+- userId
+- aiModelId nullable
+- agentId nullable
+- categoryId nullable
+- requestType
+- inputUnits
+- outputUnits
+- rawCost
+- creditUsed
+- latencyMs
+- status
+- metadataJson
+- createdAt
+
+14. IntegrationProvider
+- id
+- slug
+- name
+- description
+- authType (oauth/api_key/none)
+- scopesJson
+- isActive
+- createdAt
+- updatedAt
+
+15. UserIntegration
+- id
+- userId
+- integrationProviderId
+- status
+- accessToken nullable
+- refreshToken nullable
+- expiresAt nullable
+- metadataJson
+- createdAt
+- updatedAt
+
+16. SystemSetting
+- id
+- key
+- value
+- type
+- description
+- updatedAt
+
+17. FeatureFlag
+- id
+- key
+- name
+- description
+- isEnabled
+- updatedAt
+
+18. PromptTemplate
+- id
+- name
+- category
+- content
+- isActive
+- createdAt
+- updatedAt
+
+19. RouterRule
+- id
+- name
+- targetType
+- priority
+- conditionsJson
+- actionJson
+- isActive
+- createdAt
+- updatedAt
+
+20. AuditLog
+- id
+- userId nullable
+- adminId nullable
+- action
+- targetType
+- targetId
+- beforeJson
+- afterJson
+- createdAt
+
+必要なら中間テーブルも追加してください。
+
+================================
+【重要なビジネスロジック】
+================================
+
+絶対に実装すること：
+
+1. クレジット制
+- ユーザーごとにクレジット残高を持つ
+- AI利用時に creditCost または利用量に応じて消費
+- 消費履歴をCreditTransactionとUsageLogに残す
+- 残高不足時は実行不可
+
+2. 月額プラン
+- Free
+- Pro
+- Pro+
+の初期データをseedで入れること
+
+初期プラン例：
+Free
+- monthlyPrice: 0
+- includedCredits: 30
+- maxRequestsPerDay: 20
+- canUseImages: true
+- canUseVideos: false
+- canUseAgents: false
+
+Pro
+- monthlyPrice: 2980
+- includedCredits: 500
+- maxRequestsPerDay: 200
+- canUseImages: true
+- canUseVideos: true
+- canUseAgents: true
+
+Pro+
+- monthlyPrice: 9800
+- includedCredits: 2500
+- maxRequestsPerDay: 1000
+- canUseImages: true
+- canUseVideos: true
+- canUseAgents: true
+
+3. 原価管理
+- AIModelに原価項目を持たせる
+- UsageLogに実際の rawCost を保存
+- Admin Dashboardで
+  - 今日の原価
+  - 今月の原価
+  - 今日のクレジット消費
+  - 利益推定
+  を見られるようにする
+
+4. 利用制限
+- 1日あたり回数
+- 1分あたり回数
+- 1回あたり最大トークン
+- プランに応じたカテゴリ使用可否
+- 残高チェック
+
+5. Fallback設計
+- providerが失敗した場合に fallbackModelId を設定できる構造を用意
+- まずは configJson 内でもよい
+- TODOで将来の高度化ポイントをコメントすること
+
+6. AdminでのAI追加
+- Models / Images / Videos / Agents をadminから追加可能
+- 編集可能
+- 並び順変更可能
+- 有効/無効切替可能
+- おすすめ表示フラグ設定可能
+- NEW / POPULAR バッジ設定可能
+
+================================
+【管理画面の詳細要件】
+================================
+
+Admin Dashboardで以下を表示：
+- 総ユーザー数
+- アクティブユーザー数
+- 今日の新規登録
+- 今日のリクエスト数
+- 今日のクレジット消費
+- 今日の推定原価
+- 今日の推定利益
+- プラン別ユーザー数
+- 人気AIランキング
+- 人気エージェントランキング
+- 原価の高いユーザーランキング
+- 使用量の多いモデルランキング
+
+AI Catalog管理：
+- 一覧
+- 作成
+- 編集
+- 削除（論理削除でも可）
+- フィルタ
+- 検索
+- category別切替
+
+Users管理：
+- 一覧
+- 検索
+- 詳細
+- 契約プラン変更
+- クレジット手動付与
+- 利用履歴確認
+- 停止/有効化
+
+Plans管理：
+- プラン追加
+- 編集
+- includedCredits変更
+- 利用制限変更
+
+Cost Control：
+- モデルごとの原価
+- クレジット換算係数
+- 高コスト警告閾値
+- レート制限
+- 最大トークン
+- カテゴリごとの上限制御
+
+Integrations管理：
+- Gmail
+- Google Drive
+- Notion
+- Slack
+- X
+など将来追加しやすい構造
+- まずは一覧と設定UIを作る
+- GmailはOAuth導線の枠を用意し、実装は TODO でもよいがDBと画面は作る
+
+Router Rules：
+- 条件とアクションをJSONで持てるようにする
+- 例：
+  - あるモデル失敗時に別モデルへ
+  - あるプランで特定AIを隠す
+  - 高コスト時に制限する
+- まずは管理画面UIとDBだけでもよいが、最低1つ動くルール例を作る
+
+================================
+【一般ユーザー画面の詳細要件】
+================================
+
+ホーム：
+- ヘッダー
+- サイドバー
+- カテゴリ一覧
+- 最近使ったAI
+- おすすめAI
+- NEW AI
+- 人気AI
+- 検索
+- レスポンシブ
+
+カテゴリページ：
+- カテゴリ別一覧
+- フィルタ
+- ソート
+- カード表示
+
+AI詳細ページ：
+- 名前
+- 説明
+- provider
+- クレジット消費量
+- 対応カテゴリ
+- タグ
+- 利用開始ボタン
+
+チャット：
+- conversation単位で保存
+- モデル切替
+- 再読み込み
+- コピー
+- 削除
+- タイトル自動生成の枠
+- 会話履歴
+
+マイページ：
+- 現在プラン
+- クレジット残高
+- 利用履歴
+- 課金履歴の枠
+- 接続済みIntegration
+- 接続/切断ボタン
+
+================================
+【AI / Provider抽象化】
+================================
+
+providerごとの呼び出しは必ず抽象化してください。
+services/providers 以下などで整理し、呼び出し口を統一してください。
+
+最低限以下のインターフェース設計をしてください：
+- TextProvider
+- ImageProvider
+- VideoProvider
+- AgentExecutor
+
+例：
+- generateText()
+- generateImage()
+- generateVideo()
+- runAgent()
+
+まずはモック実装でよいが、後から OpenRouter / Replicate / Fal / ElevenLabs などを差し込める構造にしてください。
+
+重要：
+- 直接ページ側で provider を呼ばない
+- service層に統一
+- rawCost / usage / credits を一元管理
+
+================================
+【初期seedデータ】
+================================
+
+seedで以下を登録してください。
+
+Categories：
+- Models
+- Images
+- Videos
+- Agents
+
+Providers例：
+- openrouter
+- replicate
+- fal
+- elevenlabs
+- internal
+
+AIModel初期例：
+Models
+- GPT-4
+- Claude 3.7
+- Gemini 2.0
+- DeepSeek
+
+Images
+- SDXL
+- Flux
+- DALL-E
+
+Videos
+- Runway
+- Kling
+- Pika
+
+Agents
+- Sales Agent
+- SEO Agent
+- Research Agent
+
+Plans
+- Free
+- Pro
+- Pro+
+
+FeatureFlags
+- enableVideos
+- enableAgents
+- enableIntegrations
+- enableBilling
+- enableRouterRules
+
+SystemSettings
+- defaultHomeCategory
+- defaultTextModel
+- creditBaseUnit
+- supportEmail
+
+================================
+【ルーティング構成】
+================================
+
+App Routerで整理してください。
+
+想定ルート：
+/
+ /login
+ /signup
+ /dashboard
+ /category/[slug]
+ /ai/[slug]
+ /chat/[conversationId]
+ /images/[slug]
+ /videos/[slug]
+ /agents/[slug]
+ /me
+ /me/usage
+ /me/billing
+ /me/integrations
+ /admin
+ /admin/models
+ /admin/images
+ /admin/videos
+ /admin/agents
+ /admin/providers
+ /admin/categories
+ /admin/users
+ /admin/plans
+ /admin/cost-control
+ /admin/integrations
+ /admin/router-rules
+ /admin/settings
+ /admin/audit-logs
+
+================================
+【コンポーネント設計】
+================================
+
+再利用しやすいように整理してください。
+
+例：
+- AppSidebar
+- CategoryTabs
+- AiCard
+- AiGrid
+- ConversationSidebar
+- ChatMessage
+- ChatInput
+- CreditBadge
+- UsageMeter
+- PlanBadge
+- AdminTable
+- AdminForm
+- StatCard
+- EmptyState
+- SearchBar
+- FilterBar
+
+================================
+【実装レベルの注意】
+================================
+
+- エラー時のトースト表示
+- loading状態
+- empty状態
+- skeleton
+- 権限エラー画面
+- not found画面
+- サーバー側でのバリデーション
+- フォームの入力チェック
+- Prismaのenum活用
+- seedで初期管理者アカウント作成
+- env.example を必ず用意
+- README を必ず作成
+- セットアップ手順を書く
+- npm scripts を整理
+- lint / typecheck / build が通る状態を目指す
+
+================================
+【初期モック挙動】
+================================
+
+まだ本物のAI APIを繋がない段階でも、必ず画面上で一連の動作が確認できるようにしてください。
+
+例：
+- text生成はモックレスポンスを返す
+- image生成はプレースホルダー画像URLを返す
+- video生成はモックの生成完了状態を返す
+- agent実行はステップログを模擬表示する
+
+ただし構造は本番差し替えしやすい形にすること。
+
+================================
+【最終成果物】
+================================
+
+最終的に以下を全部出してください。
+
+1. フル実装コード
+2. Prisma schema
+3. seedファイル
+4. env.example
+5. README
+6. 必要なセットアップ手順
+7. 今後OpenRouter / Replicate / Fal / Gmail OAuthを繋ぐ差し込みポイントの説明
+8. どのファイルが何の責務かの簡潔な説明
+9. 初期adminログイン情報
+10. もし実装しきれない箇所があれば、どこまで終わっていて何がTODOかを明確に説明
+
+================================
+【重要な実装優先順】
+================================
+
+以下の順で進めてください。
+
+Phase 1:
+- Next.js土台
+- Tailwind/shadcn
+- Prisma/Postgres
+- Auth
+- Layout
+- Sidebar
+- Home UI
+- Category UI
+
+Phase 2:
+- DB設計
+- seed
+- AI一覧
+- 詳細ページ
+- チャット画面
+- 画像画面
+- 動画画面
+- エージェント画面
+
+Phase 3:
+- Admin
+- Models / Images / Videos / Agents CRUD
+- Plans
+- Users
+- Usage
+- Cost Control
+
+Phase 4:
+- Credits
+- Subscription
+- Usage logging
+- Raw cost calculation
+- Dashboard stats
+
+Phase 5:
+- Integration UI
+- Router Rules
+- Feature Flags
+- Prompt Templates
+- README整理
+
+進捗が見えるように進めてください。
+
+================================
+【最後に】
+================================
+
+勝手にシンプル版にせず、しっかり拡張可能な構造で作ってください。
+特に admin、credits、cost control、usage logging は削らないでください。
+私は後でこの土台にAI APIやOAuthを本接続します。
+そのため、今はモックでもよいが、構造だけは本番前提で作ってください。
+デザインもできるだけ洗練してください。
