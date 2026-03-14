@@ -368,7 +368,8 @@ router.get("/admin/revenue", async (_req, res): Promise<void> => {
       eq(userSubscriptionsTable.planId, subscriptionPlansTable.id),
       eq(userSubscriptionsTable.status, "active")
     ))
-    .groupBy(subscriptionPlansTable.id);
+    .groupBy(subscriptionPlansTable.id)
+    .orderBy(asc(subscriptionPlansTable.monthlyPrice));
 
   const mrr = plans.reduce((acc, p) => acc + (Number(p.monthlyPrice) * Number(p.subscribers)), 0);
 

@@ -88,7 +88,7 @@ export default function AdminRevenue() {
   const mrr: number = data?.mrr ?? 0;
   const activeSubs: number = data?.activeSubscriptions ?? 0;
   const creditsUsed: number = data?.totalCreditsUsed ?? 0;
-  const plans: any[] = data?.plans ?? [];
+  const plans: any[] = (data?.plans ?? []).slice().sort((a: any, b: any) => Number(a.monthlyPrice) - Number(b.monthlyPrice));
   const creditActivity: any[] = (data?.creditActivity ?? []).map((r: any) => ({
     ...r, day: String(r.day).slice(5), used: Number(r.used),
   }));
