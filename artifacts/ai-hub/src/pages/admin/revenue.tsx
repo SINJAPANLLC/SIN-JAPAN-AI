@@ -651,9 +651,13 @@ export default function AdminRevenue() {
                 const apiCost = plan.credits * cpCR;
                 return (
                   <div key={plan.slug}>
-                    <div className="flex items-center gap-3 mb-3">
+                    <div className="flex items-center gap-3 mb-3 flex-wrap">
                       <span className="font-semibold text-black">{plan.name}</span>
                       <span className="text-sm text-black/40">月額 {fmt(plan.price)}</span>
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-black/50 bg-black/5 px-2 py-0.5 rounded-full">
+                        <Zap className="w-3 h-3" />
+                        {plan.credits.toLocaleString()} CR/月
+                      </span>
                     </div>
                     <div className="grid grid-cols-3 gap-3">
                       {(Object.keys(PLATFORMS) as (keyof typeof PLATFORMS)[]).map(pk => {
