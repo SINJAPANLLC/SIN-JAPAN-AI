@@ -815,9 +815,9 @@ export default function AdminRevenue() {
         const totalCostYen  = costInputYen + costOutputYen;
         const revenueNeeded = mc.marginPct < 100 ? totalCostYen / (1 - mc.marginPct / 100) : totalCostYen * 3;
         const effectiveCrValues = [
-          { label: "スターター (¥1.5/CR)", val: 1.5 },
-          { label: "プロ (¥0.9/CR)",       val: 0.9 },
-          { label: "エンタープライズ (¥0.75/CR)", val: 0.75 },
+          { label: "スターター (¥0.99/CR)",     val: 0.99 },
+          { label: "プロ (¥0.91/CR)",           val: 0.91 },
+          { label: "エンタープライズ (¥0.79/CR)", val: 0.79 },
         ];
 
         return (
