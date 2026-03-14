@@ -43,7 +43,7 @@ const marginStyle = (m: number) =>
   : m >= 25 ? "text-orange-500 bg-orange-50 border-orange-200"
   : "text-red-600 bg-red-50 border-red-200";
 
-const TABS = ["概要", "資金繰り", "シミュレーター", "プラットフォーム"] as const;
+const TABS = ["概要", "資金繰り", "シミュレーター", "利益率"] as const;
 type Tab = typeof TABS[number];
 
 // 入金サイクル（日数）
@@ -523,7 +523,7 @@ export default function AdminRevenue() {
       )}
 
       {/* ══════════ プラットフォームタブ ══════════ */}
-      {tab === "プラットフォーム" && (
+      {tab === "利益率" && (
         <div className="space-y-5">
           {/* プラットフォーム手数料カード */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
