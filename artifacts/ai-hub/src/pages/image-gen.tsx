@@ -2,13 +2,57 @@ import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
 import { ja } from "date-fns/locale";
-import { useListModels, useCreateGenerationJob, useListGenerationJobs, getListGenerationJobsQueryKey } from "@workspace/api-client-react";
+import {
+  useListModels, useCreateGenerationJob,
+  useListGenerationJobs, getListGenerationJobsQueryKey
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 import {
-  ImageIcon, ArrowUp, Download, Loader2, X,
-  Wand2, ZoomIn, ChevronDown
+  ArrowUp, Download, Loader2, X, Wand2, ZoomIn,
+  ChevronDown, Search, ImageIcon
 } from "lucide-react";
+
+/* ── プロバイダーブランドカラー (chat.tsx と同じ) ── */
+const providerBrand: Record<string, { bg: string; label: string }> = {
+  openai:      { bg: "#000000", label: "OAI" },
+  anthropic:   { bg: "#c96442", label: "ANT" },
+  google:      { bg: "#4285f4", label: "G"   },
+  deepseek:    { bg: "#4f6ef7", label: "DS"  },
+  mistral:     { bg: "#ff7000", label: "MST" },
+  stability:   { bg: "#7c3aed", label: "SA"  },
+  midjourney:  { bg: "#000000", label: "MJ"  },
+  dalle:       { bg: "#000000", label: "DL"  },
+};
+
+function ModelIcon({ model }: { model: any }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const slug = model.provider?.slug ?? "";
+  const brand = providerBrand[slug];
+  if (model.thumbnailUrl && !imgFailed) {
+    return (
+      <img src={model.thumbnailUrl} alt={model.name}
+        className="w-full h-full object-cover"
+        onError={() => setImgFailed(true)} />
+    );
+  }
+  if (brand) {
+    return (
+      <div className="w-full h-full flex items-center justify-center" style={{ background: brand.bg }}>
+        <span className="text-white font-bold select-none"
+          style={{ fontSize: brand.label.length > 2 ? "10px" : "13px" }}>
+          {brand.label}
+        </span>
+      </div>
+    );
+  }
+  const initial = model.name.replace(/[^a-zA-Z0-9\u3040-\u9fff]/g, "").charAt(0).toUpperCase() || "A";
+  return (
+    <div className="w-full h-full flex items-center justify-center bg-black/6">
+      <span className="text-sm font-bold text-black/40 select-none">{initial}</span>
+    </div>
+  );
+}
 
 const ASPECT_OPTIONS = [
   { value: "1:1",  label: "1:1" },
@@ -25,8 +69,8 @@ export default function ImageGen() {
   const [aspectRatio, setAspectRatio] = useState("1:1");
   const [showOptions, setShowOptions] = useState(false);
   const [previewJob, setPreviewJob] = useState<number | null>(null);
-  const [showModelDropdown, setShowModelDropdown] = useState(false);
-  const modelDropdownRef = useRef<HTMLDivElement>(null);
+  const [showModelPanel, setShowModelPanel] = useState(false);
+  const [modelSearch, setModelSearch] = useState("");
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -39,12 +83,19 @@ export default function ImageGen() {
     setSelectedModelId(imageModels[0].id.toString());
   }
 
+  const filteredModels = modelSearch.trim()
+    ? imageModels.filter(m => m.name.toLowerCase().includes(modelSearch.toLowerCase()))
+    : imageModels;
+
   const { data: history } = useListGenerationJobs({
     query: { queryKey: ["/api/generation", { type: "image" }] }
   });
   const imageJobs = history?.filter(j => j.type === "image") || [];
 
   const generateMutation = useCreateGenerationJob();
+
+  const selectedModel = imageModels.find(m => m.id.toString() === selectedModelId);
+  const isNewSession = imageJobs.length === 0 && !generateMutation.isPending;
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -66,9 +117,7 @@ export default function ImageGen() {
     if (!prompt.trim() || !selectedModelId || generateMutation.isPending) return;
     const p = prompt.trim();
     setPrompt("");
-    if (textareaRef.current) {
-      textareaRef.current.style.height = "auto";
-    }
+    if (textareaRef.current) textareaRef.current.style.height = "auto";
     try {
       const job = await generateMutation.mutateAsync({
         data: {
@@ -99,74 +148,7 @@ export default function ImageGen() {
     e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px";
   };
 
-  const selectedJob = previewJob
-    ? imageJobs.find(j => j.id === previewJob)
-    : null;
-
-  const selectedModel = imageModels.find(m => m.id.toString() === selectedModelId);
-  const isNewSession = imageJobs.length === 0 && !generateMutation.isPending;
-
-  // クリック外でモデルドロップダウンを閉じる
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (modelDropdownRef.current && !modelDropdownRef.current.contains(e.target as Node)) {
-        setShowModelDropdown(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-
-  /* ── ヘッダー用モデルピッカー ── */
-  const modelPicker = (
-    <div ref={modelDropdownRef} className="relative">
-      <button
-        onClick={() => setShowModelDropdown(v => !v)}
-        className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-black/6 transition-colors group"
-      >
-        <span className="font-semibold text-sm text-black">
-          {selectedModel?.name ?? "モデルを選択"}
-        </span>
-        <ChevronDown className={`w-3.5 h-3.5 text-black/30 group-hover:text-black/60 transition-all ${showModelDropdown ? "rotate-180" : ""}`} />
-      </button>
-
-      <AnimatePresence>
-        {showModelDropdown && (
-          <motion.div
-            initial={{ opacity: 0, y: -4, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.97 }}
-            transition={{ duration: 0.12 }}
-            className="absolute left-0 top-full mt-1 w-56 bg-white border border-black/10 rounded-xl shadow-lg overflow-hidden z-50"
-          >
-            <div className="px-3 py-2 border-b border-black/6">
-              <p className="text-xs text-black/40 font-medium">画像モデル</p>
-            </div>
-            <div className="py-1 max-h-60 overflow-y-auto">
-              {imageModels.length === 0 ? (
-                <p className="text-xs text-black/30 px-3 py-2">モデルが見つかりません</p>
-              ) : (
-                imageModels.map(model => (
-                  <button
-                    key={model.id}
-                    onClick={() => { setSelectedModelId(model.id.toString()); setShowModelDropdown(false); }}
-                    className={`w-full text-left flex items-center gap-2 px-3 py-2 text-sm transition-colors ${
-                      model.id.toString() === selectedModelId
-                        ? "bg-black/6 text-black font-medium"
-                        : "text-black/70 hover:bg-black/4 hover:text-black"
-                    }`}
-                  >
-                    <ImageIcon className="w-3.5 h-3.5 text-black/30 flex-shrink-0" />
-                    {model.name}
-                  </button>
-                ))
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
+  const selectedJob = previewJob ? imageJobs.find(j => j.id === previewJob) : null;
 
   /* ── 共通入力 UI ── */
   const inputBox = (
@@ -230,17 +212,20 @@ export default function ImageGen() {
             }`}
           >
             <ChevronDown className={`w-3 h-3 transition-transform ${showOptions ? "rotate-180" : ""}`} />
-            オプション
-            <span className="text-black/25">· {aspectRatio}</span>
+            オプション · {aspectRatio}
           </button>
           <button
             onClick={handleSubmit}
             disabled={!prompt.trim() || !selectedModelId || generateMutation.isPending}
-            className="w-8 h-8 rounded-full bg-black flex items-center justify-center disabled:opacity-25 hover:bg-black/80 transition-colors"
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
+              prompt.trim() && selectedModelId
+                ? "bg-black text-white hover:bg-black/80"
+                : "bg-black/8 text-black/25 cursor-not-allowed"
+            }`}
           >
             {generateMutation.isPending
-              ? <Loader2 className="w-4 h-4 text-white animate-spin" />
-              : <ArrowUp className="w-4 h-4 text-white" />
+              ? <Loader2 className="w-4 h-4 animate-spin" />
+              : <ArrowUp className="w-4 h-4" />
             }
           </button>
         </div>
@@ -249,11 +234,108 @@ export default function ImageGen() {
   );
 
   return (
-    <AppSidebarLayout headerLeft={modelPicker}>
+    <AppSidebarLayout
+      headerLeft={
+        <button
+          onClick={() => { setShowModelPanel(true); setModelSearch(""); }}
+          className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-black/6 transition-colors group"
+        >
+          <span className="font-semibold text-sm text-black">
+            {selectedModel?.name ?? "モデルを選択"}
+          </span>
+          <ChevronDown className="w-3.5 h-3.5 text-black/30 group-hover:text-black/60 transition-colors" />
+        </button>
+      }
+    >
       <div className="flex h-full min-h-0 overflow-hidden">
 
         {/* ── メインエリア ── */}
-        <div className="flex-1 flex flex-col min-w-0 min-h-0">
+        <div className="flex-1 flex flex-col min-w-0 min-h-0 relative">
+
+          {/* ── モデル選択パネル (chat.tsx と同じ全画面スタイル) ── */}
+          <AnimatePresence>
+            {showModelPanel && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="absolute inset-0 bg-white z-30 flex flex-col"
+              >
+                {/* ヘッダー */}
+                <div className="flex items-center justify-between px-6 py-3 border-b border-black/6 flex-shrink-0">
+                  <h2 className="font-semibold text-sm text-black">画像モデルを選択</h2>
+                  <button
+                    onClick={() => setShowModelPanel(false)}
+                    className="w-7 h-7 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* 検索バー */}
+                <div className="px-6 py-4 flex-shrink-0">
+                  <div className="flex items-center gap-3 border border-black/12 rounded-2xl bg-white shadow-sm px-4 py-3 focus-within:border-black/25 focus-within:shadow-md transition-all">
+                    <Search className="w-4 h-4 text-black/30 flex-shrink-0" />
+                    <input
+                      autoFocus
+                      value={modelSearch}
+                      onChange={e => setModelSearch(e.target.value)}
+                      placeholder="モデルを検索..."
+                      className="flex-1 text-sm bg-transparent outline-none text-black placeholder:text-black/30"
+                    />
+                    {modelSearch && (
+                      <button onClick={() => setModelSearch("")} className="text-black/25 hover:text-black transition-colors">
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* モデルグリッド */}
+                <div className="flex-1 overflow-y-auto px-6 pb-8">
+                  {filteredModels.length === 0 ? (
+                    <div className="py-20 text-center text-black/30 flex flex-col items-center">
+                      <Search className="w-8 h-8 mb-3 opacity-30" />
+                      <p className="text-sm">該当するモデルが見つかりませんでした。</p>
+                    </div>
+                  ) : (
+                    <div className="pt-2">
+                      {!modelSearch.trim() && (
+                        <div className="flex items-center justify-between mb-4">
+                          <h3 className="text-base font-semibold text-black">画像</h3>
+                          <span className="text-xs text-black/30">{imageModels.length} モデル</span>
+                        </div>
+                      )}
+                      <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-x-4 gap-y-6">
+                        {filteredModels.map(model => {
+                          const isSelected = model.id.toString() === selectedModelId;
+                          return (
+                            <button
+                              key={model.id}
+                              onClick={() => { setSelectedModelId(model.id.toString()); setShowModelPanel(false); }}
+                              className="flex flex-col items-center gap-1.5 cursor-pointer group"
+                            >
+                              <div className={`w-[68px] h-[68px] rounded-[16px] overflow-hidden border bg-white transition-all duration-200 shadow-sm ${
+                                isSelected
+                                  ? "border-black/40 ring-2 ring-black/20 scale-105"
+                                  : "border-black/8 group-hover:scale-105"
+                              }`}>
+                                <ModelIcon model={model} />
+                              </div>
+                              <span className={`text-[11px] text-center line-clamp-2 leading-tight w-full transition-colors ${
+                                isSelected ? "text-black font-semibold" : "text-black/55 group-hover:text-black"
+                              }`}>{model.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {isNewSession ? (
             /* ── 初期：中央にテキストボックス ── */
@@ -275,7 +357,7 @@ export default function ImageGen() {
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.1 }}
-                className="w-full max-w-2xl"
+                className="w-full max-w-2xl relative"
               >
                 {inputBox}
                 <p className="text-center text-xs text-black/20 mt-3">
@@ -290,14 +372,12 @@ export default function ImageGen() {
                 <div className="max-w-2xl mx-auto w-full space-y-6">
                   {imageJobs.slice().reverse().map(job => (
                     <div key={job.id} className="space-y-3">
-                      {/* ユーザープロンプト（右） */}
                       <div className="flex justify-end">
                         <div className="max-w-[75%] bg-black text-white text-sm rounded-2xl rounded-tr-sm px-4 py-3 leading-relaxed">
                           {job.prompt}
                         </div>
                       </div>
 
-                      {/* AI レスポンス（左） */}
                       <div className="flex items-start gap-3">
                         <div className="w-7 h-7 rounded-full bg-black/8 flex items-center justify-center flex-shrink-0 mt-0.5">
                           <Wand2 className="w-3.5 h-3.5 text-black/40" />
@@ -348,7 +428,6 @@ export default function ImageGen() {
                     </div>
                   ))}
 
-                  {/* 生成中の仮メッセージ */}
                   {generateMutation.isPending && (
                     <div className="space-y-3">
                       <div className="flex justify-end">
@@ -370,9 +449,8 @@ export default function ImageGen() {
                 </div>
               </div>
 
-              {/* 下固定入力 */}
               <div className="px-4 pb-5 pt-2 flex-shrink-0">
-                <div className="max-w-2xl mx-auto">
+                <div className="max-w-2xl mx-auto relative">
                   {inputBox}
                 </div>
               </div>
@@ -414,8 +492,8 @@ export default function ImageGen() {
                     />
                     <div className="space-y-2">
                       <p className="text-xs text-black/50 leading-relaxed">{selectedJob.prompt}</p>
-                      <div className="flex items-center gap-2 text-xs text-black/30">
-                        <span>{format(new Date(selectedJob.createdAt), "M月d日 HH:mm", { locale: ja })}</span>
+                      <div className="text-xs text-black/30">
+                        {format(new Date(selectedJob.createdAt), "M月d日 HH:mm", { locale: ja })}
                       </div>
                       <a
                         href={selectedJob.resultUrl}
