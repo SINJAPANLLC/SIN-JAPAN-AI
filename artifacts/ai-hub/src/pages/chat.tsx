@@ -502,11 +502,6 @@ export default function Chat() {
                 onClick={() => { setShowModelPanel(true); setModelSearch(""); }}
                 className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-black/6 transition-colors group"
               >
-                {currentModel && (
-                  <div className="w-5 h-5 rounded-md overflow-hidden flex-shrink-0 border border-black/10">
-                    <ModelIcon model={currentModel} />
-                  </div>
-                )}
                 <span className="font-semibold text-sm text-black">
                   {currentModel?.name ?? "モデルを選択"}
                 </span>
@@ -514,11 +509,6 @@ export default function Chat() {
               </button>
             ) : (
               <div className="flex items-center gap-1.5 px-1 text-sm font-semibold text-black">
-                {activeConversation?.model && (
-                  <div className="w-5 h-5 rounded-md overflow-hidden flex-shrink-0 border border-black/10">
-                    <ModelIcon model={activeConversation.model} />
-                  </div>
-                )}
                 {activeConversation?.model?.name || "AI アシスタント"}
               </div>
             )}
