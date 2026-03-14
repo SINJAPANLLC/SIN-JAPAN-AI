@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { useListModels, useListCategories } from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
-import { Search, ChevronRight } from "lucide-react";
+import { Search, ChevronRight, ArrowUp } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState, useMemo } from "react";
 import { AppLayout } from "@/components/layout";
@@ -146,39 +146,37 @@ export default function Home() {
       <section className="relative pt-20 pb-14 overflow-hidden flex items-center justify-center">
         <div className="relative z-10 container px-4 md:px-6 mx-auto flex flex-col items-center text-center">
           <motion.h1
-            className="text-5xl md:text-7xl font-bold tracking-tighter mb-5 max-w-4xl text-black"
+            className="text-3xl md:text-4xl font-bold tracking-tight mb-6 text-black"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.05 }}
+            transition={{ duration: 0.4, delay: 0.05 }}
           >
-            SIN JAPAN AI で<br />
-            <span className="text-black/50">すべての AI がつかえる。</span>
+            何をお手伝いしましょうか？
           </motion.h1>
 
-          <motion.p
-            className="text-base md:text-lg text-black/40 mb-8 max-w-xl leading-relaxed"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.15 }}
-          >
-            ChatGPT・Claude・Gemini・Grok etc…<br />
-            チャット、画像生成、動画生成、AIエージェントまで。<br />
-            すべてを一つのインターフェースで。
-          </motion.p>
-
           <motion.div
-            className="w-full max-w-xl relative"
-            initial={{ opacity: 0, y: 20 }}
+            className="w-full max-w-2xl relative"
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.25 }}
+            transition={{ duration: 0.4, delay: 0.15 }}
           >
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-black/30 w-4 h-4" />
-            <Input
-              className="w-full pl-11 pr-4 py-5 rounded-2xl bg-black/5 border-black/10 text-base focus-visible:ring-black/15 placeholder:text-black/25"
-              placeholder="モデル、機能、エージェントを検索..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+            <div className="relative rounded-2xl border border-black/12 bg-white shadow-sm overflow-hidden">
+              <Input
+                className="w-full px-5 pt-4 pb-12 text-base border-0 shadow-none focus-visible:ring-0 bg-transparent placeholder:text-black/30 resize-none min-h-[80px]"
+                placeholder="チャット、画像生成、動画生成、エージェントを検索..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <div className="absolute bottom-3 right-3">
+                <button
+                  className="w-8 h-8 rounded-full bg-black flex items-center justify-center hover:bg-black/80 transition-colors"
+                  onClick={() => {}}
+                  tabIndex={-1}
+                >
+                  <ArrowUp className="w-4 h-4 text-white" />
+                </button>
+              </div>
+            </div>
           </motion.div>
         </div>
       </section>
