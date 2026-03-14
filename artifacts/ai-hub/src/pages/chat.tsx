@@ -20,11 +20,53 @@ import {
   Send, Bot, Plus, MessageSquare, Loader2, PenSquare,
   Search, Image, Video, Mic, FileText, Code2, Cpu,
   RefreshCw, User as UserIcon, Zap,
-  LayoutDashboard, LogOut, CreditCard, Activity, Menu
+  LayoutDashboard, LogOut, CreditCard, Activity, Menu,
+  ChevronDown, X, Check
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useQueryClient } from "@tanstack/react-query";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const providerBrand: Record<string, { bg: string; label: string }> = {
+  "openai":           { bg: "#000000", label: "OAI" },
+  "anthropic":        { bg: "#c96442", label: "ANT" },
+  "google":           { bg: "#4285f4", label: "G"   },
+  "deepseek":         { bg: "#4f6ef7", label: "DS"  },
+  "mistral":          { bg: "#ff7000", label: "MST" },
+  "xai":              { bg: "#000000", label: "X"   },
+  "meta":             { bg: "#0866ff", label: "MT"  },
+  "microsoft":        { bg: "#00a4ef", label: "MSF" },
+  "github":           { bg: "#24292e", label: "GH"  },
+  "perplexity":       { bg: "#20808d", label: "PPX" },
+  "cohere":           { bg: "#1a7f3c", label: "CO"  },
+  "alibaba":          { bg: "#ff6a00", label: "QB"  },
+};
+
+function ModelIcon({ model }: { model: any }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const slug = model.provider?.slug ?? "";
+  const brand = providerBrand[slug];
+  if (model.thumbnailUrl && !imgFailed) {
+    return (
+      <img src={model.thumbnailUrl} alt={model.name}
+        className="w-full h-full object-cover"
+        onError={() => setImgFailed(true)} />
+    );
+  }
+  if (brand) {
+    return (
+      <div className="w-full h-full flex items-center justify-center" style={{ background: brand.bg }}>
+        <span className="text-white font-bold select-none"
+          style={{ fontSize: brand.label.length > 2 ? "10px" : "13px" }}>{brand.label}</span>
+      </div>
+    );
+  }
+  const initial = model.name.replace(/[^a-zA-Z0-9\u3040-\u9fff]/g, "").charAt(0).toUpperCase() || "A";
+  return (
+    <div className="w-full h-full flex items-center justify-center bg-black/6">
+      <span className="text-sm font-bold text-black/40 select-none">{initial}</span>
+    </div>
+  );
+}
 
 const NAV_ITEMS = [
   { label: "チャット",     icon: MessageSquare, href: "/chat" },
@@ -55,6 +97,8 @@ export default function Chat() {
   const [convSearch, setConvSearch] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showModelPanel, setShowModelPanel] = useState(false);
+  const [modelSearch, setModelSearch] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const queryClient = useQueryClient();
@@ -321,6 +365,110 @@ export default function Chat() {
       {/* ── MAIN AREA ── */}
       <div className="flex-1 flex flex-col min-w-0 bg-white relative">
 
+        {/* ── MODEL PICKER PANEL ── */}
+        <AnimatePresence>
+          {showModelPanel && (
+            <>
+              {/* Backdrop */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="absolute inset-0 bg-black/10 z-30 backdrop-blur-[1px]"
+                onClick={() => setShowModelPanel(false)}
+              />
+              {/* Slide panel */}
+              <motion.div
+                initial={{ x: "100%" }}
+                animate={{ x: 0 }}
+                exit={{ x: "100%" }}
+                transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+                className="absolute top-0 right-0 h-full w-[340px] bg-white border-l border-black/8 shadow-2xl z-40 flex flex-col"
+              >
+                {/* Panel header */}
+                <div className="flex items-center justify-between px-5 py-4 border-b border-black/6">
+                  <h2 className="font-semibold text-sm text-black">モデルを選択</h2>
+                  <button
+                    onClick={() => setShowModelPanel(false)}
+                    className="w-7 h-7 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* Search */}
+                <div className="px-4 pt-3 pb-2">
+                  <div className="flex items-center gap-2 border border-black/10 rounded-xl px-3 py-2 bg-black/3 focus-within:border-black/25 transition-colors">
+                    <Search className="w-3.5 h-3.5 text-black/30 flex-shrink-0" />
+                    <input
+                      autoFocus
+                      value={modelSearch}
+                      onChange={e => setModelSearch(e.target.value)}
+                      placeholder="モデルを検索..."
+                      className="flex-1 text-sm bg-transparent outline-none text-black placeholder:text-black/30"
+                    />
+                    {modelSearch && (
+                      <button onClick={() => setModelSearch("")} className="text-black/25 hover:text-black">
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Model list */}
+                <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1">
+                  {availableModels
+                    .filter(m => !modelSearch.trim() ||
+                      m.name.toLowerCase().includes(modelSearch.toLowerCase()) ||
+                      m.description?.toLowerCase().includes(modelSearch.toLowerCase()) ||
+                      m.provider?.name?.toLowerCase().includes(modelSearch.toLowerCase())
+                    )
+                    .map(model => {
+                      const isSelected = model.id.toString() === selectedModelId;
+                      return (
+                        <button
+                          key={model.id}
+                          onClick={() => {
+                            setSelectedModelId(model.id.toString());
+                            setShowModelPanel(false);
+                          }}
+                          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors group ${
+                            isSelected
+                              ? "bg-black/6 border border-black/10"
+                              : "hover:bg-black/4 border border-transparent"
+                          }`}
+                        >
+                          {/* Icon */}
+                          <div className="w-9 h-9 rounded-[10px] overflow-hidden flex-shrink-0 border border-black/8 shadow-sm">
+                            <ModelIcon model={model} />
+                          </div>
+                          {/* Info */}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5 mb-0.5">
+                              <span className="text-sm font-medium text-black truncate">{model.name}</span>
+                              {model.badge && (
+                                <span className="text-[10px] bg-black/8 text-black/50 px-1.5 py-0.5 rounded-full flex-shrink-0">{model.badge}</span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {model.provider?.name && (
+                                <span className="text-[11px] text-black/35 truncate">{model.provider.name}</span>
+                              )}
+                              <span className="text-[11px] text-black/30 flex-shrink-0">{model.creditCost} cr</span>
+                            </div>
+                          </div>
+                          {/* Check */}
+                          {isSelected && <Check className="w-4 h-4 text-black flex-shrink-0" />}
+                        </button>
+                      );
+                    })}
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+
         {/* Top bar */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-black/6">
           <div className="flex items-center gap-2">
@@ -333,23 +481,29 @@ export default function Chat() {
               </button>
             )}
 
-            {/* Model selector */}
+            {/* Model selector button */}
             {!activeConversationId ? (
-              <Select value={selectedModelId} onValueChange={setSelectedModelId}>
-                <SelectTrigger className="border-none bg-transparent shadow-none focus:ring-0 px-1 font-semibold text-sm text-black h-8 gap-1 hover:bg-black/5 rounded-lg">
-                  <SelectValue placeholder="モデルを選択" />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableModels.map(model => (
-                    <SelectItem key={model.id} value={model.id.toString()}>
-                      {model.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <button
+                onClick={() => { setShowModelPanel(true); setModelSearch(""); }}
+                className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-black/6 transition-colors group"
+              >
+                {currentModel && (
+                  <div className="w-5 h-5 rounded-md overflow-hidden flex-shrink-0 border border-black/10">
+                    <ModelIcon model={currentModel} />
+                  </div>
+                )}
+                <span className="font-semibold text-sm text-black">
+                  {currentModel?.name ?? "モデルを選択"}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-black/30 group-hover:text-black/60 transition-colors" />
+              </button>
             ) : (
               <div className="flex items-center gap-1.5 px-1 text-sm font-semibold text-black">
-                <Bot className="w-4 h-4 text-black/40" />
+                {activeConversation?.model && (
+                  <div className="w-5 h-5 rounded-md overflow-hidden flex-shrink-0 border border-black/10">
+                    <ModelIcon model={activeConversation.model} />
+                  </div>
+                )}
                 {activeConversation?.model?.name || "AI アシスタント"}
               </div>
             )}
