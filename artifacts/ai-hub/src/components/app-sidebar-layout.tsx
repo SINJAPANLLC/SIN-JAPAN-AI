@@ -3,14 +3,14 @@ import { Link, useLocation } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   MessageSquare, Image, Video, Mic, FileText, Code2, Cpu,
-  PenSquare, Search, Menu, RefreshCw, User as UserIcon, Zap,
+  PenSquare, Search, Menu, User as UserIcon, Zap,
   LayoutDashboard, LogOut, CreditCard, Activity
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/hooks/use-auth";
 import { useListConversations, useGetCreditWallet } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+
 
 const NAV_ITEMS = [
   { label: "チャット",     icon: MessageSquare, href: "/chat" },
@@ -40,7 +40,7 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [convSearch, setConvSearch] = useState("");
-  const queryClient = useQueryClient();
+
 
   const { data: conversations, isLoading: isLoadingConvos } = useListConversations();
   const { data: wallet } = useGetCreditWallet({ query: { enabled: isAuthenticated } });
@@ -246,12 +246,6 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
                 </button>
               </Link>
             )}
-            <button
-              onClick={() => queryClient.invalidateQueries()}
-              className="w-8 h-8 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"
-            >
-              <RefreshCw className="w-4 h-4" />
-            </button>
             {headerRight}
           </div>
         </div>
