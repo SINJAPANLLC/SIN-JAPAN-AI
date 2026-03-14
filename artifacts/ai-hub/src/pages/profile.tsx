@@ -42,9 +42,9 @@ export default function Profile() {
             {/* Avatar */}
             <div className="flex justify-center mb-8">
               <div className="relative">
-                <Avatar className="w-24 h-24 border-[3px] border-blue-500">
+                <Avatar className="w-24 h-24 border-[3px] border-black/15">
                   <AvatarImage src={avatarUrl || undefined} />
-                  <AvatarFallback className="bg-red-400 text-white text-2xl font-bold">
+                  <AvatarFallback className="bg-black text-white text-2xl font-bold">
                     {name.slice(0, 2).toUpperCase() || "?"}
                   </AvatarFallback>
                 </Avatar>
