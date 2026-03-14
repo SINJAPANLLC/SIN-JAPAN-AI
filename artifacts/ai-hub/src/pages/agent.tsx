@@ -145,7 +145,7 @@ export default function AgentPage() {
                   </Link>
                 ))}
               </div>
-              <div className="flex-1 overflow-hidden flex flex-col pt-3 px-2">
+              <div className="flex-1 min-h-0 overflow-hidden flex flex-col pt-3 px-2">
                 <p className="px-3 text-[10px] font-semibold text-black/25 uppercase tracking-wider mb-1">エージェント</p>
                 <ScrollArea className="flex-1">
                   {filteredAgents.length === 0
