@@ -167,9 +167,9 @@ export default function Chat() {
               <div className="flex items-center justify-between px-3 pt-4 pb-2">
                 <Link href="/">
                   <img
-                    src={`${import.meta.env.BASE_URL}images/icon-8.jpg`}
+                    src={`${import.meta.env.BASE_URL}images/icon-8.png`}
                     alt="SIN JAPAN AI"
-                    className="h-8 w-auto mix-blend-multiply hover:opacity-70 transition-opacity"
+                    className="h-8 w-auto hover:opacity-70 transition-opacity"
                   />
                 </Link>
                 <button
