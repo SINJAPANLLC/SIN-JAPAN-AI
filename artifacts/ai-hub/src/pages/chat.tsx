@@ -17,11 +17,11 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
-  Send, Bot, Plus, MessageSquare, Loader2, PenSquare,
+  Bot, Plus, MessageSquare, Loader2, PenSquare,
   Search, Image, Video, Mic, FileText, Code2, Cpu,
   RefreshCw, User as UserIcon, Zap,
   LayoutDashboard, LogOut, CreditCard, Activity, Menu,
-  ChevronDown, X
+  ChevronDown, X, ArrowUp, Paperclip
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useQueryClient } from "@tanstack/react-query";
@@ -99,8 +99,18 @@ export default function Chat() {
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showModelPanel, setShowModelPanel] = useState(false);
   const [modelSearch, setModelSearch] = useState("");
+  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    setAttachedFiles(prev => [...prev, ...files]);
+    e.target.value = "";
+  };
+
+  const removeFile = (idx: number) => setAttachedFiles(prev => prev.filter((_, i) => i !== idx));
   const queryClient = useQueryClient();
 
   const { data: conversations, isLoading: isLoadingConvos } = useListConversations();
@@ -201,6 +211,7 @@ export default function Chat() {
 
   return (
     <div className="flex h-screen bg-white overflow-hidden select-none">
+      <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleFileChange} />
 
       {/* ── SIDEBAR ── */}
       <AnimatePresence initial={false}>
@@ -561,43 +572,62 @@ export default function Chat() {
                 transition={{ duration: 0.35, delay: 0.1 }}
                 className="w-full max-w-2xl"
               >
-                <div className="relative flex items-end gap-2 border border-black/12 rounded-2xl bg-white shadow-sm px-4 py-3 focus-within:border-black/25 focus-within:shadow-md transition-all">
-                  <button className="flex-shrink-0 text-black/25 hover:text-black transition-colors mb-0.5">
-                    <Plus className="w-5 h-5" />
-                  </button>
-                  <textarea
-                    ref={inputRef}
-                    rows={1}
-                    value={input}
-                    onChange={e => {
-                      setInput(e.target.value);
-                      e.target.style.height = "auto";
-                      e.target.style.height = Math.min(e.target.scrollHeight, 180) + "px";
-                    }}
-                    onKeyDown={handleKeyDown}
-                    placeholder="質問してみましょう"
-                    disabled={!selectedModelId}
-                    className="flex-1 resize-none outline-none text-sm text-black placeholder:text-black/30 bg-transparent leading-relaxed min-h-[24px] max-h-[180px] overflow-y-auto"
-                    style={{ height: "24px" }}
-                  />
-                  <div className="flex items-center gap-1 flex-shrink-0 mb-0.5">
-                    <button className="w-8 h-8 flex items-center justify-center rounded-full text-black/25 hover:text-black hover:bg-black/5 transition-colors">
-                      <Mic className="w-4 h-4" />
-                    </button>
+                <div className="border border-black/12 rounded-2xl bg-white shadow-sm focus-within:border-black/25 focus-within:shadow-md transition-all overflow-hidden">
+                  {/* File chips */}
+                  {attachedFiles.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 px-4 pt-3 pb-1">
+                      {attachedFiles.map((f, i) => (
+                        <div key={i} className="flex items-center gap-1.5 bg-black/6 rounded-lg px-2.5 py-1 text-xs text-black/60">
+                          <Paperclip className="w-3 h-3 flex-shrink-0" />
+                          <span className="max-w-[120px] truncate">{f.name}</span>
+                          <button onClick={() => removeFile(i)} className="text-black/30 hover:text-black ml-0.5">
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex items-end gap-2 px-4 py-3">
                     <button
-                      onClick={() => handleSend()}
-                      disabled={!input.trim() || sendMessageMutation.isPending || !selectedModelId}
-                      className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${
-                        input.trim() && selectedModelId
-                          ? "bg-black text-white hover:bg-black/80"
-                          : "bg-black/8 text-black/25 cursor-not-allowed"
-                      }`}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex-shrink-0 text-black/25 hover:text-black transition-colors mb-0.5"
                     >
-                      {sendMessageMutation.isPending
-                        ? <Loader2 className="w-4 h-4 animate-spin" />
-                        : <Send className="w-3.5 h-3.5" />
-                      }
+                      <Plus className="w-5 h-5" />
                     </button>
+                    <textarea
+                      ref={inputRef}
+                      rows={1}
+                      value={input}
+                      onChange={e => {
+                        setInput(e.target.value);
+                        e.target.style.height = "auto";
+                        e.target.style.height = Math.min(e.target.scrollHeight, 180) + "px";
+                      }}
+                      onKeyDown={handleKeyDown}
+                      placeholder="質問してみましょう"
+                      disabled={!selectedModelId}
+                      className="flex-1 resize-none outline-none text-sm text-black placeholder:text-black/30 bg-transparent leading-relaxed min-h-[24px] max-h-[180px] overflow-y-auto"
+                      style={{ height: "24px" }}
+                    />
+                    <div className="flex items-center gap-1 flex-shrink-0 mb-0.5">
+                      <button className="w-8 h-8 flex items-center justify-center rounded-full text-black/25 hover:text-black hover:bg-black/5 transition-colors">
+                        <Mic className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleSend()}
+                        disabled={!input.trim() || sendMessageMutation.isPending || !selectedModelId}
+                        className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${
+                          input.trim() && selectedModelId
+                            ? "bg-black text-white hover:bg-black/80"
+                            : "bg-black/8 text-black/25 cursor-not-allowed"
+                        }`}
+                      >
+                        {sendMessageMutation.isPending
+                          ? <Loader2 className="w-4 h-4 animate-spin" />
+                          : <ArrowUp className="w-4 h-4" />
+                        }
+                      </button>
+                    </div>
                   </div>
                 </div>
                 <p className="text-center text-xs text-black/20 mt-3">
@@ -678,41 +708,60 @@ export default function Chat() {
         {activeConversationId && (
           <div className="border-t border-black/6 px-4 py-4 bg-white">
             <div className="max-w-3xl mx-auto">
-              <div className="relative flex items-end gap-2 border border-black/12 rounded-2xl bg-white px-4 py-3 focus-within:border-black/25 focus-within:shadow-md transition-all">
-                <button className="flex-shrink-0 text-black/25 hover:text-black transition-colors mb-0.5">
-                  <Plus className="w-5 h-5" />
-                </button>
-                <textarea
-                  rows={1}
-                  value={input}
-                  onChange={e => {
-                    setInput(e.target.value);
-                    e.target.style.height = "auto";
-                    e.target.style.height = Math.min(e.target.scrollHeight, 180) + "px";
-                  }}
-                  onKeyDown={handleKeyDown}
-                  placeholder="メッセージを入力..."
-                  className="flex-1 resize-none outline-none text-sm text-black placeholder:text-black/30 bg-transparent leading-relaxed min-h-[24px] max-h-[180px] overflow-y-auto select-text"
-                  style={{ height: "24px" }}
-                />
-                <div className="flex items-center gap-1 flex-shrink-0 mb-0.5">
-                  <button className="w-8 h-8 flex items-center justify-center rounded-full text-black/25 hover:text-black hover:bg-black/5 transition-colors">
-                    <Mic className="w-4 h-4" />
-                  </button>
+              <div className="border border-black/12 rounded-2xl bg-white focus-within:border-black/25 focus-within:shadow-md transition-all overflow-hidden">
+                {/* File chips */}
+                {attachedFiles.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 px-4 pt-3 pb-1">
+                    {attachedFiles.map((f, i) => (
+                      <div key={i} className="flex items-center gap-1.5 bg-black/6 rounded-lg px-2.5 py-1 text-xs text-black/60">
+                        <Paperclip className="w-3 h-3 flex-shrink-0" />
+                        <span className="max-w-[120px] truncate">{f.name}</span>
+                        <button onClick={() => removeFile(i)} className="text-black/30 hover:text-black ml-0.5">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="flex items-end gap-2 px-4 py-3">
                   <button
-                    onClick={() => handleSend()}
-                    disabled={!input.trim() || sendMessageMutation.isPending}
-                    className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${
-                      input.trim()
-                        ? "bg-black text-white hover:bg-black/80"
-                        : "bg-black/8 text-black/25 cursor-not-allowed"
-                    }`}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex-shrink-0 text-black/25 hover:text-black transition-colors mb-0.5"
                   >
-                    {sendMessageMutation.isPending
-                      ? <Loader2 className="w-4 h-4 animate-spin" />
-                      : <Send className="w-3.5 h-3.5" />
-                    }
+                    <Plus className="w-5 h-5" />
                   </button>
+                  <textarea
+                    rows={1}
+                    value={input}
+                    onChange={e => {
+                      setInput(e.target.value);
+                      e.target.style.height = "auto";
+                      e.target.style.height = Math.min(e.target.scrollHeight, 180) + "px";
+                    }}
+                    onKeyDown={handleKeyDown}
+                    placeholder="メッセージを入力..."
+                    className="flex-1 resize-none outline-none text-sm text-black placeholder:text-black/30 bg-transparent leading-relaxed min-h-[24px] max-h-[180px] overflow-y-auto select-text"
+                    style={{ height: "24px" }}
+                  />
+                  <div className="flex items-center gap-1 flex-shrink-0 mb-0.5">
+                    <button className="w-8 h-8 flex items-center justify-center rounded-full text-black/25 hover:text-black hover:bg-black/5 transition-colors">
+                      <Mic className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => handleSend()}
+                      disabled={!input.trim() || sendMessageMutation.isPending}
+                      className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${
+                        input.trim()
+                          ? "bg-black text-white hover:bg-black/80"
+                          : "bg-black/8 text-black/25 cursor-not-allowed"
+                      }`}
+                    >
+                      {sendMessageMutation.isPending
+                        ? <Loader2 className="w-4 h-4 animate-spin" />
+                        : <ArrowUp className="w-4 h-4" />
+                      }
+                    </button>
+                  </div>
                 </div>
               </div>
               <p className="text-center text-xs text-black/20 mt-2">
