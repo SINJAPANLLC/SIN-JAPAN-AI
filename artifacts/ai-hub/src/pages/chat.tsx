@@ -72,9 +72,9 @@ const NAV_ITEMS = [
   { label: "チャット",     icon: MessageSquare, href: "/chat" },
   { label: "画像",         icon: Image,         href: "/images" },
   { label: "動画",         icon: Video,         href: "/videos" },
-  { label: "音声",         icon: Mic,           href: "/chat" },
-  { label: "文章",         icon: FileText,       href: "/chat" },
-  { label: "コード",       icon: Code2,         href: "/chat" },
+  { label: "音声",         icon: Mic,           href: "/audio" },
+  { label: "文章",         icon: FileText,       href: "/writing" },
+  { label: "コード",       icon: Code2,         href: "/code" },
   { label: "エージェント", icon: Cpu,           href: "/agents" },
 ];
 

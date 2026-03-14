@@ -13,6 +13,9 @@ import Chat from "./pages/chat";
 import ImageGen from "./pages/image-gen";
 import VideoGen from "./pages/video-gen";
 import AgentPage from "./pages/agent";
+import AudioGen from "./pages/audio";
+import WritingPage from "./pages/writing";
+import CodePage from "./pages/code";
 import Profile from "./pages/profile";
 import Credits from "./pages/credits";
 import History from "./pages/history";
@@ -62,6 +65,15 @@ function Router() {
       </Route>
       <Route path="/videos">
         <ProtectedRoute component={VideoGen} />
+      </Route>
+      <Route path="/audio">
+        <ProtectedRoute component={AudioGen} />
+      </Route>
+      <Route path="/writing">
+        <ProtectedRoute component={WritingPage} />
+      </Route>
+      <Route path="/code">
+        <ProtectedRoute component={CodePage} />
       </Route>
       <Route path="/agents">
         <ProtectedRoute component={AgentPage} />
