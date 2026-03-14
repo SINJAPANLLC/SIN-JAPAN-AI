@@ -19,7 +19,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Bot, Plus, MessageSquare, Loader2, PenSquare,
   Search, Image, Video, Mic, FileText, Code2, Cpu,
-  RefreshCw, User as UserIcon, Zap,
+  User as UserIcon, Zap,
   LayoutDashboard, LogOut, CreditCard, Activity, Menu,
   ChevronDown, X, ArrowUp, Paperclip
 } from "lucide-react";
@@ -560,19 +560,6 @@ export default function Chat() {
                 </button>
               </Link>
             )}
-            <button
-              onClick={() => queryClient.invalidateQueries()}
-              className="w-8 h-8 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"
-              title="更新"
-            >
-              <RefreshCw className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setShowUserMenu(!showUserMenu)}
-              className="w-8 h-8 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"
-            >
-              <UserIcon className="w-4 h-4" />
-            </button>
           </div>
         </div>
 
