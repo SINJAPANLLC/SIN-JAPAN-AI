@@ -30,22 +30,33 @@ const providerBrand: Record<string, { bg: string; fg: string; label: string }> =
   "luma":             { bg: "#18181b", fg: "#ffffff", label: "LMA" },
   "minimax":          { bg: "#7c3aed", fg: "#ffffff", label: "MM"  },
   "nano-banana":      { bg: "#d97706", fg: "#ffffff", label: "NB"  },
+  "github":           { bg: "#24292e", fg: "#ffffff", label: "GH"  },
+  "perplexity":       { bg: "#20808d", fg: "#ffffff", label: "PPX" },
+  "jasper":           { bg: "#5027a3", fg: "#ffffff", label: "JSP" },
+  "writesonic":       { bg: "#6c47ff", fg: "#ffffff", label: "WS"  },
+  "microsoft":        { bg: "#00a4ef", fg: "#ffffff", label: "MSF" },
 };
 
 const categoryLabel: Record<string, string> = {
-  models:  "チャットボット",
-  images:  "画像ボット",
-  videos:  "動画ボット",
+  models:  "チャット",
+  images:  "画像",
+  videos:  "動画",
+  audio:   "音声",
+  writing: "文章",
+  code:    "コード",
   agents:  "エージェント",
-  audio:   "音声ボット",
 };
 
+const categoryOrder = ["models", "images", "videos", "audio", "writing", "code", "agents"];
+
 const categoryPath: Record<string, string> = {
-  models: "/chat",
-  images: "/images",
-  videos: "/videos",
-  agents: "/agents",
-  audio:  "/chat",
+  models:  "/chat",
+  images:  "/images",
+  videos:  "/videos",
+  audio:   "/chat",
+  writing: "/chat",
+  code:    "/chat",
+  agents:  "/agents",
 };
 
 const iconGradients = [
@@ -227,7 +238,14 @@ export default function Home() {
         ) : (
           /* カテゴリ別横スクロール */
           <div className="space-y-10">
-            {categories?.map((cat, catIndex) => {
+            {(categories ?? [])
+              .slice()
+              .sort((a, b) => {
+                const ai = categoryOrder.indexOf(a.slug);
+                const bi = categoryOrder.indexOf(b.slug);
+                return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+              })
+              .map((cat, catIndex) => {
               const catModels = modelsByCategory[cat.id] ?? [];
               if (catModels.length === 0) return null;
               const label = categoryLabel[cat.slug] ?? cat.name;
