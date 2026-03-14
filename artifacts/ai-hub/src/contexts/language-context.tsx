@@ -1,5 +1,5 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { Lang, getTranslations, Translations } from "@/i18n";
+import { createContext, useContext, useState, ReactNode } from "react";
+import { Lang, LANG_LABELS, getTranslations, Translations } from "@/i18n";
 
 interface LanguageContextValue {
   lang: Lang;
@@ -10,14 +10,24 @@ interface LanguageContextValue {
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 const STORAGE_KEY = "sinjapanai_lang";
+const VALID_LANGS = Object.keys(LANG_LABELS) as Lang[];
+
+function detectLang(): Lang {
+  const stored = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
+  if (stored && VALID_LANGS.includes(stored as Lang)) return stored as Lang;
+  const browser = typeof navigator !== "undefined" ? navigator.language : "ja";
+  if (browser.startsWith("ja")) return "ja";
+  if (browser.startsWith("zh")) return "zh";
+  if (browser.startsWith("es")) return "es";
+  if (browser.startsWith("hi")) return "hi";
+  if (browser.startsWith("pt")) return "pt";
+  if (browser.startsWith("ko")) return "ko";
+  if (browser.startsWith("id")) return "id";
+  return "en";
+}
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(() => {
-    const stored = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
-    if (stored === "en" || stored === "ja") return stored;
-    const browser = typeof navigator !== "undefined" ? navigator.language : "ja";
-    return browser.startsWith("ja") ? "ja" : "en";
-  });
+  const [lang, setLangState] = useState<Lang>(detectLang);
 
   const setLang = (l: Lang) => {
     localStorage.setItem(STORAGE_KEY, l);
