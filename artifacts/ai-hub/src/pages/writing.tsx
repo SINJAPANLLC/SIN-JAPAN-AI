@@ -14,7 +14,7 @@ import {
   Image, Video, Mic, FileText, Code2, Cpu,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
   Settings, HelpCircle, Menu, ChevronDown, X, ArrowUp,
-  User as UserIcon,
+  User as UserIcon, Download,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 const providerBrand: Record<string, { bg: string; label: string }> = {
@@ -42,6 +42,14 @@ const NAV_ITEMS = [
   { label: "コード",       icon: Code2,         href: "/code" },
   { label: "エージェント", icon: Cpu,           href: "/agents" },
 ];
+
+function downloadText(text: string, filename: string) {
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
 
 export default function WritingPage() {
   const { user, logout, isAuthenticated } = useAuth();
@@ -273,7 +281,12 @@ export default function WritingPage() {
                           </div>
                           {msg.role === "user"
                             ? <div className="rounded-2xl rounded-tr-sm px-4 py-3 text-sm bg-black text-white">{msg.content}</div>
-                            : <div className="rounded-2xl rounded-tl-sm px-4 py-3 text-sm bg-black/5 border border-black/8 text-black whitespace-pre-wrap">{msg.content}</div>
+                            : <div className="flex flex-col gap-1.5">
+                                <div className="rounded-2xl rounded-tl-sm px-4 py-3 text-sm bg-black/5 border border-black/8 text-black whitespace-pre-wrap">{msg.content}</div>
+                                <button onClick={() => downloadText(msg.content, `文章_${msg.id}.txt`)} className="self-start flex items-center gap-1 text-xs text-black/30 hover:text-black/60 px-1 transition-colors">
+                                  <Download className="w-3 h-3" /> .txtで保存
+                                </button>
+                              </div>
                           }
                         </div>
                       </motion.div>

@@ -68,16 +68,20 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
 
   try {
     if (type === "image") {
-      // DALL-E 3 で画像生成
-      const imageResponse = await openai.images.generate({
-        model: "dall-e-3",
-        prompt: prompt,
-        n: 1,
-        size: "1024x1024",
-        quality: "standard",
+      // 画像の詳細プロンプトと構図をChatGPTで生成
+      const completion = await openai.chat.completions.create({
+        model: "gpt-5.2",
+        max_completion_tokens: 1024,
+        messages: [
+          {
+            role: "system",
+            content: "あなたはプロのアートディレクターです。ユーザーの要望に基づいて、生成AIで画像を作成するための詳細なプロンプト（英語）と、その画像の日本語による視覚的な説明（構図・色彩・雰囲気・スタイルなど）を提供してください。",
+          },
+          { role: "user", content: prompt },
+        ],
       });
-      const imageUrl = imageResponse.data?.[0]?.url;
-      if (imageUrl) resultData = [imageUrl];
+      const description = completion.choices[0]?.message?.content ?? "";
+      resultData = [description];
     } else if (type === "video") {
       // ChatGPT で動画シナリオを生成
       const completion = await openai.chat.completions.create({

@@ -14,7 +14,7 @@ import {
   Image, Video, Mic, FileText, Code2, Cpu,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
   Settings, HelpCircle, Menu, ChevronDown, X, ArrowUp, Download,
-  User as UserIcon, Music,
+  User as UserIcon, Music, Volume2,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useQueryClient } from "@tanstack/react-query";
@@ -44,6 +44,21 @@ const NAV_ITEMS = [
   { label: "コード",       icon: Code2,         href: "/code" },
   { label: "エージェント", icon: Cpu,           href: "/agents" },
 ];
+
+function downloadText(text: string, filename: string) {
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function speakText(text: string) {
+  if (window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ja-JP"; u.rate = 0.95;
+  window.speechSynthesis.speak(u);
+}
 
 export default function AudioGen() {
   const { user, logout, isAuthenticated } = useAuth();
@@ -277,7 +292,17 @@ export default function AudioGen() {
                               : job.resultUrls?.[0]
                               ? job.resultUrls[0].startsWith("http")
                                 ? <div className="space-y-2 bg-black/5 border border-black/8 rounded-2xl rounded-tl-sm px-4 py-4"><audio src={job.resultUrls[0]} controls className="w-full max-w-sm" /><a href={job.resultUrls[0]} download className="flex items-center gap-1 text-xs text-black/30 hover:text-black/60 px-1"><Download className="w-3 h-3" />保存</a></div>
-                                : <div className="bg-black/4 border border-black/8 rounded-2xl rounded-tl-sm px-5 py-4 text-sm text-black/80 whitespace-pre-wrap leading-relaxed max-w-2xl">{job.resultUrls[0]}</div>
+                                : <div className="flex flex-col gap-2">
+                                    <div className="bg-black/4 border border-black/8 rounded-2xl rounded-tl-sm px-5 py-4 text-sm text-black/80 whitespace-pre-wrap leading-relaxed max-w-2xl">{job.resultUrls[0]}</div>
+                                    <div className="flex items-center gap-3 px-1">
+                                      <button onClick={() => speakText(job.resultUrls[0])} className="flex items-center gap-1 text-xs text-black/35 hover:text-black/70 transition-colors">
+                                        <Volume2 className="w-3 h-3" /> ブラウザで再生
+                                      </button>
+                                      <button onClick={() => downloadText(job.resultUrls[0], `ナレーション_${job.id}.txt`)} className="flex items-center gap-1 text-xs text-black/35 hover:text-black/70 transition-colors">
+                                        <Download className="w-3 h-3" /> .txtで保存
+                                      </button>
+                                    </div>
+                                  </div>
                               : null
                             }
                           </div>

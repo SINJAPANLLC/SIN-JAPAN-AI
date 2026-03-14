@@ -20,7 +20,7 @@ import {
   Search, Image, Video, Mic, FileText, Code2, Cpu,
   User as UserIcon, Zap,
   LayoutDashboard, LogOut, CreditCard, Settings, HelpCircle, Menu,
-  ChevronDown, X, ArrowUp, Paperclip
+  ChevronDown, X, ArrowUp, Paperclip, Download
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useQueryClient } from "@tanstack/react-query";
@@ -81,6 +81,14 @@ function roleBadge(role?: string) {
   if (role === "admin") return { label: "管理者", cls: "bg-black text-white" };
   if (role === "pro")   return { label: "Pro",    cls: "bg-black/10 text-black" };
   return { label: "無料", cls: "bg-black/8 text-black/50" };
+}
+
+function downloadText(text: string, filename: string) {
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
 }
 
 export default function Chat() {
@@ -699,6 +707,14 @@ export default function Chat() {
                         <p key={i} className="mb-1 last:mb-0">{line || "\u00A0"}</p>
                       ))}
                     </div>
+                    {msg.role === "assistant" && (
+                      <button
+                        onClick={() => downloadText(msg.content, `チャット_${msg.id}.txt`)}
+                        className="self-start flex items-center gap-1 text-xs text-black/30 hover:text-black/60 px-1 mt-0.5 transition-colors"
+                      >
+                        <Download className="w-3 h-3" /> .txtで保存
+                      </button>
+                    )}
                   </div>
                 </motion.div>
               ))}

@@ -614,31 +614,37 @@ export default function ImageGen() {
                                 生成に失敗しました。
                               </div>
                             ) : job.resultUrls?.[0] ? (
-                              <div className="space-y-2">
-                                <div
-                                  className="relative group cursor-pointer rounded-2xl overflow-hidden border border-black/8 inline-block"
-                                  onClick={() => setPreviewJob(previewJob === job.id ? null : job.id)}
-                                >
-                                  <img
-                                    src={job.resultUrls[0]}
-                                    alt={job.prompt}
-                                    className="max-w-[300px] max-h-[300px] object-cover block"
-                                  />
-                                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                                    <ZoomIn className="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                              job.resultUrls[0].startsWith("http") ? (
+                                <div className="space-y-2">
+                                  <div
+                                    className="relative group cursor-pointer rounded-2xl overflow-hidden border border-black/8 inline-block"
+                                    onClick={() => setPreviewJob(previewJob === job.id ? null : job.id)}
+                                  >
+                                    <img
+                                      src={job.resultUrls[0]}
+                                      alt={job.prompt}
+                                      className="max-w-[300px] max-h-[300px] object-cover block"
+                                    />
+                                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                                      <ZoomIn className="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-3 text-xs text-black/30 px-1">
+                                    <a
+                                      href={job.resultUrls[0]}
+                                      download
+                                      className="flex items-center gap-1 hover:text-black/60 transition-colors"
+                                      onClick={e => e.stopPropagation()}
+                                    >
+                                      <Download className="w-3 h-3" /> 保存
+                                    </a>
                                   </div>
                                 </div>
-                                <div className="flex items-center gap-3 text-xs text-black/30 px-1">
-                                  <a
-                                    href={job.resultUrls[0]}
-                                    download
-                                    className="flex items-center gap-1 hover:text-black/60 transition-colors"
-                                    onClick={e => e.stopPropagation()}
-                                  >
-                                    <Download className="w-3 h-3" /> 保存
-                                  </a>
+                              ) : (
+                                <div className="rounded-2xl rounded-tl-sm px-4 py-3 text-sm bg-black/5 border border-black/8 text-black/80 whitespace-pre-wrap leading-relaxed max-w-[80vw]">
+                                  {job.resultUrls[0]}
                                 </div>
-                              </div>
+                              )
                             ) : null}
                           </div>
                         </div>
@@ -711,24 +717,38 @@ export default function ImageGen() {
                         </button>
                       </div>
                       <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
-                        <img
-                          src={job.resultUrls![0]}
-                          alt={job.prompt}
-                          className="w-full rounded-xl border border-black/8 object-cover"
-                        />
-                        <div className="space-y-2">
-                          <p className="text-xs text-black/50 leading-relaxed">{job.prompt}</p>
-                          <div className="text-xs text-black/30">
-                            {format(new Date(job.createdAt), "M月d日 HH:mm", { locale: ja })}
+                        {job.resultUrls![0].startsWith("http") ? (
+                          <>
+                            <img
+                              src={job.resultUrls![0]}
+                              alt={job.prompt}
+                              className="w-full rounded-xl border border-black/8 object-cover"
+                            />
+                            <div className="space-y-2">
+                              <p className="text-xs text-black/50 leading-relaxed">{job.prompt}</p>
+                              <div className="text-xs text-black/30">
+                                {format(new Date(job.createdAt), "M月d日 HH:mm", { locale: ja })}
+                              </div>
+                              <a
+                                href={job.resultUrls![0]}
+                                download
+                                className="flex items-center justify-center gap-1.5 w-full text-xs bg-black text-white py-2 rounded-lg hover:bg-black/80 transition-colors"
+                              >
+                                <Download className="w-3.5 h-3.5" /> ダウンロード
+                              </a>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="space-y-2">
+                            <p className="text-xs font-medium text-black/50">{job.prompt}</p>
+                            <div className="text-xs text-black/30 mb-2">
+                              {format(new Date(job.createdAt), "M月d日 HH:mm", { locale: ja })}
+                            </div>
+                            <div className="text-sm text-black/80 whitespace-pre-wrap leading-relaxed bg-black/5 rounded-xl p-3">
+                              {job.resultUrls![0]}
+                            </div>
                           </div>
-                          <a
-                            href={job.resultUrls![0]}
-                            download
-                            className="flex items-center justify-center gap-1.5 w-full text-xs bg-black text-white py-2 rounded-lg hover:bg-black/80 transition-colors"
-                          >
-                            <Download className="w-3.5 h-3.5" /> ダウンロード
-                          </a>
-                        </div>
+                        )}
                       </div>
                     </>
                   );

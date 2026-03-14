@@ -14,7 +14,7 @@ import {
   Image, Video, Mic, FileText, Code2, Cpu,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
   Settings, HelpCircle, Menu, ChevronDown, X, ArrowUp,
-  User as UserIcon,
+  User as UserIcon, Download, Copy,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 const providerBrand: Record<string, { bg: string; label: string }> = {
@@ -42,6 +42,14 @@ const NAV_ITEMS = [
   { label: "コード",       icon: Code2,         href: "/code" },
   { label: "エージェント", icon: Cpu,           href: "/agents" },
 ];
+
+function downloadText(text: string, filename: string) {
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
 
 export default function CodePage() {
   const { user, logout, isAuthenticated } = useAuth();
@@ -273,7 +281,17 @@ export default function CodePage() {
                           </div>
                           {msg.role === "user"
                             ? <div className="rounded-2xl rounded-tr-sm px-4 py-3 text-sm bg-black text-white">{msg.content}</div>
-                            : <div className="rounded-2xl rounded-tl-sm px-4 py-3 text-sm bg-black/5 border border-black/8 text-black whitespace-pre-wrap font-mono">{msg.content}</div>
+                            : <div className="flex flex-col gap-1.5">
+                                <div className="rounded-2xl rounded-tl-sm px-4 py-3 text-sm bg-black/5 border border-black/8 text-black whitespace-pre-wrap font-mono">{msg.content}</div>
+                                <div className="flex items-center gap-3 px-1">
+                                  <button onClick={() => navigator.clipboard.writeText(msg.content)} className="flex items-center gap-1 text-xs text-black/35 hover:text-black/70 transition-colors">
+                                    <Copy className="w-3 h-3" /> コピー
+                                  </button>
+                                  <button onClick={() => downloadText(msg.content, `コード_${msg.id}.txt`)} className="flex items-center gap-1 text-xs text-black/35 hover:text-black/70 transition-colors">
+                                    <Download className="w-3 h-3" /> .txtで保存
+                                  </button>
+                                </div>
+                              </div>
                           }
                         </div>
                       </motion.div>

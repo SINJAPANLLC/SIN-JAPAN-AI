@@ -47,6 +47,14 @@ const NAV_ITEMS = [
   { label: "エージェント", icon: Cpu,           href: "/agents" },
 ];
 
+function downloadText(text: string, filename: string) {
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function VideoGen() {
   const { user, logout, isAuthenticated } = useAuth();
   const [prompt, setPrompt]           = useState("");
@@ -279,7 +287,12 @@ export default function VideoGen() {
                               : job.resultUrls?.[0]
                               ? job.resultUrls[0].startsWith("http")
                                 ? <div className="space-y-2"><video src={job.resultUrls[0]} controls className="max-w-sm rounded-2xl border border-black/8" /><a href={job.resultUrls[0]} download className="flex items-center gap-1 text-xs text-black/30 hover:text-black/60 px-1"><Download className="w-3 h-3" />保存</a></div>
-                                : <div className="bg-black/4 border border-black/8 rounded-2xl rounded-tl-sm px-5 py-4 text-sm text-black/80 whitespace-pre-wrap leading-relaxed max-w-2xl">{job.resultUrls[0]}</div>
+                                : <div className="flex flex-col gap-2">
+                                    <div className="bg-black/4 border border-black/8 rounded-2xl rounded-tl-sm px-5 py-4 text-sm text-black/80 whitespace-pre-wrap leading-relaxed max-w-2xl">{job.resultUrls[0]}</div>
+                                    <button onClick={() => downloadText(job.resultUrls[0], `動画シナリオ_${job.id}.txt`)} className="self-start flex items-center gap-1 text-xs text-black/35 hover:text-black/70 px-1 transition-colors">
+                                      <Download className="w-3 h-3" /> スクリプトを保存
+                                    </button>
+                                  </div>
                               : null
                             }
                           </div>
