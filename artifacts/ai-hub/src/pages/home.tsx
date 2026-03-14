@@ -159,11 +159,43 @@ function LandingPage() {
             すべてを一つのインターフェースで。
           </motion.p>
 
+          <motion.div
+            className="flex gap-3 mb-8"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.2 }}
+          >
+            <a
+              href="#"
+              className="flex items-center gap-3 bg-black text-white rounded-xl px-5 py-3 hover:bg-black/85 transition-colors select-none"
+            >
+              <svg viewBox="0 0 814 1000" className="w-6 h-6 fill-white flex-shrink-0" xmlns="http://www.w3.org/2000/svg">
+                <path d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76 0-103.7 40.8-165.9 40.8s-105-37.5-150.2-93.6C46.5 763.9-.1 663 0 560.2c0-191.1 124.3-292.5 247.2-292.5 66.3 0 121.4 44.3 163.3 44.3 39.6 0 103.3-46.8 175.3-46.8 28.3 0 130.5 2.6 198.5 99.8zm-234-181.3c31.1-36.9 53.1-88.1 53.1-139.3 0-7.1-.6-14.3-1.9-20.1-50.6 1.9-110.8 33.7-147.1 75.8-28.5 32.4-55.1 83.6-55.1 135.5 0 7.8 1.3 15.6 1.9 18.1 3.2.6 8.4 1.3 13.6 1.3 45.4 0 102.5-30.4 135.5-71.3z"/>
+              </svg>
+              <div className="text-left leading-none">
+                <p className="text-[10px] text-white/70 font-normal">Download on the</p>
+                <p className="text-[17px] font-semibold tracking-tight">App Store</p>
+              </div>
+            </a>
+            <a
+              href="#"
+              className="flex items-center gap-3 bg-black text-white rounded-xl px-5 py-3 hover:bg-black/85 transition-colors select-none"
+            >
+              <svg viewBox="0 0 24 24" className="w-6 h-6 fill-white flex-shrink-0" xmlns="http://www.w3.org/2000/svg">
+                <path d="M3.18 23.76c.37.2.8.22 1.2.04l11.53-6.66-2.5-2.5-10.23 9.12zM.5 1.4C.19 1.81 0 2.37 0 3.07v17.86c0 .7.19 1.26.5 1.67l.09.08 10-10v-.24L.59 1.32.5 1.4zm15.7 13.48l-3.34-3.34V11.3l3.34-3.34 3.78 2.18c1.08.61 1.08 1.62 0 2.23l-3.78 2.51zM4.38.24l11.53 6.66-2.5 2.5L3.18.28C2.78.1 2.35.12 1.98.32l2.4-.08z"/>
+              </svg>
+              <div className="text-left leading-none">
+                <p className="text-[10px] text-white/70 font-normal">GET IT ON</p>
+                <p className="text-[17px] font-semibold tracking-tight">Google Play</p>
+              </div>
+            </a>
+          </motion.div>
+
           <motion.h2
             className="text-lg md:text-xl font-semibold tracking-tight mb-4 text-black"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.2 }}
+            transition={{ duration: 0.4, delay: 0.25 }}
           >
             何を検索しましょうか？
           </motion.h2>
