@@ -1,8 +1,9 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, Redirect } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AuthProvider } from "@/hooks/use-auth";
+import { AuthProvider, useAuth } from "@/hooks/use-auth";
+import { ComponentType } from "react";
 
 // Pages
 import Home from "./pages/home";
@@ -32,35 +33,74 @@ const queryClient = new QueryClient({
   },
 });
 
+function ProtectedRoute({ component: Component }: { component: ComponentType }) {
+  const { isAuthenticated, isLoading } = useAuth();
+  if (isLoading) return null;
+  if (!isAuthenticated) return <Redirect to="/login" />;
+  return <Component />;
+}
+
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
-      
-      {/* AI Feature Routes */}
-      <Route path="/chat" component={Chat} />
-      <Route path="/chat/:id" component={Chat} />
-      <Route path="/images" component={ImageGen} />
-      <Route path="/images/:id" component={ImageGen} />
-      <Route path="/videos" component={VideoGen} />
-      <Route path="/agents" component={AgentPage} />
-      <Route path="/agents/:id" component={AgentPage} />
-      
-      {/* User Routes */}
-      <Route path="/profile" component={Profile} />
-      <Route path="/credits" component={Credits} />
-      <Route path="/history" component={History} />
-      <Route path="/plans" component={Plans} />
-      
-      {/* Admin Routes */}
-      <Route path="/admin" component={AdminDashboard} />
-      <Route path="/admin/models" component={AdminModels} />
-      <Route path="/admin/agents" component={AdminAgents} />
-      <Route path="/admin/users" component={AdminUsers} />
-      <Route path="/admin/settings" component={AdminSettings} />
-      
+
+      {/* Protected AI Feature Routes */}
+      <Route path="/chat">
+        <ProtectedRoute component={Chat} />
+      </Route>
+      <Route path="/chat/:id">
+        <ProtectedRoute component={Chat} />
+      </Route>
+      <Route path="/images">
+        <ProtectedRoute component={ImageGen} />
+      </Route>
+      <Route path="/images/:id">
+        <ProtectedRoute component={ImageGen} />
+      </Route>
+      <Route path="/videos">
+        <ProtectedRoute component={VideoGen} />
+      </Route>
+      <Route path="/agents">
+        <ProtectedRoute component={AgentPage} />
+      </Route>
+      <Route path="/agents/:id">
+        <ProtectedRoute component={AgentPage} />
+      </Route>
+
+      {/* Protected User Routes */}
+      <Route path="/profile">
+        <ProtectedRoute component={Profile} />
+      </Route>
+      <Route path="/credits">
+        <ProtectedRoute component={Credits} />
+      </Route>
+      <Route path="/history">
+        <ProtectedRoute component={History} />
+      </Route>
+      <Route path="/plans">
+        <ProtectedRoute component={Plans} />
+      </Route>
+
+      {/* Protected Admin Routes */}
+      <Route path="/admin">
+        <ProtectedRoute component={AdminDashboard} />
+      </Route>
+      <Route path="/admin/models">
+        <ProtectedRoute component={AdminModels} />
+      </Route>
+      <Route path="/admin/agents">
+        <ProtectedRoute component={AdminAgents} />
+      </Route>
+      <Route path="/admin/users">
+        <ProtectedRoute component={AdminUsers} />
+      </Route>
+      <Route path="/admin/settings">
+        <ProtectedRoute component={AdminSettings} />
+      </Route>
+
       <Route component={NotFound} />
     </Switch>
   );

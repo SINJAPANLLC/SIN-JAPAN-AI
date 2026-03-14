@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Bot, User, Settings, LogOut, LayoutDashboard, Zap, Activity, CreditCard } from "lucide-react";
+import { Bot, Box, User, Settings, LogOut, LayoutDashboard, Zap, Activity, CreditCard } from "lucide-react";
 import { useGetCreditWallet } from "@workspace/api-client-react";
 
 export function AppLayout({ children }: { children: ReactNode }) {
