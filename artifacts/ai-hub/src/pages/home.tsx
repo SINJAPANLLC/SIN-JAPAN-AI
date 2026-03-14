@@ -105,7 +105,7 @@ function LandingPage() {
       <section className="relative pt-20 pb-14 overflow-hidden flex items-center justify-center">
         <div className="relative z-10 container px-4 md:px-6 mx-auto flex flex-col items-center text-center">
           <motion.h1
-            className="text-[1.75rem] sm:text-5xl md:text-7xl font-bold tracking-tighter mb-10 max-w-4xl text-black leading-tight break-keep"
+            className="text-[1.75rem] sm:text-5xl md:text-7xl font-bold tracking-tighter mb-10 max-w-4xl text-black leading-tight break-keep text-center"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.05 }}
@@ -115,14 +115,13 @@ function LandingPage() {
           </motion.h1>
 
           <motion.p
-            className="text-base md:text-lg text-black/40 mb-12 max-w-xl leading-relaxed"
+            className="text-sm md:text-lg text-black/40 mb-12 max-w-xl leading-relaxed break-keep"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.15 }}
           >
             ChatGPT・Claude・Gemini・Grok etc…<br />
-            チャット、画像生成、動画生成、AIエージェントまで。<br />
-            すべてを一つのインターフェースで。
+            チャット、画像生成、動画生成、AIエージェントまで。すべてを一つのインターフェースで。
           </motion.p>
 
           <motion.div
