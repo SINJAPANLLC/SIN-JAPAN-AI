@@ -11,9 +11,9 @@ import {
 
 const PLAN_DEFS = [
   { slug: "free",       name: "無料",             price: 0,     credits: 100,   key: "free"       as const },
-  { slug: "starter",    name: "スターター",       price: 1500,  credits: 1000,  key: "starter"    as const },
-  { slug: "pro",        name: "プロ",             price: 4500,  credits: 5000,  key: "pro"        as const },
-  { slug: "enterprise", name: "エンタープライズ", price: 15000, credits: 20000, key: "enterprise" as const },
+  { slug: "starter",    name: "スターター",       price: 1980,  credits: 1000,  key: "starter"    as const },
+  { slug: "pro",        name: "プロ",             price: 4980,  credits: 5000,  key: "pro"        as const },
+  { slug: "enterprise", name: "エンタープライズ", price: 19800, credits: 20000, key: "enterprise" as const },
 ];
 
 const CREDIT_PACKAGES = [
@@ -576,14 +576,14 @@ export default function AdminRevenue() {
                   </div>
                   <div className={`text-sm mb-4 ${isWeb ? "text-white/50" : "text-black/40"}`}>手数料レート</div>
 
-                  {/* ¥4,500プランで比較 */}
+                  {/* ¥4,980プランで比較 */}
                   <div className={`rounded-xl p-3 ${isWeb ? "bg-white/10" : "bg-black/4"}`}>
-                    <div className={`text-xs mb-2 ${isWeb ? "text-white/50" : "text-black/40"}`}>プロプラン(¥4,500)の場合</div>
+                    <div className={`text-xs mb-2 ${isWeb ? "text-white/50" : "text-black/40"}`}>プロプラン(¥4,980)の場合</div>
                     <div className="space-y-1">
                       {[
-                        { label: "手数料", value: fmt(4500 * p.fee), neg: true },
+                        { label: "手数料", value: fmt(4980 * p.fee), neg: true },
                         { label: "API原価", value: fmt(5000 * 0.40), neg: true },
-                        { label: "あなたの取り分", value: fmt(4500 - 4500 * p.fee - 5000 * 0.40) },
+                        { label: "あなたの取り分", value: fmt(4980 - 4980 * p.fee - 5000 * 0.40) },
                       ].map((row, i) => (
                         <div key={i} className={`flex justify-between text-sm ${isWeb ? "text-white/80" : "text-black/70"}`}>
                           <span className={isWeb ? "text-white/50" : "text-black/40"}>{row.label}</span>
