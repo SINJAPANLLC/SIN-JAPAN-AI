@@ -100,9 +100,11 @@ export default function Chat() {
   const [showModelPanel, setShowModelPanel] = useState(false);
   const [modelSearch, setModelSearch] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+  const [isRecording, setIsRecording] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const recognitionRef = useRef<any>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -111,6 +113,32 @@ export default function Chat() {
   };
 
   const removeFile = (idx: number) => setAttachedFiles(prev => prev.filter((_, i) => i !== idx));
+
+  const handleMicClick = () => {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) {
+      alert("このブラウザは音声入力に対応していません。");
+      return;
+    }
+    if (isRecording) {
+      recognitionRef.current?.stop();
+      return;
+    }
+    const rec = new SR();
+    rec.lang = "ja-JP";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    recognitionRef.current = rec;
+    rec.onstart = () => setIsRecording(true);
+    rec.onend = () => setIsRecording(false);
+    rec.onerror = () => setIsRecording(false);
+    rec.onresult = (e: any) => {
+      const transcript = e.results[0][0].transcript;
+      setInput(prev => prev ? prev + " " + transcript : transcript);
+      setTimeout(() => inputRef.current?.focus(), 50);
+    };
+    rec.start();
+  };
   const queryClient = useQueryClient();
 
   const { data: conversations, isLoading: isLoadingConvos } = useListConversations();
@@ -610,7 +638,12 @@ export default function Chat() {
                       style={{ height: "24px" }}
                     />
                     <div className="flex items-center gap-1 flex-shrink-0">
-                      <button className="w-8 h-8 flex items-center justify-center rounded-full text-black/25 hover:text-black hover:bg-black/5 transition-colors">
+                      <button
+                        onClick={handleMicClick}
+                        className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
+                          isRecording ? "text-red-500 bg-red-50 animate-pulse" : "text-black/25 hover:text-black hover:bg-black/5"
+                        }`}
+                      >
                         <Mic className="w-4 h-4" />
                       </button>
                       <button
@@ -744,7 +777,12 @@ export default function Chat() {
                     style={{ height: "24px" }}
                   />
                   <div className="flex items-center gap-1 flex-shrink-0">
-                    <button className="w-8 h-8 flex items-center justify-center rounded-full text-black/25 hover:text-black hover:bg-black/5 transition-colors">
+                    <button
+                      onClick={handleMicClick}
+                      className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
+                        isRecording ? "text-red-500 bg-red-50 animate-pulse" : "text-black/25 hover:text-black hover:bg-black/5"
+                      }`}
+                    >
                       <Mic className="w-4 h-4" />
                     </button>
                     <button
