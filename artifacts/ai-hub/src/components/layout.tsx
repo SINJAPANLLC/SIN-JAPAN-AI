@@ -146,7 +146,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </main>
 
-      <footer className="border-t border-black/8 px-4 md:px-8 py-4 flex items-center justify-between gap-4 bg-background relative">
+      <footer className="border-t border-black/8 px-4 md:px-8 py-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between bg-background">
+        {/* SNSアイコン */}
         <div className="flex items-center gap-4">
           <a href="#" aria-label="X" className="text-black/40 hover:text-black transition-colors">
             <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.73-8.835L1.254 2.25H8.08l4.259 5.631 5.905-5.631zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
@@ -171,14 +172,16 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </a>
         </div>
 
-        <p className="text-xs text-black/40 absolute left-1/2 -translate-x-1/2">
-          <Link href="/company" className="hover:text-black transition-colors">SIN JAPAN AI</Link> © 2024–2026
-        </p>
-
-        <button className="flex items-center gap-1.5 text-xs text-black/50 border border-black/15 rounded-full px-3 py-1.5 hover:bg-black/5 transition-colors">
-          <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-none stroke-current stroke-2"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
-          日本語
-        </button>
+        {/* コピーライト + 言語ボタン */}
+        <div className="flex items-center justify-between md:justify-end md:gap-6">
+          <p className="text-xs text-black/40">
+            <Link href="/company" className="hover:text-black transition-colors">SIN JAPAN AI</Link> © 2024–2026
+          </p>
+          <button className="flex items-center gap-1.5 text-xs text-black/50 border border-black/15 rounded-full px-3 py-1.5 hover:bg-black/5 transition-colors">
+            <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-none stroke-current stroke-2"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
+            日本語
+          </button>
+        </div>
       </footer>
     </div>
   );
