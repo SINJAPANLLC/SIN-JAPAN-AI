@@ -1,15 +1,14 @@
 import { useState } from "react";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
-import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, ChevronRight, Shield, Bell, Globe, Trash2, Lock } from "lucide-react";
 import { Link } from "wouter";
 
-function SectionHeader({ title, description }: { title: string; description?: string }) {
+function SectionTitle({ icon: Icon, title }: { icon: any; title: string }) {
   return (
-    <div className="mb-6">
-      <h2 className="text-base font-semibold text-black">{title}</h2>
-      {description && <p className="text-sm text-black/40 mt-1">{description}</p>}
+    <div className="flex items-center gap-2 mb-4">
+      <Icon className="w-4 h-4 text-black/35" />
+      <h2 className="text-sm font-semibold text-black/60 uppercase tracking-wide">{title}</h2>
     </div>
   );
 }
@@ -27,7 +26,7 @@ function SettingRow({
     <div className="flex items-center justify-between py-4 border-b border-black/6 last:border-0">
       <div>
         <p className="text-sm text-black">{label}</p>
-        {description && <p className="text-xs text-black/40 mt-0.5">{description}</p>}
+        {description && <p className="text-xs text-black/35 mt-0.5">{description}</p>}
       </div>
       {children}
     </div>
@@ -49,7 +48,6 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
 }
 
 export default function Settings() {
-  const { user } = useAuth();
   const { toast } = useToast();
 
   const [notifications, setNotifications] = useState({
@@ -87,15 +85,12 @@ export default function Settings() {
       <div className="max-w-2xl mx-auto px-6 py-10">
         <h1 className="text-2xl font-bold text-black mb-10">設定</h1>
 
-        <div className="space-y-12">
+        <div className="space-y-10">
           {/* セキュリティ */}
           <section>
-            <div className="flex items-center gap-2 mb-6">
-              <Lock className="w-4 h-4 text-black/40" />
-              <SectionHeader title="セキュリティ" />
-            </div>
+            <SectionTitle icon={Lock} title="セキュリティ" />
             <div className="rounded-2xl border border-black/8 p-6">
-              <p className="text-sm text-black/60 mb-5">パスワードを変更する</p>
+              <p className="text-sm font-medium text-black mb-5">パスワードを変更する</p>
               <form onSubmit={handlePasswordChange} className="space-y-3">
                 <input
                   type="password"
@@ -103,7 +98,7 @@ export default function Settings() {
                   value={passwords.current}
                   onChange={(e) => setPasswords((p) => ({ ...p, current: e.target.value }))}
                   required
-                  className="w-full rounded-xl border border-black/15 px-4 py-3 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 bg-white"
+                  className="w-full rounded-xl border border-black/12 px-4 py-3 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 bg-white"
                 />
                 <input
                   type="password"
@@ -111,7 +106,7 @@ export default function Settings() {
                   value={passwords.next}
                   onChange={(e) => setPasswords((p) => ({ ...p, next: e.target.value }))}
                   required
-                  className="w-full rounded-xl border border-black/15 px-4 py-3 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 bg-white"
+                  className="w-full rounded-xl border border-black/12 px-4 py-3 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 bg-white"
                 />
                 <input
                   type="password"
@@ -119,7 +114,7 @@ export default function Settings() {
                   value={passwords.confirm}
                   onChange={(e) => setPasswords((p) => ({ ...p, confirm: e.target.value }))}
                   required
-                  className="w-full rounded-xl border border-black/15 px-4 py-3 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 bg-white"
+                  className="w-full rounded-xl border border-black/12 px-4 py-3 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 bg-white"
                 />
                 <div className="flex justify-end pt-1">
                   <button
@@ -137,27 +132,15 @@ export default function Settings() {
 
           {/* 通知設定 */}
           <section>
-            <div className="flex items-center gap-2 mb-1">
-              <Bell className="w-4 h-4 text-black/40" />
-              <SectionHeader title="通知設定" />
-            </div>
+            <SectionTitle icon={Bell} title="通知設定" />
             <div className="rounded-2xl border border-black/8 px-6">
-              <SettingRow
-                label="メール通知"
-                description="重要なお知らせをメールで受け取る"
-              >
+              <SettingRow label="メール通知" description="重要なお知らせをメールで受け取る">
                 <Toggle checked={notifications.email} onChange={(v) => setNotifications((n) => ({ ...n, email: v }))} />
               </SettingRow>
-              <SettingRow
-                label="利用状況アラート"
-                description="クレジット残高が少なくなった時に通知する"
-              >
+              <SettingRow label="利用状況アラート" description="クレジット残高が少なくなった時に通知する">
                 <Toggle checked={notifications.usage} onChange={(v) => setNotifications((n) => ({ ...n, usage: v }))} />
               </SettingRow>
-              <SettingRow
-                label="ニュースレター"
-                description="新機能・アップデートのお知らせを受け取る"
-              >
+              <SettingRow label="ニュースレター" description="新機能・アップデートのお知らせを受け取る">
                 <Toggle checked={notifications.news} onChange={(v) => setNotifications((n) => ({ ...n, news: v }))} />
               </SettingRow>
             </div>
@@ -165,10 +148,7 @@ export default function Settings() {
 
           {/* 言語 */}
           <section>
-            <div className="flex items-center gap-2 mb-1">
-              <Globe className="w-4 h-4 text-black/40" />
-              <SectionHeader title="言語" />
-            </div>
+            <SectionTitle icon={Globe} title="言語" />
             <div className="rounded-2xl border border-black/8 px-6">
               <SettingRow label="表示言語">
                 <span className="text-sm text-black/40 flex items-center gap-1">
@@ -180,10 +160,7 @@ export default function Settings() {
 
           {/* 規約・ポリシー */}
           <section>
-            <div className="flex items-center gap-2 mb-1">
-              <Shield className="w-4 h-4 text-black/40" />
-              <SectionHeader title="規約・ポリシー" />
-            </div>
+            <SectionTitle icon={Shield} title="規約・ポリシー" />
             <div className="rounded-2xl border border-black/8 px-6">
               <Link href="/terms">
                 <SettingRow label="利用規約">
@@ -203,12 +180,9 @@ export default function Settings() {
             </div>
           </section>
 
-          {/* アカウント削除 */}
+          {/* アカウント */}
           <section>
-            <div className="flex items-center gap-2 mb-1">
-              <Trash2 className="w-4 h-4 text-black/40" />
-              <SectionHeader title="アカウント" />
-            </div>
+            <SectionTitle icon={Trash2} title="アカウント" />
             <div className="rounded-2xl border border-black/8 px-6">
               <SettingRow
                 label="アカウントを削除する"
