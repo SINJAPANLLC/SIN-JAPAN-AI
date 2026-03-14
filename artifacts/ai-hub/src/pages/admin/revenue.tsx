@@ -13,7 +13,7 @@ const PLAN_DEFS = [
   { slug: "free",       name: "無料",             price: 0,     credits: 100,   key: "free"       as const },
   { slug: "starter",    name: "スターター",       price: 1980,  credits: 2000,  key: "starter"    as const },
   { slug: "pro",        name: "プロ",             price: 4980,  credits: 5000,  key: "pro"        as const },
-  { slug: "enterprise", name: "エンタープライズ", price: 19800, credits: 30000, key: "enterprise" as const },
+  { slug: "enterprise", name: "エンタープライズ", price: 19800, credits: 25000, key: "enterprise" as const },
 ];
 
 const CREDIT_PACKAGES = [

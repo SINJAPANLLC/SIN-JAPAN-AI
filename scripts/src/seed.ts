@@ -65,7 +65,7 @@ async function seed() {
       name: "Enterprise",
       description: "Unlimited access for teams",
       monthlyPrice: 19800,
-      includedCredits: 30000,
+      includedCredits: 25000,
       maxRequestsPerDay: null,
       canUseAgents: true,
       canUseVideos: true,
