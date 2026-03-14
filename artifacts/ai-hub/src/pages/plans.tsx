@@ -3,8 +3,10 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle, Zap, Star, Building2, Sparkles } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
+import { SquarePaymentModal } from "@/components/square-payment-modal";
+import { useState, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 const planIcons: Record<string, any> = {
   free: Zap,
@@ -25,14 +27,50 @@ const planFeatures = (plan: any) => [
   ),
 ];
 
+interface PaymentConfig {
+  applicationId: string;
+  locationId: string;
+  squareJsUrl: string;
+  isConfigured: boolean;
+}
+
 export default function Plans() {
   const { isAuthenticated } = useAuth();
-  const { toast } = useToast();
   const { data: plans } = useListPlans();
   const { data: currentSub } = useGetCurrentSubscription({ query: { enabled: isAuthenticated } });
+  const queryClient = useQueryClient();
 
-  const handleUpgrade = (planSlug: string) => {
-    toast({ title: "近日公開！", description: "お支払い機能は近日中に提供予定です。" });
+  const [squareConfig, setSquareConfig] = useState<PaymentConfig | null>(null);
+  const [modal, setModal] = useState<{
+    open: boolean;
+    planId: number;
+    amountYen: number;
+    credits: number;
+    label: string;
+  } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/payments/config")
+      .then(r => r.json())
+      .then(setSquareConfig)
+      .catch(() => {});
+  }, []);
+
+  const handleUpgrade = (plan: any) => {
+    if (!isAuthenticated) { window.location.href = "/login"; return; }
+    if (plan.monthlyPrice === 0) return;
+    setModal({
+      open: true,
+      planId: plan.id,
+      amountYen: Math.round(plan.monthlyPrice),
+      credits: plan.includedCredits,
+      label: `${plan.name} プラン — ¥${Math.round(plan.monthlyPrice).toLocaleString()}/月`,
+    });
+  };
+
+  const handleSuccess = () => {
+    queryClient.invalidateQueries({ queryKey: ["/api/subscriptions/current"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/credits/wallet"] });
   };
 
   return (
@@ -70,7 +108,7 @@ export default function Plans() {
                 <div className="mb-6">
                   <div className="flex items-end gap-1">
                     <span className="text-3xl font-bold text-black">
-                      {plan.monthlyPrice === 0 ? "無料" : `¥${plan.monthlyPrice.toLocaleString()}`}
+                      {plan.monthlyPrice === 0 ? "無料" : `¥${Math.round(plan.monthlyPrice).toLocaleString()}`}
                     </span>
                     {plan.monthlyPrice > 0 && <span className="text-black/30 mb-1 text-sm">/月</span>}
                   </div>
@@ -79,36 +117,56 @@ export default function Plans() {
                   </div>
                 </div>
 
-                <div className="space-y-2 mb-6 flex-1">
-                  {planFeatures(plan).map((feature, i) => (
-                    <div key={i} className={`flex items-center gap-2 text-xs ${feature.enabled ? "text-black/60" : "text-black/20"}`}>
-                      <CheckCircle className={`w-3.5 h-3.5 flex-shrink-0 ${feature.enabled ? "text-black/50" : "text-black/15"}`} />
-                      {feature.label}
-                    </div>
+                <ul className="space-y-2 mb-6 flex-1">
+                  {planFeatures(plan).map((f, i) => (
+                    <li key={i} className={`flex items-center gap-2 text-xs ${f.enabled ? "text-black/70" : "text-black/20"}`}>
+                      <CheckCircle className={`w-3.5 h-3.5 flex-shrink-0 ${f.enabled ? "text-black/50" : "text-black/15"}`} />
+                      {f.label}
+                    </li>
                   ))}
-                </div>
+                </ul>
 
                 <Button
-                  className={`w-full text-sm ${
+                  onClick={() => handleUpgrade(plan)}
+                  disabled={isCurrentPlan || plan.monthlyPrice === 0}
+                  className={`w-full text-sm font-medium ${
                     isCurrentPlan
-                      ? "bg-black/8 text-black/40"
-                      : isPro
-                      ? "bg-black text-white hover:bg-black/85"
-                      : "bg-black/10 text-black hover:bg-black/15"
+                      ? "bg-black/8 text-black/40 cursor-default"
+                      : plan.monthlyPrice === 0
+                      ? "bg-black/6 text-black/40 cursor-default"
+                      : "bg-black text-white hover:bg-black/80"
                   }`}
-                  disabled={isCurrentPlan}
-                  onClick={() => !isCurrentPlan && handleUpgrade(plan.slug)}
                 >
-                  {isCurrentPlan ? "現在のプラン" : plan.monthlyPrice === 0 ? "無料で始める" : "アップグレード"}
+                  {isCurrentPlan ? "現在のプラン" : plan.monthlyPrice === 0 ? "無料プラン" : "アップグレード"}
                 </Button>
               </div>
             );
           })}
         </div>
 
-        <div className="text-center mt-10 text-xs text-black/25">
-          すべてのプランに 24 時間稼働保証・API アクセス・データプライバシーが含まれます。いつでもキャンセル可能。
+        <div className="mt-10 border border-black/8 rounded-2xl p-8 text-center">
+          <h3 className="font-bold text-lg mb-2 text-black">大規模利用・カスタムプランをご希望の場合</h3>
+          <p className="text-sm text-black/40 mb-4">専用インフラ・SLA・請求書払いに対応します。</p>
+          <a href="mailto:info@sinjapanai.com">
+            <Button variant="outline" className="border-black/20 text-black hover:bg-black/5">
+              お問い合わせ
+            </Button>
+          </a>
         </div>
+
+        {modal && squareConfig && (
+          <SquarePaymentModal
+            isOpen={modal.open}
+            onClose={() => setModal(null)}
+            onSuccess={() => { handleSuccess(); setModal(null); }}
+            config={squareConfig}
+            paymentType="subscription"
+            planId={modal.planId}
+            amountYen={modal.amountYen}
+            credits={modal.credits}
+            label={modal.label}
+          />
+        )}
       </div>
     </AppSidebarLayout>
   );

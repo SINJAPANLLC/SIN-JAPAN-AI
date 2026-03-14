@@ -31,3 +31,24 @@ export type CreditWallet = typeof creditWalletsTable.$inferSelect;
 export const insertCreditTransactionSchema = createInsertSchema(creditTransactionsTable).omit({ id: true, createdAt: true });
 export type InsertCreditTransaction = z.infer<typeof insertCreditTransactionSchema>;
 export type CreditTransaction = typeof creditTransactionsTable.$inferSelect;
+
+import { subscriptionPlansTable } from "./subscriptions";
+
+export const paymentsTable = pgTable("payments", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => usersTable.id),
+  squarePaymentId: text("square_payment_id"),
+  squareOrderId: text("square_order_id"),
+  type: text("type", { enum: ["subscription", "credit_purchase"] }).notNull(),
+  planId: integer("plan_id").references(() => subscriptionPlansTable.id),
+  creditAmount: integer("credit_amount"),
+  amountYen: integer("amount_yen").notNull(),
+  status: text("status", { enum: ["pending", "completed", "failed", "refunded"] }).notNull().default("pending"),
+  note: text("note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+});
+
+export const insertPaymentSchema = createInsertSchema(paymentsTable).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertPayment = z.infer<typeof insertPaymentSchema>;
+export type Payment = typeof paymentsTable.$inferSelect;
