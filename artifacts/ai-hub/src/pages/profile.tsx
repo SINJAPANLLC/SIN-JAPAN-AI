@@ -1,25 +1,17 @@
-import { useState } from "react";
-import { format } from "date-fns";
-import { ja } from "date-fns/locale";
-import { Link } from "wouter";
+import { useState, useRef } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { useGetCreditWallet, useGetCurrentSubscription, useUpdateUserProfile } from "@workspace/api-client-react";
+import { useUpdateUserProfile } from "@workspace/api-client-react";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Zap, Crown, Loader2, User, Shield, KeyRound, ChevronRight } from "lucide-react";
+import { Camera, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-
-const roleLabel: Record<string, string> = {
-  admin: "管理者",
-  user: "一般",
-};
+import { Link } from "wouter";
 
 export default function Profile() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const { data: wallet } = useGetCreditWallet();
-  const { data: sub } = useGetCurrentSubscription();
   const updateProfileMutation = useUpdateUserProfile();
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState(user?.name || "");
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || "");
@@ -36,179 +28,89 @@ export default function Profile() {
     }
   };
 
-  if (!user) return null;
+  const isChanged = name !== user?.name || avatarUrl !== (user?.avatarUrl || "");
 
-  const isChanged = name !== user.name || avatarUrl !== (user.avatarUrl || "");
+  if (!user) return null;
 
   return (
     <AppSidebarLayout>
-      <div className="max-w-3xl mx-auto px-6 py-10">
-        <h1 className="text-xl font-semibold text-black mb-8">アカウント設定</h1>
+      <div className="flex-1 flex items-start justify-center px-4 py-12">
+        <div className="w-full max-w-sm">
+          <h1 className="text-lg font-semibold text-black mb-8">プロフィールを編集する</h1>
 
-        <div className="space-y-4">
-
-          {/* プロフィールカード */}
-          <div className="bg-white border border-black/8 rounded-2xl overflow-hidden">
-            <div className="px-6 py-5 border-b border-black/6">
-              <div className="flex items-center gap-2 text-sm font-medium text-black">
-                <User className="w-4 h-4 text-black/40" />
-                プロフィール
-              </div>
-            </div>
-            <form onSubmit={handleUpdate} className="px-6 py-6 space-y-5">
-              <div className="flex items-center gap-4">
-                <Avatar className="w-16 h-16 border-2 border-black/8 flex-shrink-0">
-                  <AvatarImage src={avatarUrl} />
-                  <AvatarFallback className="bg-black/6 text-black text-xl font-semibold">
-                    {name.charAt(0)?.toUpperCase() || "U"}
+          <form onSubmit={handleUpdate}>
+            {/* Avatar */}
+            <div className="flex justify-center mb-8">
+              <div className="relative">
+                <Avatar className="w-24 h-24 border-[3px] border-blue-500">
+                  <AvatarImage src={avatarUrl || undefined} />
+                  <AvatarFallback className="bg-red-400 text-white text-2xl font-bold">
+                    {name.slice(0, 2).toUpperCase() || "?"}
                   </AvatarFallback>
                 </Avatar>
-                <div className="flex-1 space-y-1">
-                  <label className="text-xs text-black/40 font-medium">アバター URL（任意）</label>
-                  <input
-                    value={avatarUrl}
-                    onChange={e => setAvatarUrl(e.target.value)}
-                    placeholder="https://..."
-                    className="w-full px-3 py-2 rounded-xl text-sm bg-black/4 border border-black/8 outline-none placeholder:text-black/25 text-black focus:border-black/20 transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs text-black/40 font-medium">お名前</label>
-                  <input
-                    value={name}
-                    onChange={e => setName(e.target.value)}
-                    required
-                    className="w-full px-3 py-2 rounded-xl text-sm bg-black/4 border border-black/8 outline-none text-black focus:border-black/20 transition-colors"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs text-black/40 font-medium">メールアドレス</label>
-                  <input
-                    value={user.email}
-                    disabled
-                    className="w-full px-3 py-2 rounded-xl text-sm bg-black/2 border border-transparent text-black/30 cursor-not-allowed"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end">
                 <button
-                  type="submit"
-                  disabled={updateProfileMutation.isPending || !isChanged}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium bg-black text-white hover:bg-black/85 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="absolute bottom-0.5 right-0.5 w-7 h-7 bg-white border border-black/15 rounded-full flex items-center justify-center shadow-sm hover:bg-black/4 transition-colors"
                 >
-                  {updateProfileMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  変更を保存
+                  <Camera className="w-3.5 h-3.5 text-black/50" />
                 </button>
-              </div>
-            </form>
-          </div>
-
-          {/* アカウント情報 */}
-          <div className="bg-white border border-black/8 rounded-2xl overflow-hidden">
-            <div className="px-6 py-5 border-b border-black/6">
-              <div className="flex items-center gap-2 text-sm font-medium text-black">
-                <Shield className="w-4 h-4 text-black/40" />
-                アカウント情報
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                />
               </div>
             </div>
-            <div className="px-6 py-5 space-y-4">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-black/40">登録日</span>
-                <span className="text-black font-medium">
-                  {format(new Date(user.createdAt), 'yyyy年M月d日', { locale: ja })}
-                </span>
+
+            {/* Fields */}
+            <div className="space-y-4 mb-6">
+              <div className="border border-black/12 rounded-xl overflow-hidden">
+                <label className="block px-4 pt-3 pb-0.5 text-xs text-black/40 font-medium">表示名</label>
+                <input
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  required
+                  className="w-full px-4 pb-3 pt-0.5 text-sm text-black bg-transparent outline-none"
+                />
               </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-black/40">ロール</span>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-black text-white">
-                  {roleLabel[user.role] ?? user.role}
-                </span>
+
+              <div className="border border-black/12 rounded-xl overflow-hidden">
+                <label className="block px-4 pt-3 pb-0.5 text-xs text-black/40 font-medium">メールアドレス</label>
+                <input
+                  value={user.email}
+                  disabled
+                  className="w-full px-4 pb-3 pt-0.5 text-sm text-black/40 bg-transparent outline-none cursor-not-allowed"
+                />
               </div>
-              <div className="pt-1">
-                <button className="flex items-center gap-2 text-sm text-black/50 hover:text-black transition-colors">
-                  <KeyRound className="w-4 h-4" />
-                  パスワードを変更
-                  <ChevronRight className="w-3.5 h-3.5 ml-auto" />
+            </div>
+
+            {/* Description */}
+            <p className="text-xs text-black/35 text-center mb-8 leading-relaxed px-2">
+              プロフィールは、他のユーザーがあなたを認識する際に役立ちます。あなたの名前はSIN JAPAN AIでも使用されます。
+            </p>
+
+            {/* Buttons */}
+            <div className="flex gap-3 justify-end">
+              <Link href="/chat">
+                <button
+                  type="button"
+                  className="px-5 py-2.5 rounded-xl text-sm font-medium text-black/60 hover:text-black hover:bg-black/5 transition-colors"
+                >
+                  キャンセルする
                 </button>
-              </div>
+              </Link>
+              <button
+                type="submit"
+                disabled={updateProfileMutation.isPending || !isChanged || !name.trim()}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium bg-black text-white hover:bg-black/85 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                {updateProfileMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                保存する
+              </button>
             </div>
-          </div>
-
-          {/* クレジット＋プラン */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-            {/* クレジット残高 */}
-            <div className="bg-white border border-black/8 rounded-2xl overflow-hidden">
-              <div className="px-5 py-5 border-b border-black/6">
-                <div className="flex items-center gap-2 text-sm font-medium text-black">
-                  <Zap className="w-4 h-4 text-black/40" />
-                  クレジット残高
-                </div>
-              </div>
-              <div className="px-5 py-5">
-                <div className="text-3xl font-bold text-black tracking-tight mb-1">
-                  {wallet?.balance.toLocaleString() ?? "0"}
-                </div>
-                <p className="text-xs text-black/35 mb-5">利用可能クレジット</p>
-                <div className="space-y-2 text-xs mb-5">
-                  <div className="flex justify-between">
-                    <span className="text-black/35">累計購入</span>
-                    <span className="font-mono text-black/60">{wallet?.lifetimePurchased.toLocaleString() ?? "0"}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-black/35">累計使用</span>
-                    <span className="font-mono text-black/60">{wallet?.lifetimeUsed.toLocaleString() ?? "0"}</span>
-                  </div>
-                </div>
-                <Link href="/credits">
-                  <button className="w-full py-2.5 rounded-xl text-sm font-medium bg-black text-white hover:bg-black/85 transition-colors">
-                    クレジット購入
-                  </button>
-                </Link>
-              </div>
-            </div>
-
-            {/* プラン */}
-            <div className="bg-white border border-black/8 rounded-2xl overflow-hidden">
-              <div className="px-5 py-5 border-b border-black/6">
-                <div className="flex items-center gap-2 text-sm font-medium text-black">
-                  <Crown className="w-4 h-4 text-black/40" />
-                  プラン
-                </div>
-              </div>
-              <div className="px-5 py-5">
-                {sub ? (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-black">{sub.plan.name}</span>
-                      <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${sub.status === "active" ? "bg-black/8 text-black/60" : "bg-red-50 text-red-500"}`}>
-                        {sub.status === "active" ? "有効" : sub.status}
-                      </span>
-                    </div>
-                    <Link href="/plans">
-                      <button className="w-full py-2.5 rounded-xl text-sm font-medium border border-black/12 text-black/60 hover:text-black hover:bg-black/4 transition-colors">
-                        プラン変更
-                      </button>
-                    </Link>
-                  </div>
-                ) : (
-                  <div>
-                    <p className="text-xs text-black/35 mb-5">現在は無料プランです。</p>
-                    <Link href="/plans">
-                      <button className="w-full py-2.5 rounded-xl text-sm font-medium bg-black text-white hover:bg-black/85 transition-colors">
-                        アップグレード
-                      </button>
-                    </Link>
-                  </div>
-                )}
-              </div>
-            </div>
-
-          </div>
+          </form>
         </div>
       </div>
     </AppSidebarLayout>
