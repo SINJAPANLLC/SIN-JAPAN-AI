@@ -58,7 +58,7 @@ export async function createPayment(params: {
     source_id: params.sourceId,
     idempotency_key: params.idempotencyKey,
     amount_money: {
-      amount: params.amountYen * 100, // Square uses smallest currency unit (for JPY this is 1 yen = 100 "yen-cents"? Actually JPY is zero-decimal)
+      amount: params.amountYen, // JPY is zero-decimal: pass yen directly, no multiplication
       currency: "JPY",
     },
     location_id: locationId,
