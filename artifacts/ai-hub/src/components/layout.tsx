@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation } from "wouter"; // useLocation still needed for AdminLayout
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { 
@@ -11,21 +11,12 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Bot, MessageSquare, ImageIcon, Video, Box, User, Settings, LogOut, LayoutDashboard, Zap, Activity, CreditCard } from "lucide-react";
+import { Bot, User, Settings, LogOut, LayoutDashboard, Zap, Activity, CreditCard } from "lucide-react";
 import { useGetCreditWallet } from "@workspace/api-client-react";
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const { user, logout, isAuthenticated } = useAuth();
-  const [location] = useLocation();
   const { data: wallet } = useGetCreditWallet({ query: { enabled: isAuthenticated } });
-
-  const navItems = [
-    { href: "/", label: "探索", icon: Box },
-    { href: "/chat", label: "チャット", icon: MessageSquare },
-    { href: "/images", label: "画像生成", icon: ImageIcon },
-    { href: "/videos", label: "動画生成", icon: Video },
-    { href: "/agents", label: "エージェント", icon: Bot },
-  ];
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground overflow-x-hidden">
@@ -39,22 +30,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
             />
           </Link>
           
-          <nav className="hidden md:flex items-center gap-1 ml-4">
-            {navItems.map((item) => {
-              const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
-              return (
-                <Link key={item.href} href={item.href}>
-                  <Button 
-                    variant={isActive ? "secondary" : "ghost"} 
-                    className={`gap-2 text-sm ${isActive ? 'bg-black/10 text-black' : 'text-black/50 hover:text-black hover:bg-black/5'}`}
-                  >
-                    <item.icon className="w-4 h-4" />
-                    {item.label}
-                  </Button>
-                </Link>
-              );
-            })}
-          </nav>
         </div>
 
         <div className="flex items-center gap-3">
