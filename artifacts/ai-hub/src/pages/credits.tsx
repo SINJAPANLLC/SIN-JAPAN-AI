@@ -44,7 +44,7 @@ export default function Credits() {
             <Zap className="w-6 h-6 text-black/60" />
             クレジット
           </h1>
-          <p className="text-black/35 mt-1 text-sm">AI Hub クレジットの管理</p>
+          <p className="text-black/35 mt-1 text-sm">SIN JAPAN AI クレジットの管理</p>
         </div>
 
         {/* ウォレット統計 */}
@@ -89,7 +89,7 @@ export default function Credits() {
                 <div className="text-2xl font-bold text-black mb-1">{(plan.includedCredits ?? 0).toLocaleString()}</div>
                 <div className="text-xs text-black/30 mb-3">クレジット / 月</div>
                 <div className="text-sm font-medium mb-3 text-black/60">
-                  {plan.monthlyPrice === 0 ? "無料" : `¥${(plan.monthlyPrice * 150).toLocaleString()}/月`}
+                  {plan.monthlyPrice === 0 ? "無料" : `¥${plan.monthlyPrice.toLocaleString()}/月`}
                 </div>
                 <Button size="sm" className={`w-full text-xs ${plan.slug === "free" ? "bg-black/8 text-black/50 hover:bg-black/12" : "bg-black text-white hover:bg-black/80"}`}>
                   {plan.slug === "free" ? "現在のプラン" : "アップグレード"}

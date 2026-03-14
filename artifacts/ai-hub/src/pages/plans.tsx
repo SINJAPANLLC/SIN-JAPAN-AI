@@ -70,7 +70,7 @@ export default function Plans() {
                 <div className="mb-6">
                   <div className="flex items-end gap-1">
                     <span className="text-3xl font-bold text-black">
-                      {plan.monthlyPrice === 0 ? "無料" : `¥${(plan.monthlyPrice * 150).toLocaleString()}`}
+                      {plan.monthlyPrice === 0 ? "無料" : `¥${plan.monthlyPrice.toLocaleString()}`}
                     </span>
                     {plan.monthlyPrice > 0 && <span className="text-black/30 mb-1 text-sm">/月</span>}
                   </div>
