@@ -49,17 +49,6 @@ type Tab = typeof TABS[number];
 // 入金サイクル（日数）
 const PAYOUT_DAYS = { web: 2, apple: 45, google: 30 } as const;
 
-// モデル価格計算ツールのデフォルト
-const MODEL_CALC_DEFAULT = {
-  name:        "GPT-4o",
-  inputPer1M:  5.00,   // USD per 1M input tokens
-  outputPer1M: 15.00,  // USD per 1M output tokens
-  avgInputTok: 1500,   // 平均入力トークン
-  avgOutputTok: 400,   // 平均出力トークン
-  fxRate:      150,    // ¥/USD
-  marginPct:   60,     // 目標粗利率%
-};
-
 function useRevenue() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -80,7 +69,6 @@ export default function AdminRevenue() {
   const [infra, setInfra]       = useState(15000);
   const [pSplit, setPSplit]      = useState({ apple: 30, google: 25, web: 45 });
   const [openPlan, setOpenPlan]  = useState<string | null>(null);
-  const [mc, setMc] = useState(MODEL_CALC_DEFAULT);
   const [showModelCosts, setShowModelCosts] = useState(false);
   const [cashMode, setCashMode] = useState<"実績" | "シミュレーション">("実績");
 
@@ -788,16 +776,6 @@ export default function AdminRevenue() {
         // 常時滞留している売掛金（Apple/Google未入金分）
         const outstanding = appleNet + googleNet;
 
-        // ── モデル計算 ──────────────────────────────────────────────────────────
-        const costInputYen  = (mc.inputPer1M  / 1_000_000) * mc.avgInputTok  * mc.fxRate;
-        const costOutputYen = (mc.outputPer1M / 1_000_000) * mc.avgOutputTok * mc.fxRate;
-        const totalCostYen  = costInputYen + costOutputYen;
-        const revenueNeeded = mc.marginPct < 100 ? totalCostYen / (1 - mc.marginPct / 100) : totalCostYen * 3;
-        const effectiveCrValues = [
-          { label: "スターター (¥0.99/CR)",     val: 0.99 },
-          { label: "プロ (¥0.91/CR)",           val: 0.91 },
-          { label: "エンタープライズ (¥0.79/CR)", val: 0.79 },
-        ];
 
         return (
           <div className="space-y-5">
@@ -946,135 +924,6 @@ export default function AdminRevenue() {
                       </div>
                     </div>
                   )}
-                </div>
-              </div>
-            </div>
-
-            {/* ── 3. モデル価格設定ツール ── */}
-            <div className="bg-white border border-black/8 rounded-2xl p-6">
-              <h3 className="text-sm font-semibold text-black mb-1">新規モデルのクレジット単価設定ツール</h3>
-              <p className="text-xs text-black/35 mb-5">
-                モデルのAPIコストから「1リクエストあたりに何CRを消費させるべきか」を自動計算します。
-              </p>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* 入力 */}
-                <div className="space-y-4">
-                  <div>
-                    <label className="text-xs font-medium text-black/50 uppercase tracking-wider">モデル名</label>
-                    <input className="mt-1.5 w-full border border-black/12 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-black/40"
-                      value={mc.name} onChange={e => setMc(p => ({ ...p, name: e.target.value }))} />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-xs font-medium text-black/50 uppercase tracking-wider">入力 ($/1M tokens)</label>
-                      <input type="number" step="0.01" min="0"
-                        className="mt-1.5 w-full border border-black/12 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-black/40"
-                        value={mc.inputPer1M} onChange={e => setMc(p => ({ ...p, inputPer1M: parseFloat(e.target.value) || 0 }))} />
-                    </div>
-                    <div>
-                      <label className="text-xs font-medium text-black/50 uppercase tracking-wider">出力 ($/1M tokens)</label>
-                      <input type="number" step="0.01" min="0"
-                        className="mt-1.5 w-full border border-black/12 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-black/40"
-                        value={mc.outputPer1M} onChange={e => setMc(p => ({ ...p, outputPer1M: parseFloat(e.target.value) || 0 }))} />
-                    </div>
-                    <div>
-                      <label className="text-xs font-medium text-black/50 uppercase tracking-wider">平均入力トークン</label>
-                      <input type="number" step="100" min="0"
-                        className="mt-1.5 w-full border border-black/12 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-black/40"
-                        value={mc.avgInputTok} onChange={e => setMc(p => ({ ...p, avgInputTok: parseInt(e.target.value) || 0 }))} />
-                    </div>
-                    <div>
-                      <label className="text-xs font-medium text-black/50 uppercase tracking-wider">平均出力トークン</label>
-                      <input type="number" step="100" min="0"
-                        className="mt-1.5 w-full border border-black/12 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-black/40"
-                        value={mc.avgOutputTok} onChange={e => setMc(p => ({ ...p, avgOutputTok: parseInt(e.target.value) || 0 }))} />
-                    </div>
-                    <div>
-                      <label className="text-xs font-medium text-black/50 uppercase tracking-wider">為替レート (¥/USD)</label>
-                      <input type="number" step="1" min="100"
-                        className="mt-1.5 w-full border border-black/12 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-black/40"
-                        value={mc.fxRate} onChange={e => setMc(p => ({ ...p, fxRate: parseInt(e.target.value) || 150 }))} />
-                    </div>
-                    <div>
-                      <label className="text-xs font-medium text-black/50 uppercase tracking-wider">目標粗利率 (%)</label>
-                      <input type="number" step="5" min="10" max="95"
-                        className="mt-1.5 w-full border border-black/12 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-black/40"
-                        value={mc.marginPct} onChange={e => setMc(p => ({ ...p, marginPct: parseInt(e.target.value) || 60 }))} />
-                    </div>
-                  </div>
-
-                  {/* コスト内訳 */}
-                  <div className="bg-black/3 rounded-xl p-4 space-y-2 text-sm">
-                    <div className="flex justify-between text-black/50">
-                      <span>入力コスト</span>
-                      <span className="font-mono">${(mc.inputPer1M / 1_000_000 * mc.avgInputTok).toFixed(5)} → <strong className="text-black">¥{costInputYen.toFixed(3)}</strong></span>
-                    </div>
-                    <div className="flex justify-between text-black/50">
-                      <span>出力コスト</span>
-                      <span className="font-mono">${(mc.outputPer1M / 1_000_000 * mc.avgOutputTok).toFixed(5)} → <strong className="text-black">¥{costOutputYen.toFixed(3)}</strong></span>
-                    </div>
-                    <div className="h-px bg-black/8" />
-                    <div className="flex justify-between font-semibold">
-                      <span className="text-black">1リクエストあたりAPI原価</span>
-                      <span className="text-black font-bold font-mono">¥{totalCostYen.toFixed(3)}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 結果 */}
-                <div className="space-y-4">
-                  <div className="bg-black rounded-2xl p-5 text-white">
-                    <div className="text-xs opacity-50 uppercase tracking-wider mb-2">{mc.name} — 推奨クレジット設定</div>
-                    <div className="text-xs opacity-40 mb-4">目標粗利率 {mc.marginPct}% を達成するには</div>
-                    <div className="space-y-3">
-                      {effectiveCrValues.map(cv => {
-                        const minCr    = Math.ceil(totalCostYen / cv.val);
-                        const recCr    = Math.ceil(revenueNeeded / cv.val);
-                        const margin   = cv.val > 0 ? ((recCr * cv.val - totalCostYen) / (recCr * cv.val)) * 100 : 0;
-                        return (
-                          <div key={cv.label} className="bg-white/10 rounded-xl p-3">
-                            <div className="text-xs opacity-60 mb-1">{cv.label}</div>
-                            <div className="flex items-end gap-3">
-                              <div>
-                                <div className="text-[11px] opacity-40">最低（損益分岐）</div>
-                                <div className="text-lg font-bold">{minCr} CR</div>
-                              </div>
-                              <div className="text-white/30 text-lg pb-0.5">→</div>
-                              <div>
-                                <div className="text-[11px] opacity-40">推奨（{mc.marginPct}%利益）</div>
-                                <div className="text-2xl font-bold">{recCr} CR</div>
-                              </div>
-                              <div className={`ml-auto text-sm font-bold px-2 py-1 rounded-lg ${margin >= 60 ? "bg-green-500/30 text-green-300" : margin >= 40 ? "bg-amber-500/30 text-amber-300" : "bg-red-500/30 text-red-300"}`}>
-                                {pct(margin)}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="bg-black/3 rounded-2xl p-4">
-                    <div className="text-xs font-medium text-black/50 mb-3">よく使われるモデルのAPI単価（参考）</div>
-                    <div className="space-y-2">
-                      {[
-                        { name: "GPT-4o",            input: 5.00,  output: 15.00 },
-                        { name: "GPT-4o mini",        input: 0.15,  output: 0.60  },
-                        { name: "Claude 3.5 Sonnet",  input: 3.00,  output: 15.00 },
-                        { name: "Claude 3 Haiku",     input: 0.25,  output: 1.25  },
-                        { name: "Gemini 1.5 Flash",   input: 0.075, output: 0.30  },
-                        { name: "Llama 3.1 70B",      input: 0.52,  output: 0.75  },
-                      ].map(m => (
-                        <button key={m.name}
-                          onClick={() => setMc(p => ({ ...p, name: m.name, inputPer1M: m.input, outputPer1M: m.output }))}
-                          className="w-full flex items-center justify-between text-xs p-2 rounded-lg hover:bg-black/8 transition-colors text-left"
-                        >
-                          <span className="font-medium text-black/70">{m.name}</span>
-                          <span className="font-mono text-black/40">${m.input}/${m.output} per 1M</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
