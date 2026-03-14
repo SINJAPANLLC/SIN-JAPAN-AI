@@ -2,7 +2,6 @@ import { Redirect } from "wouter";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { useListModels, useListCategories } from "@workspace/api-client-react";
-import { Input } from "@/components/ui/input";
 import { Search, ChevronRight, ArrowUp } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState, useMemo } from "react";
@@ -149,7 +148,7 @@ function LandingPage() {
           </motion.h1>
 
           <motion.p
-            className="text-base md:text-lg text-black/40 mb-8 max-w-xl leading-relaxed"
+            className="text-base md:text-lg text-black/40 mb-12 max-w-xl leading-relaxed"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.15 }}
@@ -160,7 +159,7 @@ function LandingPage() {
           </motion.p>
 
           <motion.div
-            className="flex gap-3 mb-8"
+            className="flex gap-5 mb-12"
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.2 }}
@@ -192,7 +191,7 @@ function LandingPage() {
           </motion.div>
 
           <motion.h2
-            className="text-lg md:text-xl font-semibold tracking-tight mb-4 text-black"
+            className="text-lg md:text-xl font-semibold tracking-tight mb-5 text-black"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.25 }}
@@ -206,14 +205,15 @@ function LandingPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.15 }}
           >
-            <div className="relative rounded-2xl border border-black/12 bg-white shadow-sm overflow-hidden">
-              <Input
-                className="w-full px-5 pt-4 pb-12 text-base border-0 shadow-none focus-visible:ring-0 bg-transparent placeholder:text-black/30 resize-none min-h-[80px]"
+            <div className="rounded-2xl border border-black/12 bg-white shadow-sm flex flex-col">
+              <textarea
+                className="w-full px-5 pt-4 pb-2 text-base border-0 outline-none bg-transparent placeholder:text-black/30 resize-none min-h-[60px] leading-relaxed"
                 placeholder="チャット、画像生成、動画生成、エージェントを検索..."
+                rows={2}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
-              <div className="absolute bottom-3 right-3">
+              <div className="flex justify-end px-3 pb-3">
                 <button
                   className="w-8 h-8 rounded-full bg-black flex items-center justify-center hover:bg-black/80 transition-colors"
                   tabIndex={-1}
