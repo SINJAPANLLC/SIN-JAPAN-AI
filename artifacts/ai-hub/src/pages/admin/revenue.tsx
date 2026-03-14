@@ -950,72 +950,7 @@ export default function AdminRevenue() {
               </div>
             </div>
 
-            {/* ── 3. 赤字ゼロの仕組み ── */}
-            <div className="bg-white border border-black/8 rounded-2xl p-6">
-              <h3 className="text-sm font-semibold text-black mb-1">赤字ゼロの仕組み</h3>
-              <p className="text-xs text-black/35 mb-5">
-                クレジット制限により、ユーザーがいくら使っても<strong>月額料金以上のAPI原価は発生しません。</strong>
-                下表は最悪シナリオ（¥0.70/CR）でも必ず利益が出ることを確認します。
-              </p>
-              <div className="space-y-3">
-                {PLAN_DEFS.filter(p => p.price > 0).map(plan => {
-                  const worstCost  = plan.credits * 0.70;
-                  const realistCost= plan.credits * 0.40;
-                  const bestCost   = plan.credits * 0.12;
-                  const safe       = plan.price > worstCost;
-                  const worstMargin= ((plan.price - worstCost) / plan.price) * 100;
-                  return (
-                    <div key={plan.slug} className={`border rounded-2xl p-5 ${safe ? "border-green-200 bg-green-50/30" : "border-red-200 bg-red-50/30"}`}>
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-3">
-                          <span className="font-semibold text-black">{plan.name}</span>
-                          <span className="text-sm text-black/40">月額 {fmt(plan.price)} / {plan.credits.toLocaleString()} CR上限</span>
-                        </div>
-                        <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold border ${safe ? "bg-green-100 text-green-700 border-green-200" : "bg-red-100 text-red-700 border-red-200"}`}>
-                          {safe ? "✅ 赤字なし" : "❌ 要見直し"}
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-3 gap-3">
-                        {[
-                          { label: "楽観 (¥0.12/CR)", cost: bestCost,   margin: ((plan.price - bestCost)   / plan.price) * 100 },
-                          { label: "現実 (¥0.40/CR)", cost: realistCost,margin: ((plan.price - realistCost) / plan.price) * 100 },
-                          { label: "最悪 (¥0.70/CR)", cost: worstCost,  margin: worstMargin },
-                        ].map((sc, i) => (
-                          <div key={i} className="bg-white rounded-xl p-3 border border-black/6">
-                            <div className="text-xs text-black/40 mb-1">{sc.label}</div>
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <div className="text-xs text-black/30">API原価</div>
-                                <div className="text-sm font-semibold text-black">{fmt(sc.cost)}</div>
-                              </div>
-                              <div className="text-right">
-                                <div className="text-xs text-black/30">粗利</div>
-                                <div className={`text-sm font-bold ${marginStyle(sc.margin).split(" ")[0]}`}>{pct(sc.margin)}</div>
-                              </div>
-                            </div>
-                            <div className="mt-2 h-1.5 bg-black/8 rounded-full overflow-hidden">
-                              <div className={`h-full rounded-full ${sc.margin > 60 ? "bg-green-500" : sc.margin > 40 ? "bg-amber-400" : sc.margin > 20 ? "bg-orange-400" : "bg-red-500"}`}
-                                style={{ width: `${Math.max(0, sc.margin)}%` }} />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="mt-4 flex gap-3 p-4 bg-black rounded-xl text-white">
-                <span className="text-xl flex-shrink-0">🔒</span>
-                <p className="text-sm leading-relaxed text-white/70">
-                  ユーザーはプランのクレジット上限を超えて使えません。例えばProユーザーは5,000CRまで。
-                  最悪シナリオ（¥0.70/CR）でもAPI原価は<strong className="text-white">¥3,500</strong>止まりで、
-                  月額¥4,500より<strong className="text-white">必ず低く</strong>なります。
-                  これがクレジット制のキャップ機能です。
-                </p>
-              </div>
-            </div>
-
-            {/* ── 4. モデル価格設定ツール ── */}
+            {/* ── 3. モデル価格設定ツール ── */}
             <div className="bg-white border border-black/8 rounded-2xl p-6">
               <h3 className="text-sm font-semibold text-black mb-1">新規モデルのクレジット単価設定ツール</h3>
               <p className="text-xs text-black/35 mb-5">
