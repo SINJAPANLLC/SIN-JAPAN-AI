@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Bot, Box, User, Settings, LogOut, LayoutDashboard, Zap, Activity, CreditCard, Code2, HelpCircle, TrendingUp } from "lucide-react";
+import { Bot, Box, User, Settings, LogOut, LayoutDashboard, Zap, Activity, CreditCard, Code2, HelpCircle, TrendingUp, Receipt, Package, Users, RefreshCw, PieChart, Tag, Bell, Share2, Shield, MessageSquare, Key, ToggleLeft, FileText, Menu, ExternalLink } from "lucide-react";
 import { useGetCreditWallet } from "@workspace/api-client-react";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 
@@ -227,39 +227,134 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
 export function AdminLayout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
+  const { user, logout } = useAuth();
+  const [collapsed, setCollapsed] = useState(false);
 
-  const adminLinks = [
-    { href: "/admin", label: "概要", icon: LayoutDashboard },
-    { href: "/admin/models", label: "モデル", icon: Box },
-    { href: "/admin/agents", label: "エージェント", icon: Bot },
-    { href: "/admin/users", label: "ユーザー", icon: User },
-    { href: "/admin/revenue", label: "収益", icon: TrendingUp },
-    { href: "/admin/settings", label: "設定", icon: Settings },
+  const NAV_GROUPS = [
+    {
+      label: null,
+      items: [
+        { href: "/admin", label: "概要", icon: LayoutDashboard, exact: true },
+      ],
+    },
+    {
+      label: "財務・課金",
+      items: [
+        { href: "/admin/billing", label: "課金・取引履歴", icon: Receipt },
+        { href: "/admin/credits-mgmt", label: "クレジット管理", icon: Zap },
+        { href: "/admin/plans-admin", label: "プラン管理", icon: Package },
+      ],
+    },
+    {
+      label: "ユーザー",
+      items: [
+        { href: "/admin/users", label: "ユーザー一覧", icon: Users },
+        { href: "/admin/subscriptions-admin", label: "サブスク管理", icon: RefreshCw },
+        { href: "/admin/segments", label: "セグメント分析", icon: PieChart },
+      ],
+    },
+    {
+      label: "モデル・AI",
+      items: [
+        { href: "/admin/models", label: "モデル", icon: Box },
+        { href: "/admin/agents", label: "エージェント", icon: Bot },
+      ],
+    },
+    {
+      label: "マーケティング",
+      items: [
+        { href: "/admin/coupons", label: "クーポン管理", icon: Tag },
+        { href: "/admin/announcements", label: "お知らせ配信", icon: Bell },
+        { href: "/admin/referrals", label: "紹介プログラム", icon: Share2 },
+      ],
+    },
+    {
+      label: "コンテンツ",
+      items: [
+        { href: "/admin/moderation", label: "コンテンツ監査", icon: Shield },
+        { href: "/admin/support", label: "サポート管理", icon: MessageSquare },
+      ],
+    },
+    {
+      label: "システム",
+      items: [
+        { href: "/admin/revenue", label: "収益分析", icon: TrendingUp },
+        { href: "/admin/api-keys", label: "APIキー管理", icon: Key },
+        { href: "/admin/feature-flags", label: "機能フラグ", icon: ToggleLeft },
+        { href: "/admin/audit-log", label: "監査ログ", icon: FileText },
+        { href: "/admin/settings", label: "設定", icon: Settings },
+      ],
+    },
   ];
 
-  const adminNav = (
-    <div className="flex items-center gap-0.5">
-      {adminLinks.map((link) => {
-        const isActive = location === link.href;
-        return (
-          <Link key={link.href} href={link.href}>
-            <button className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              isActive ? "bg-black/8 text-black" : "text-black/40 hover:text-black hover:bg-black/5"
-            }`}>
-              <link.icon className="w-3.5 h-3.5" />
-              {link.label}
-            </button>
-          </Link>
-        );
-      })}
-    </div>
-  );
+  const isActive = (href: string, exact?: boolean) => {
+    if (exact || href === "/admin") return location === href;
+    return location.startsWith(href);
+  };
 
   return (
-    <AppSidebarLayout headerLeft={adminNav}>
-      <div className="p-6 md:p-8 max-w-7xl mx-auto">
-        {children}
+    <div className="min-h-screen bg-white flex flex-col">
+      <header className="fixed top-0 left-0 right-0 h-12 border-b border-black/8 bg-white z-30 flex items-center justify-between px-4">
+        <div className="flex items-center gap-3">
+          <button onClick={() => setCollapsed(c => !c)} className="p-1.5 text-black/40 hover:text-black hover:bg-black/5 rounded-md transition-colors">
+            <Menu className="w-4 h-4" />
+          </button>
+          <Link href="/">
+            <img src={`${import.meta.env.BASE_URL}images/logo.jpg`} alt="8IN JAPAN AI" className="h-6 w-auto mix-blend-multiply cursor-pointer" />
+          </Link>
+          <span className="text-[10px] font-semibold bg-black text-white px-2 py-0.5 rounded-full tracking-wide">管理者</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-black/35 hidden sm:block">{user?.email}</span>
+          <Link href="/">
+            <button className="text-xs text-black/40 hover:text-black hover:bg-black/5 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">サイトへ</span>
+            </button>
+          </Link>
+          <button onClick={() => logout()} className="text-xs text-black/40 hover:text-black hover:bg-black/5 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
+            <LogOut className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">ログアウト</span>
+          </button>
+        </div>
+      </header>
+
+      <div className="flex pt-12 min-h-screen">
+        <aside className={`fixed left-0 top-12 bottom-0 bg-white border-r border-black/8 overflow-y-auto z-20 transition-all duration-200 ${collapsed ? "w-14" : "w-52"}`}>
+          <nav className="py-2">
+            {NAV_GROUPS.map((group, gi) => (
+              <div key={gi} className={gi > 0 ? "mt-1" : ""}>
+                {group.label && !collapsed && (
+                  <div className="px-4 pt-3 pb-1 text-[10px] font-semibold text-black/25 uppercase tracking-widest">{group.label}</div>
+                )}
+                {group.label && collapsed && <div className="mx-2 my-1 h-px bg-black/8" />}
+                {group.items.map((item: any) => {
+                  const active = isActive(item.href, item.exact);
+                  return (
+                    <Link key={item.href} href={item.href}>
+                      <div
+                        className={`flex items-center gap-2.5 mx-2 px-2.5 py-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                          active ? "bg-black text-white" : "text-black/50 hover:text-black hover:bg-black/5"
+                        } ${collapsed ? "justify-center" : ""}`}
+                        title={collapsed ? item.label : undefined}
+                      >
+                        <item.icon className="w-4 h-4 flex-shrink-0" />
+                        {!collapsed && <span>{item.label}</span>}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
+        </aside>
+
+        <main className={`flex-1 transition-all duration-200 ${collapsed ? "ml-14" : "ml-52"}`}>
+          <div className="p-6 md:p-8 max-w-6xl mx-auto">
+            {children}
+          </div>
+        </main>
       </div>
-    </AppSidebarLayout>
+    </div>
   );
 }

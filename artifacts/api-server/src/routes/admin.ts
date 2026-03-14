@@ -16,6 +16,11 @@ import {
   conversationsTable,
   messagesTable,
   generationJobsTable,
+  paymentsTable,
+  auditLogsTable,
+  couponsTable,
+  announcementsTable,
+  supportTicketsTable,
 } from "@workspace/db";
 import { eq, desc, asc, count, sum, ilike, and, sql } from "drizzle-orm";
 import { requireAdmin } from "../lib/auth.js";
@@ -398,6 +403,307 @@ router.get("/admin/revenue", async (_req, res): Promise<void> => {
     totalCreditsPurchased: parseInt(String(totals?.totalPurchased ?? "0"), 10),
     creditActivity: (creditRows as any).rows ?? creditRows,
   });
+});
+
+// ---- Billing ----
+router.get("/admin/billing", async (req, res): Promise<void> => {
+  const { page = "1", type, status } = req.query;
+  const pageNum = parseInt(String(page), 10);
+  const limitNum = 50;
+  const conditions: any[] = [];
+  if (type && type !== "all") conditions.push(eq(paymentsTable.type, type as any));
+  if (status && status !== "all") conditions.push(eq(paymentsTable.status, status as any));
+
+  const transactions = await db.select({
+    id: paymentsTable.id,
+    userId: paymentsTable.userId,
+    userName: usersTable.name,
+    userEmail: usersTable.email,
+    type: paymentsTable.type,
+    amountYen: paymentsTable.amountYen,
+    status: paymentsTable.status,
+    squarePaymentId: paymentsTable.squarePaymentId,
+    creditAmount: paymentsTable.creditAmount,
+    note: paymentsTable.note,
+    createdAt: paymentsTable.createdAt,
+  })
+    .from(paymentsTable)
+    .leftJoin(usersTable, eq(paymentsTable.userId, usersTable.id))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(desc(paymentsTable.createdAt))
+    .limit(limitNum)
+    .offset((pageNum - 1) * limitNum);
+
+  const [{ total }] = await db.select({ total: count() }).from(paymentsTable);
+  res.json({ transactions, total: Number(total) });
+});
+
+// ---- Wallets ----
+router.get("/admin/wallets", async (req, res): Promise<void> => {
+  const { page = "1" } = req.query;
+  const pageNum = parseInt(String(page), 10);
+  const limitNum = 50;
+
+  const wallets = await db.select({
+    userId: creditWalletsTable.userId,
+    balance: creditWalletsTable.balance,
+    lifetimePurchased: creditWalletsTable.lifetimePurchased,
+    lifetimeUsed: creditWalletsTable.lifetimeUsed,
+    updatedAt: creditWalletsTable.updatedAt,
+    userName: usersTable.name,
+    userEmail: usersTable.email,
+  })
+    .from(creditWalletsTable)
+    .leftJoin(usersTable, eq(creditWalletsTable.userId, usersTable.id))
+    .orderBy(desc(creditWalletsTable.lifetimeUsed))
+    .limit(limitNum)
+    .offset((pageNum - 1) * limitNum);
+
+  const [{ total }] = await db.select({ total: count() }).from(creditWalletsTable);
+  res.json({ wallets, total: Number(total) });
+});
+
+// ---- Subscriptions Admin ----
+router.get("/admin/subscriptions", async (req, res): Promise<void> => {
+  const { status, page = "1" } = req.query;
+  const pageNum = parseInt(String(page), 10);
+  const conditions: any[] = [];
+  if (status && status !== "all") conditions.push(eq(userSubscriptionsTable.status, status as any));
+
+  const subs = await db.select({
+    id: userSubscriptionsTable.id,
+    userId: userSubscriptionsTable.userId,
+    planId: userSubscriptionsTable.planId,
+    status: userSubscriptionsTable.status,
+    startedAt: userSubscriptionsTable.startedAt,
+    expiresAt: userSubscriptionsTable.expiresAt,
+    autoRenew: userSubscriptionsTable.autoRenew,
+    userName: usersTable.name,
+    userEmail: usersTable.email,
+    planName: subscriptionPlansTable.name,
+    planPrice: subscriptionPlansTable.monthlyPrice,
+  })
+    .from(userSubscriptionsTable)
+    .leftJoin(usersTable, eq(userSubscriptionsTable.userId, usersTable.id))
+    .leftJoin(subscriptionPlansTable, eq(userSubscriptionsTable.planId, subscriptionPlansTable.id))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(desc(userSubscriptionsTable.startedAt))
+    .limit(50)
+    .offset((pageNum - 1) * 50);
+
+  const [{ total }] = await db.select({ total: count() }).from(userSubscriptionsTable);
+  res.json({ subscriptions: subs, total: Number(total) });
+});
+
+router.patch("/admin/subscriptions/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const { status, autoRenew, expiresAt } = req.body;
+  const updateData: any = {};
+  if (status) updateData.status = status;
+  if (autoRenew !== undefined) updateData.autoRenew = autoRenew;
+  if (expiresAt) updateData.expiresAt = new Date(expiresAt);
+  const [updated] = await db.update(userSubscriptionsTable).set(updateData).where(eq(userSubscriptionsTable.id, id)).returning();
+  if (!updated) { res.status(404).json({ error: "Not found" }); return; }
+  res.json(updated);
+});
+
+// ---- Segments ----
+router.get("/admin/segments", async (_req, res): Promise<void> => {
+  const planDist = await db.select({
+    planName: subscriptionPlansTable.name,
+    cnt: count(userSubscriptionsTable.id),
+  })
+    .from(userSubscriptionsTable)
+    .leftJoin(subscriptionPlansTable, eq(userSubscriptionsTable.planId, subscriptionPlansTable.id))
+    .where(eq(userSubscriptionsTable.status, "active"))
+    .groupBy(subscriptionPlansTable.name);
+
+  const monthlySignups = await db.execute(sql`
+    SELECT TO_CHAR(created_at AT TIME ZONE 'Asia/Tokyo', 'YYYY-MM') AS month,
+           COUNT(*)::int AS signups
+    FROM users
+    WHERE created_at >= NOW() - INTERVAL '12 months'
+    GROUP BY month ORDER BY month ASC
+  `);
+
+  const [activeUsers] = await db.select({ cnt: count() }).from(usersTable).where(eq(usersTable.isActive, true));
+
+  res.json({
+    planDistribution: planDist.map(p => ({ name: p.planName ?? "無料", value: Number(p.cnt) })),
+    monthlySignups: (monthlySignups as any).rows ?? monthlySignups,
+    totalActiveUsers: Number(activeUsers?.cnt ?? 0),
+  });
+});
+
+// ---- Coupons ----
+router.get("/admin/coupons", async (_req, res): Promise<void> => {
+  const coupons = await db.select().from(couponsTable).orderBy(desc(couponsTable.createdAt));
+  res.json(coupons);
+});
+
+router.post("/admin/coupons", async (req, res): Promise<void> => {
+  const { code, discountType, discountValue, targetPlan, maxUses, expiresAt, note } = req.body;
+  if (!code || !discountType || discountValue === undefined) {
+    res.status(400).json({ error: "code, discountType, discountValue required" }); return;
+  }
+  const [coupon] = await db.insert(couponsTable).values({
+    code: String(code).toUpperCase(),
+    discountType,
+    discountValue: Number(discountValue),
+    targetPlan: targetPlan || null,
+    maxUses: maxUses ? Number(maxUses) : null,
+    expiresAt: expiresAt ? new Date(expiresAt) : null,
+    note: note || null,
+  }).returning();
+  res.status(201).json(coupon);
+});
+
+router.patch("/admin/coupons/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const [updated] = await db.update(couponsTable).set(req.body).where(eq(couponsTable.id, id)).returning();
+  if (!updated) { res.status(404).json({ error: "Not found" }); return; }
+  res.json(updated);
+});
+
+router.delete("/admin/coupons/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  await db.delete(couponsTable).where(eq(couponsTable.id, id));
+  res.json({ ok: true });
+});
+
+// ---- Announcements ----
+router.get("/admin/announcements", async (_req, res): Promise<void> => {
+  const anns = await db.select().from(announcementsTable).orderBy(desc(announcementsTable.createdAt));
+  res.json(anns);
+});
+
+router.post("/admin/announcements", async (req, res): Promise<void> => {
+  const { title, body, type, targetPlan, startsAt, endsAt } = req.body;
+  if (!title || !body) { res.status(400).json({ error: "title and body required" }); return; }
+  const [ann] = await db.insert(announcementsTable).values({
+    title,
+    body,
+    type: type || "banner",
+    targetPlan: targetPlan || null,
+    startsAt: startsAt ? new Date(startsAt) : null,
+    endsAt: endsAt ? new Date(endsAt) : null,
+  }).returning();
+  res.status(201).json(ann);
+});
+
+router.patch("/admin/announcements/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const [updated] = await db.update(announcementsTable).set(req.body).where(eq(announcementsTable.id, id)).returning();
+  if (!updated) { res.status(404).json({ error: "Not found" }); return; }
+  res.json(updated);
+});
+
+router.delete("/admin/announcements/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  await db.delete(announcementsTable).where(eq(announcementsTable.id, id));
+  res.json({ ok: true });
+});
+
+// ---- Referrals ----
+router.get("/admin/referrals", async (_req, res): Promise<void> => {
+  const settings = await db.select().from(systemSettingsTable)
+    .where(ilike(systemSettingsTable.key, "referral%"));
+  res.json({ settings, total: 0, referrals: [] });
+});
+
+// ---- Moderation ----
+router.get("/admin/moderation", async (req, res): Promise<void> => {
+  const { page = "1" } = req.query;
+  const pageNum = parseInt(String(page), 10);
+
+  const msgs = await db.select({
+    id: messagesTable.id,
+    content: messagesTable.content,
+    role: messagesTable.role,
+    createdAt: messagesTable.createdAt,
+    conversationId: messagesTable.conversationId,
+    userId: conversationsTable.userId,
+    userName: usersTable.name,
+    userEmail: usersTable.email,
+  })
+    .from(messagesTable)
+    .leftJoin(conversationsTable, eq(messagesTable.conversationId, conversationsTable.id))
+    .leftJoin(usersTable, eq(conversationsTable.userId, usersTable.id))
+    .where(eq(messagesTable.role, "user"))
+    .orderBy(desc(messagesTable.createdAt))
+    .limit(50)
+    .offset((pageNum - 1) * 50);
+
+  res.json({ messages: msgs });
+});
+
+// ---- Support Tickets ----
+router.get("/admin/support", async (req, res): Promise<void> => {
+  const { status, page = "1" } = req.query;
+  const pageNum = parseInt(String(page), 10);
+  const conditions: any[] = [];
+  if (status && status !== "all") conditions.push(eq(supportTicketsTable.status, status as any));
+
+  const tickets = await db.select()
+    .from(supportTicketsTable)
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(desc(supportTicketsTable.createdAt))
+    .limit(50)
+    .offset((pageNum - 1) * 50);
+
+  const [{ total }] = await db.select({ total: count() }).from(supportTicketsTable);
+  res.json({ tickets, total: Number(total) });
+});
+
+router.post("/admin/support", async (req, res): Promise<void> => {
+  const { userId, email, category, subject, body } = req.body;
+  if (!email || !subject || !body) { res.status(400).json({ error: "email, subject, body required" }); return; }
+  const [ticket] = await db.insert(supportTicketsTable).values({
+    userId: userId || null,
+    email,
+    category: category || "general",
+    subject,
+    body,
+  }).returning();
+  res.status(201).json(ticket);
+});
+
+router.patch("/admin/support/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const [updated] = await db.update(supportTicketsTable).set(req.body).where(eq(supportTicketsTable.id, id)).returning();
+  if (!updated) { res.status(404).json({ error: "Not found" }); return; }
+  res.json(updated);
+});
+
+// ---- Feature Flags (create + delete) ----
+router.post("/admin/feature-flags", async (req, res): Promise<void> => {
+  const { key, name, description, isEnabled } = req.body;
+  if (!key || !name) { res.status(400).json({ error: "key and name required" }); return; }
+  const [flag] = await db.insert(featureFlagsTable).values({ key, name, description, isEnabled: isEnabled ?? false }).returning();
+  res.status(201).json(flag);
+});
+
+router.delete("/admin/feature-flags/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  await db.delete(featureFlagsTable).where(eq(featureFlagsTable.id, id));
+  res.json({ ok: true });
+});
+
+// ---- Audit Log ----
+router.get("/admin/audit-log", async (req, res): Promise<void> => {
+  const { page = "1", action } = req.query;
+  const pageNum = parseInt(String(page), 10);
+  const conditions: any[] = [];
+  if (action && action !== "all") conditions.push(eq(auditLogsTable.action, String(action)));
+
+  const logs = await db.select().from(auditLogsTable)
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(desc(auditLogsTable.createdAt))
+    .limit(100)
+    .offset((pageNum - 1) * 100);
+
+  const [{ total }] = await db.select({ total: count() }).from(auditLogsTable);
+  res.json({ logs, total: Number(total) });
 });
 
 export default router;

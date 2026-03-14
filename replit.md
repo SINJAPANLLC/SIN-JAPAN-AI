@@ -68,16 +68,31 @@ The main app is at `artifacts/ai-hub` (React + Vite, dark purple/indigo theme).
 - `/admin/agents` — CRUD for agents
 - `/admin/users` — User management + credit adjustment
 - `/admin/settings` — System settings + feature flags toggle
+- `/admin/billing` — Payment/transaction history (billing, Square IDs)
+- `/admin/credits-mgmt` — Credit wallet list + manual grant tool
+- `/admin/plans-admin` — Plan pricing / feature edit (CRUD via modal)
+- `/admin/subscriptions-admin` — Subscription list + cancel action
+- `/admin/segments` — Pie/bar charts: plan distribution + monthly signups
+- `/admin/coupons` — Coupon CRUD (percent / fixed ¥ / credit discount)
+- `/admin/announcements` — Banner/popup/email announcement CRUD
+- `/admin/referrals` — Referral bonus settings + program info
+- `/admin/moderation` — Recent user message review + BAN action
+- `/admin/support` — Support ticket list + status update modal
+- `/admin/api-keys` — Provider API key management (masked, editable)
+- `/admin/feature-flags` — Feature flag toggle + create/delete
+- `/admin/audit-log` — Admin audit log with pagination + action filter
+- **AdminLayout** redesigned: collapsible left sidebar (7 category groups, 21 nav items) with hamburger toggle, logo, admin badge, logout/site-link in header
 
 ### Auth
 - JWT-style tokens stored in `localStorage` as `'token'`
 - Token injected via `Authorization: Bearer <token>` in `lib/api-client-react/src/custom-fetch.ts`
-- Admin: admin@aihub.com / admin123 | Demo: demo@aihub.com / demo123
+- Admin: info@sinjapan.jp / Kazuya8008 (user id: 3, role: admin)
 - New users get 100 free credits on registration
 
 ### Seeded Data
-- 4 plans, 2 users, 4 categories, 10 providers, 14 AI models, 4 agents, 5 integrations
-- System settings and feature flags
+- 4 plans, 3 users, 4 categories, 10 providers, 14 AI models, 4 agents, 5 integrations
+- System settings and 5 feature flags
+- New DB tables (added Mar 2026): `coupons`, `announcements`, `support_tickets`
 
 ## Packages
 

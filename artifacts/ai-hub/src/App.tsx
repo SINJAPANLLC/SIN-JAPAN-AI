@@ -29,6 +29,19 @@ import AdminAgents from "./pages/admin/agents";
 import AdminUsers from "./pages/admin/users";
 import AdminSettings from "./pages/admin/settings";
 import AdminRevenue from "./pages/admin/revenue";
+import AdminBilling from "./pages/admin/billing";
+import AdminCreditsMgmt from "./pages/admin/credits-mgmt";
+import AdminPlansAdmin from "./pages/admin/plans-admin";
+import AdminSubscriptions from "./pages/admin/subscriptions-admin";
+import AdminSegments from "./pages/admin/segments";
+import AdminCoupons from "./pages/admin/coupons";
+import AdminAnnouncements from "./pages/admin/announcements";
+import AdminReferrals from "./pages/admin/referrals";
+import AdminModeration from "./pages/admin/moderation";
+import AdminSupport from "./pages/admin/support";
+import AdminApiKeys from "./pages/admin/api-keys";
+import AdminFeatureFlags from "./pages/admin/feature-flags";
+import AdminAuditLog from "./pages/admin/audit-log";
 import Company from "./pages/company";
 import Settings from "./pages/settings";
 import Developer from "./pages/developer";
@@ -145,6 +158,45 @@ function Router() {
       </Route>
       <Route path="/admin/revenue">
         <ProtectedRoute component={AdminRevenue} />
+      </Route>
+      <Route path="/admin/billing">
+        <ProtectedRoute component={AdminBilling} />
+      </Route>
+      <Route path="/admin/credits-mgmt">
+        <ProtectedRoute component={AdminCreditsMgmt} />
+      </Route>
+      <Route path="/admin/plans-admin">
+        <ProtectedRoute component={AdminPlansAdmin} />
+      </Route>
+      <Route path="/admin/subscriptions-admin">
+        <ProtectedRoute component={AdminSubscriptions} />
+      </Route>
+      <Route path="/admin/segments">
+        <ProtectedRoute component={AdminSegments} />
+      </Route>
+      <Route path="/admin/coupons">
+        <ProtectedRoute component={AdminCoupons} />
+      </Route>
+      <Route path="/admin/announcements">
+        <ProtectedRoute component={AdminAnnouncements} />
+      </Route>
+      <Route path="/admin/referrals">
+        <ProtectedRoute component={AdminReferrals} />
+      </Route>
+      <Route path="/admin/moderation">
+        <ProtectedRoute component={AdminModeration} />
+      </Route>
+      <Route path="/admin/support">
+        <ProtectedRoute component={AdminSupport} />
+      </Route>
+      <Route path="/admin/api-keys">
+        <ProtectedRoute component={AdminApiKeys} />
+      </Route>
+      <Route path="/admin/feature-flags">
+        <ProtectedRoute component={AdminFeatureFlags} />
+      </Route>
+      <Route path="/admin/audit-log">
+        <ProtectedRoute component={AdminAuditLog} />
       </Route>
 
       <Route component={NotFound} />
