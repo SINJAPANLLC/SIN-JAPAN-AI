@@ -20,7 +20,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const { data: wallet } = useGetCreditWallet({ query: { enabled: isAuthenticated } });
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground overflow-x-hidden">
+    <div className="min-h-screen flex flex-col bg-background text-foreground">
       <header className="glass-header h-16 flex items-center px-4 md:px-6 justify-between">
         <div className="flex items-center gap-6">
           <Link href="/" className="flex items-center group">
