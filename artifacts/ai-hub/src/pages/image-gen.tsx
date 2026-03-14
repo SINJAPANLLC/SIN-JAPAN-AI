@@ -16,7 +16,7 @@ import {
   Bot, Plus, Loader2, PenSquare,
   Search, Image, Video, Mic, FileText, Code2, Cpu,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
-  Activity, Menu, ChevronDown, X, ArrowUp, SlidersHorizontal,
+  Activity, Menu, ChevronDown, X, ArrowUp,
   Download, ZoomIn, User as UserIcon,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
@@ -75,23 +75,13 @@ const NAV_ITEMS = [
   { label: "エージェント", icon: Cpu,           href: "/agents" },
 ];
 
-const ASPECT_OPTIONS = [
-  { value: "1:1",  label: "1:1" },
-  { value: "16:9", label: "16:9" },
-  { value: "9:16", label: "9:16" },
-  { value: "4:3",  label: "4:3" },
-  { value: "3:2",  label: "3:2" },
-];
 
 export default function ImageGen() {
   const { user, logout, isAuthenticated } = useAuth();
 
   /* ── State ── */
   const [prompt, setPrompt]               = useState("");
-  const [negativePrompt, setNegativePrompt] = useState("");
   const [selectedModelId, setSelectedModelId] = useState<string>("");
-  const [aspectRatio, setAspectRatio]     = useState("1:1");
-  const [showOptions, setShowOptions]     = useState(false);
   const [showModelPanel, setShowModelPanel] = useState(false);
   const [modelSearch, setModelSearch]     = useState("");
   const [sidebarOpen, setSidebarOpen]     = useState(true);
@@ -188,8 +178,6 @@ export default function ImageGen() {
           type: "image",
           aiModelId: parseInt(selectedModelId, 10),
           prompt: p,
-          negativePrompt: negativePrompt || null,
-          params: { aspectRatio },
         } as any,
       });
       queryClient.invalidateQueries({ queryKey: getListGenerationJobsQueryKey({ type: "image" }) });
@@ -211,43 +199,6 @@ export default function ImageGen() {
   /* ── 共通インプットボックス（chat.tsx と同一構造） ── */
   const inputBox = (
     <div className="w-full">
-      <AnimatePresence>
-        {showOptions && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden"
-          >
-            <div className="border border-black/12 rounded-2xl bg-white shadow-sm mb-2 px-4 py-3 flex flex-wrap gap-3 items-center">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs text-black/35">アスペクト比:</span>
-                <div className="flex gap-1">
-                  {ASPECT_OPTIONS.map(opt => (
-                    <button
-                      key={opt.value}
-                      onClick={() => setAspectRatio(opt.value)}
-                      className={`text-xs px-2 py-0.5 rounded-md transition-colors ${
-                        aspectRatio === opt.value ? "bg-black text-white" : "bg-black/5 text-black/50 hover:bg-black/10"
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <input
-                type="text"
-                placeholder="ネガティブプロンプト（任意）"
-                value={negativePrompt}
-                onChange={e => setNegativePrompt(e.target.value)}
-                className="flex-1 min-w-[160px] text-xs bg-black/5 rounded-lg px-3 py-1.5 text-black/70 placeholder:text-black/25 focus:outline-none"
-              />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       <div className="border border-black/12 rounded-2xl bg-white shadow-sm focus-within:border-black/25 focus-within:shadow-md transition-all overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-3">
           {/* + ボタン（ファイルアップロード） */}
@@ -272,14 +223,6 @@ export default function ImageGen() {
 
           {/* 右ボタン群 */}
           <div className="flex items-center gap-1 flex-shrink-0">
-            <button
-              onClick={() => setShowOptions(v => !v)}
-              className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
-                showOptions ? "text-black bg-black/8" : "text-black/25 hover:text-black hover:bg-black/5"
-              }`}
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-            </button>
             <button
               onClick={handleMicClick}
               className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
