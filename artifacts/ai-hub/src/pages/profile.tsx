@@ -36,7 +36,7 @@ export default function Profile() {
     <AppSidebarLayout>
       <div className="flex-1 flex items-start justify-center px-4 py-12">
         <div className="w-full max-w-sm">
-          <h1 className="text-lg font-semibold text-black mb-8">プロフィールを編集する</h1>
+          <h1 className="text-lg font-semibold text-black mb-8 text-center">プロフィールを編集する</h1>
 
           <form onSubmit={handleUpdate}>
             {/* Avatar */}
@@ -86,13 +86,8 @@ export default function Profile() {
               </div>
             </div>
 
-            {/* Description */}
-            <p className="text-xs text-black/35 text-center mb-8 leading-relaxed px-2">
-              プロフィールは、他のユーザーがあなたを認識する際に役立ちます。あなたの名前はSIN JAPAN AIでも使用されます。
-            </p>
-
             {/* Buttons */}
-            <div className="flex gap-3 justify-end">
+            <div className="flex gap-3 justify-center mt-8">
               <Link href="/chat">
                 <button
                   type="button"
