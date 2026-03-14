@@ -1,47 +1,77 @@
 import { useState, useEffect, useRef } from "react";
-import { useLocation, useSearch } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
 import { ja } from "date-fns/locale";
-import { 
-  useListConversations, 
-  useGetConversation, 
-  useListMessages, 
+import {
+  useListConversations,
+  useGetConversation,
+  useListMessages,
   useSendMessage,
   useCreateConversation,
-  useListModels
+  useListModels,
+  useGetCreditWallet,
+  getListMessagesQueryKey,
+  getListConversationsQueryKey,
 } from "@workspace/api-client-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Send, Bot, Plus, MessageSquare, Menu, Loader2 } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Send, Bot, Plus, MessageSquare, Loader2, PenSquare,
+  Search, Image, Video, Mic, FileText, Code2, Cpu,
+  ChevronDown, RefreshCw, User as UserIcon, Zap,
+  LayoutDashboard, LogOut, CreditCard, Activity, Menu
+} from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { AppLayout } from "@/components/layout";
 import { useQueryClient } from "@tanstack/react-query";
-import { getListMessagesQueryKey, getListConversationsQueryKey } from "@workspace/api-client-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const NAV_ITEMS = [
+  { label: "チャット",     icon: MessageSquare, href: "/chat" },
+  { label: "画像",         icon: Image,         href: "/images" },
+  { label: "動画",         icon: Video,         href: "/videos" },
+  { label: "音声",         icon: Mic,           href: "/chat" },
+  { label: "文章",         icon: FileText,       href: "/chat" },
+  { label: "コード",       icon: Code2,         href: "/chat" },
+  { label: "エージェント", icon: Cpu,           href: "/agents" },
+];
+
+function roleBadge(role?: string) {
+  if (role === "admin") return { label: "管理者", cls: "bg-black text-white" };
+  if (role === "pro")   return { label: "Pro",    cls: "bg-black/10 text-black" };
+  return { label: "無料", cls: "bg-black/8 text-black/50" };
+}
 
 export default function Chat() {
-  const { user } = useAuth();
+  const { user, logout, isAuthenticated } = useAuth();
   const [location, setLocation] = useLocation();
   const searchString = useSearch();
   const params = new URLSearchParams(searchString);
-  const conversationIdParam = params.get('id');
+  const conversationIdParam = params.get("id");
   const activeConversationId = conversationIdParam ? parseInt(conversationIdParam, 10) : null;
-  const requestedModelId = params.get('model');
+  const requestedModelId = params.get("model");
 
   const [input, setInput] = useState("");
+  const [convSearch, setConvSearch] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [showUserMenu, setShowUserMenu] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const queryClient = useQueryClient();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   const { data: conversations, isLoading: isLoadingConvos } = useListConversations();
-  const { data: activeConversation } = useGetConversation(activeConversationId as number, { query: { enabled: !!activeConversationId } });
-  const { data: messages, isLoading: isLoadingMessages } = useListMessages(activeConversationId as number, { query: { enabled: !!activeConversationId } });
-  const { data: textModels } = useListModels({ query: { queryKey: ["/api/models", { type: 'text' }] } });
-  
-  const availableModels = textModels?.filter(m => m.modelType === 'text' || m.modelType === 'agent') || [];
+  const { data: activeConversation } = useGetConversation(
+    activeConversationId as number,
+    { query: { enabled: !!activeConversationId } }
+  );
+  const { data: messages, isLoading: isLoadingMessages } = useListMessages(
+    activeConversationId as number,
+    { query: { enabled: !!activeConversationId } }
+  );
+  const { data: allModels } = useListModels({ query: { queryKey: ["/api/models"] } });
+  const { data: wallet } = useGetCreditWallet({ query: { enabled: isAuthenticated } });
+
+  const availableModels = allModels?.filter(m => m.modelType === "text" || m.modelType === "agent") || [];
   const [selectedModelId, setSelectedModelId] = useState<string>("");
 
   useEffect(() => {
@@ -54,30 +84,19 @@ export default function Chat() {
     }
   }, [activeConversation, availableModels, requestedModelId]);
 
-  const createConvoMutation = useCreateConversation();
-  const sendMessageMutation = useSendMessage();
-
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, sendMessageMutation.isPending]);
+  }, [messages]);
 
-  const handleNewChat = async () => {
-    if (!selectedModelId) return;
-    try {
-      const convo = await createConvoMutation.mutateAsync({
-        data: {
-          type: "model",
-          aiModelId: parseInt(selectedModelId, 10),
-          title: "新しい会話"
-        }
-      });
-      queryClient.invalidateQueries({ queryKey: getListConversationsQueryKey() });
-      setLocation(`/chat?id=${convo.id}`);
-    } catch (e) {
-      console.error(e);
-    }
+  const createConvoMutation = useCreateConversation();
+  const sendMessageMutation = useSendMessage();
+
+  const handleNewChat = () => {
+    setLocation("/chat");
+    setInput("");
+    setTimeout(() => inputRef.current?.focus(), 50);
   };
 
   const handleSend = async (e?: React.FormEvent) => {
@@ -85,15 +104,15 @@ export default function Chat() {
     if (!input.trim() || sendMessageMutation.isPending) return;
 
     let cid = activeConversationId;
-    
+
     if (!cid) {
       if (!selectedModelId) return;
       const convo = await createConvoMutation.mutateAsync({
         data: {
           type: "model",
           aiModelId: parseInt(selectedModelId, 10),
-          title: input.slice(0, 30) + "..."
-        }
+          title: input.slice(0, 40),
+        },
       });
       cid = convo.id;
       setLocation(`/chat?id=${convo.id}`);
@@ -106,208 +125,445 @@ export default function Chat() {
     try {
       await sendMessageMutation.mutateAsync({
         conversationId: cid,
-        data: { content: currentInput }
+        data: { content: currentInput },
       });
       queryClient.invalidateQueries({ queryKey: getListMessagesQueryKey(cid) });
-    } catch (err) {
-      console.error(err);
+    } catch {
       setInput(currentInput);
     }
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
   const currentModel = availableModels.find(m => m.id.toString() === selectedModelId);
+  const badge = roleBadge(user?.role);
+
+  const filteredConvos = conversations?.filter(c =>
+    !convSearch.trim() ||
+    c.title?.toLowerCase().includes(convSearch.toLowerCase())
+  );
 
   return (
-    <AppLayout>
-      <div className="flex h-[calc(100vh-4rem)] bg-background relative overflow-hidden">
-        {/* サイドバー */}
-        <AnimatePresence initial={false}>
-          {isSidebarOpen && (
-            <motion.aside
-              initial={{ width: 0, opacity: 0 }}
-              animate={{ width: 256, opacity: 1 }}
-              exit={{ width: 0, opacity: 0 }}
-              className="border-r border-black/8 bg-black/2 flex flex-col flex-shrink-0 relative z-20"
-            >
-              <div className="p-3 border-b border-black/8">
-                <Button 
-                  onClick={handleNewChat}
-                  variant="outline"
-                  className="w-full justify-start gap-2 border-black/15 text-black/60 hover:text-black hover:bg-black/5 text-sm"
-                >
-                  <Plus className="w-4 h-4" />
-                  新しいチャット
-                </Button>
-              </div>
-              <ScrollArea className="flex-1 p-2">
-                <div className="space-y-0.5">
-                  {isLoadingConvos ? (
-                    <div className="p-4 text-center text-black/30 text-sm">読み込み中...</div>
-                  ) : conversations?.length === 0 ? (
-                    <div className="p-4 text-center text-black/30 text-sm">チャット履歴なし</div>
-                  ) : (
-                    conversations?.map((convo) => (
-                      <Button
-                        key={convo.id}
-                        variant={convo.id === activeConversationId ? "secondary" : "ghost"}
-                        className={`w-full justify-start font-normal text-left truncate text-sm ${convo.id === activeConversationId ? 'bg-black/10 text-black' : 'text-black/40 hover:text-black hover:bg-black/5'}`}
-                        onClick={() => setLocation(`/chat?id=${convo.id}`)}
-                      >
-                        <MessageSquare className="w-4 h-4 mr-2 flex-shrink-0 opacity-60" />
-                        <span className="truncate">{convo.title || "無題のチャット"}</span>
-                      </Button>
-                    ))
-                  )}
-                </div>
-              </ScrollArea>
-            </motion.aside>
-          )}
-        </AnimatePresence>
+    <div className="flex h-screen bg-white overflow-hidden select-none">
 
-        {/* チャットエリア */}
-        <div className="flex-1 flex flex-col min-w-0 relative">
-          
-          {/* ヘッダー */}
-          <header className="h-13 border-b border-black/8 flex items-center justify-between px-4 bg-background/80 backdrop-blur-md z-10">
-            <div className="flex items-center gap-3">
-              <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="text-black/40 hover:text-black hover:bg-black/5">
-                <Menu className="w-5 h-5" />
-              </Button>
-              {!activeConversationId ? (
-                <Select value={selectedModelId} onValueChange={setSelectedModelId}>
-                  <SelectTrigger className="w-[200px] border-none bg-transparent shadow-none font-semibold text-sm focus:ring-0 px-0 text-black">
-                    <SelectValue placeholder="モデルを選択" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableModels.map(model => (
-                      <SelectItem key={model.id} value={model.id.toString()}>
-                        {model.provider.name}: {model.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <div className="font-semibold flex items-center gap-2 text-sm text-black">
-                  <Bot className="w-4 h-4 text-black/50" />
-                  {activeConversation?.model?.name || "AI アシスタント"}
+      {/* ── SIDEBAR ── */}
+      <AnimatePresence initial={false}>
+        {sidebarOpen && (
+          <motion.aside
+            initial={{ width: 0 }}
+            animate={{ width: 260 }}
+            exit={{ width: 0 }}
+            transition={{ duration: 0.2, ease: "easeInOut" }}
+            className="flex-shrink-0 flex flex-col bg-[#f9f9f9] border-r border-black/6 overflow-hidden"
+            style={{ minWidth: 0 }}
+          >
+            <div className="flex flex-col flex-1 min-w-[260px]">
+              {/* Top: logo + toggle */}
+              <div className="flex items-center justify-between px-3 pt-4 pb-2">
+                <Link href="/">
+                  <img
+                    src={`${import.meta.env.BASE_URL}images/logo.jpg`}
+                    alt="SIN JAPAN AI"
+                    className="h-6 w-auto mix-blend-multiply opacity-80 hover:opacity-100 transition-opacity"
+                  />
+                </Link>
+                <button
+                  onClick={() => setSidebarOpen(false)}
+                  className="w-8 h-8 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"
+                >
+                  <Menu className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* New chat + Search */}
+              <div className="px-2 py-1 space-y-1">
+                <button
+                  onClick={handleNewChat}
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-black/70 hover:text-black hover:bg-black/6 transition-colors font-medium"
+                >
+                  <PenSquare className="w-4 h-4 flex-shrink-0" />
+                  新しいチャット
+                </button>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-black/25 pointer-events-none" />
+                  <input
+                    type="text"
+                    placeholder="チャットを検索"
+                    value={convSearch}
+                    onChange={e => setConvSearch(e.target.value)}
+                    className="w-full pl-8 pr-3 py-2 rounded-xl text-sm bg-black/5 border-0 outline-none placeholder:text-black/30 text-black focus:bg-black/8 transition-colors"
+                  />
                 </div>
-              )}
+              </div>
+
+              {/* Nav items */}
+              <div className="px-2 pt-3 pb-1">
+                <p className="px-3 text-[10px] font-semibold text-black/25 uppercase tracking-wider mb-1">メニュー</p>
+                {NAV_ITEMS.map(item => (
+                  <Link key={item.href + item.label} href={item.href}>
+                    <button className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-black/60 hover:text-black hover:bg-black/6 transition-colors">
+                      <item.icon className="w-4 h-4 flex-shrink-0" />
+                      {item.label}
+                    </button>
+                  </Link>
+                ))}
+              </div>
+
+              {/* Conversations */}
+              <div className="flex-1 overflow-hidden flex flex-col pt-3 px-2">
+                <p className="px-3 text-[10px] font-semibold text-black/25 uppercase tracking-wider mb-1">あなたのチャット</p>
+                <ScrollArea className="flex-1">
+                  <div className="space-y-0.5 pr-1">
+                    {isLoadingConvos ? (
+                      <div className="px-3 py-2 text-xs text-black/30">読み込み中...</div>
+                    ) : filteredConvos?.length === 0 ? (
+                      <div className="px-3 py-2 text-xs text-black/30">
+                        {convSearch ? "見つかりません" : "チャット履歴はまだありません"}
+                      </div>
+                    ) : (
+                      filteredConvos?.map(convo => {
+                        const isActive = convo.id === activeConversationId;
+                        return (
+                          <button
+                            key={convo.id}
+                            onClick={() => setLocation(`/chat?id=${convo.id}`)}
+                            className={`w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors truncate ${
+                              isActive
+                                ? "bg-black/10 text-black font-medium"
+                                : "text-black/55 hover:text-black hover:bg-black/6"
+                            }`}
+                          >
+                            <MessageSquare className="w-3.5 h-3.5 flex-shrink-0 opacity-50" />
+                            <span className="truncate">{convo.title || "無題のチャット"}</span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </ScrollArea>
+              </div>
+
+              {/* User profile */}
+              <div className="px-2 pb-3 pt-2 border-t border-black/6 mt-1">
+                <div className="relative">
+                  <button
+                    onClick={() => setShowUserMenu(!showUserMenu)}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-black/6 transition-colors"
+                  >
+                    <Avatar className="w-7 h-7 border border-black/10">
+                      <AvatarImage src={user?.avatarUrl || undefined} />
+                      <AvatarFallback className="bg-black/10 text-black text-xs font-bold">
+                        {user?.name?.charAt(0).toUpperCase() || "U"}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0 text-left">
+                      <p className="text-sm font-medium text-black truncate">{user?.name || "ユーザー"}</p>
+                    </div>
+                    <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${badge.cls}`}>
+                      {badge.label}
+                    </span>
+                  </button>
+
+                  <AnimatePresence>
+                    {showUserMenu && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 6 }}
+                        className="absolute bottom-full left-0 right-0 mb-1 bg-white border border-black/10 rounded-xl shadow-lg overflow-hidden z-50"
+                      >
+                        {wallet && (
+                          <div className="px-3 py-2 border-b border-black/6 flex items-center gap-2 text-xs text-black/50">
+                            <Zap className="w-3.5 h-3.5" />
+                            <span>{wallet.balance.toLocaleString()} クレジット</span>
+                          </div>
+                        )}
+                        {[
+                          { href: "/profile",  icon: UserIcon,        label: "プロフィール" },
+                          { href: "/credits",  icon: Zap,             label: "クレジット" },
+                          { href: "/plans",    icon: CreditCard,      label: "プラン・料金" },
+                          { href: "/history",  icon: Activity,        label: "利用履歴" },
+                          ...(user?.role === "admin" ? [{ href: "/admin", icon: LayoutDashboard, label: "管理ダッシュボード" }] : []),
+                        ].map(item => (
+                          <Link key={item.href} href={item.href}>
+                            <button
+                              onClick={() => setShowUserMenu(false)}
+                              className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-black/70 hover:text-black hover:bg-black/5 transition-colors"
+                            >
+                              <item.icon className="w-4 h-4" />
+                              {item.label}
+                            </button>
+                          </Link>
+                        ))}
+                        <div className="border-t border-black/6" />
+                        <button
+                          onClick={() => { logout(); setShowUserMenu(false); }}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-red-500 hover:bg-red-50 transition-colors"
+                        >
+                          <LogOut className="w-4 h-4" />
+                          ログアウト
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
             </div>
-            {currentModel && (
-              <div className="text-xs text-black/30 flex items-center gap-1.5 bg-black/5 px-2.5 py-1 rounded-full border border-black/8">
-                {currentModel.creditCost} クレジット / メッセージ
+          </motion.aside>
+        )}
+      </AnimatePresence>
+
+      {/* ── MAIN AREA ── */}
+      <div className="flex-1 flex flex-col min-w-0 bg-white relative">
+
+        {/* Top bar */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-black/6">
+          <div className="flex items-center gap-2">
+            {!sidebarOpen && (
+              <button
+                onClick={() => setSidebarOpen(true)}
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"
+              >
+                <Menu className="w-4 h-4" />
+              </button>
+            )}
+
+            {/* Model selector */}
+            {!activeConversationId ? (
+              <Select value={selectedModelId} onValueChange={setSelectedModelId}>
+                <SelectTrigger className="border-none bg-transparent shadow-none focus:ring-0 px-1 font-semibold text-sm text-black h-8 gap-1 hover:bg-black/5 rounded-lg">
+                  <SelectValue placeholder="モデルを選択" />
+                  <ChevronDown className="w-3.5 h-3.5 text-black/40" />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableModels.map(model => (
+                    <SelectItem key={model.id} value={model.id.toString()}>
+                      {model.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <div className="flex items-center gap-1.5 px-1 text-sm font-semibold text-black">
+                <Bot className="w-4 h-4 text-black/40" />
+                {activeConversation?.model?.name || "AI アシスタント"}
               </div>
             )}
-          </header>
+          </div>
 
-          {/* メッセージ */}
-          <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 md:p-6 space-y-5 scroll-smooth">
-            {!activeConversationId ? (
-              <div className="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto">
-                <div className="w-16 h-16 rounded-2xl bg-black/5 border border-black/10 flex items-center justify-center mb-5">
-                  <Bot className="w-8 h-8 text-black/30" />
-                </div>
-                <h2 className="text-xl font-semibold mb-2 text-black">今日は何をお手伝いしますか？</h2>
-                <p className="text-black/35 text-sm mb-7">モデルを選択してメッセージを入力してください。</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
-                  <Button variant="outline" className="h-auto py-3 px-4 justify-start text-left border-black/10 bg-black/3 hover:bg-black/6 text-black/50 hover:text-black text-sm" onClick={() => setInput("量子コンピュータをわかりやすく説明してください。")}>
-                    量子コンピュータを説明して...
-                  </Button>
-                  <Button variant="outline" className="h-auto py-3 px-4 justify-start text-left border-black/10 bg-black/3 hover:bg-black/6 text-black/50 hover:text-black text-sm" onClick={() => setInput("Webスクレイピング用のPythonスクリプトを書いてください。")}>
-                    Python スクリプトを書いて...
-                  </Button>
-                </div>
-              </div>
-            ) : isLoadingMessages ? (
-              <div className="flex items-center justify-center h-full">
-                <Loader2 className="w-7 h-7 animate-spin text-black/20" />
-              </div>
-            ) : (
-              messages?.map((msg, idx) => (
-                <motion.div 
-                  key={msg.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className={`flex gap-3 max-w-3xl mx-auto ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}
-                >
-                  <Avatar className={`w-7 h-7 mt-1 border border-black/10 flex-shrink-0 ${msg.role === 'user' ? '' : 'bg-black/5'}`}>
-                    {msg.role === 'user' ? (
-                      <>
-                        <AvatarImage src={user?.avatarUrl || undefined} />
-                        <AvatarFallback className="bg-black/10 text-foreground text-xs">{user?.name?.charAt(0) || "U"}</AvatarFallback>
-                      </>
-                    ) : (
-                      <>
-                        {activeConversation?.model?.thumbnailUrl ? (
-                          <AvatarImage src={activeConversation.model.thumbnailUrl} />
-                        ) : (
-                          <AvatarFallback className="bg-black/8 text-black/50"><Bot className="w-4 h-4" /></AvatarFallback>
-                        )}
-                      </>
-                    )}
-                  </Avatar>
-                  <div className={`flex flex-col gap-1 min-w-0 ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
-                    <div className="flex items-baseline gap-2 mx-1">
-                      <span className="text-xs font-medium text-black/50">{msg.role === 'user' ? 'あなた' : activeConversation?.model?.name || 'AI'}</span>
-                      <span className="text-xs text-black/25">{format(new Date(msg.createdAt), 'H:mm', { locale: ja })}</span>
-                    </div>
-                    <div 
-                      className={`max-w-none rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                        msg.role === 'user' 
-                          ? 'bg-black text-foreground rounded-tr-sm' 
-                          : 'bg-black/6 border border-black/8 text-black/80 rounded-tl-sm'
+          {/* Right side actions */}
+          <div className="flex items-center gap-1">
+            {wallet && (
+              <Link href="/credits">
+                <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-black/50 hover:text-black hover:bg-black/5 transition-colors">
+                  <Zap className="w-3.5 h-3.5" />
+                  <span className="font-mono">{wallet.balance.toLocaleString()}</span>
+                </button>
+              </Link>
+            )}
+            <button
+              onClick={() => queryClient.invalidateQueries()}
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"
+              title="更新"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setShowUserMenu(!showUserMenu)}
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"
+            >
+              <UserIcon className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Message area */}
+        <div ref={scrollRef} className="flex-1 overflow-y-auto">
+          {!activeConversationId ? (
+            /* ── Welcome screen ── */
+            <div className="h-full flex flex-col items-center justify-center px-4">
+              <motion.h1
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35 }}
+                className="text-3xl font-semibold text-black mb-10 text-center"
+              >
+                お手伝いできることはありますか？
+              </motion.h1>
+
+              {/* Input */}
+              <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: 0.1 }}
+                className="w-full max-w-2xl"
+              >
+                <div className="relative flex items-end gap-2 border border-black/12 rounded-2xl bg-white shadow-sm px-4 py-3 focus-within:border-black/25 focus-within:shadow-md transition-all">
+                  <button className="flex-shrink-0 text-black/25 hover:text-black transition-colors mb-0.5">
+                    <Plus className="w-5 h-5" />
+                  </button>
+                  <textarea
+                    ref={inputRef}
+                    rows={1}
+                    value={input}
+                    onChange={e => {
+                      setInput(e.target.value);
+                      e.target.style.height = "auto";
+                      e.target.style.height = Math.min(e.target.scrollHeight, 180) + "px";
+                    }}
+                    onKeyDown={handleKeyDown}
+                    placeholder="質問してみましょう"
+                    disabled={!selectedModelId}
+                    className="flex-1 resize-none outline-none text-sm text-black placeholder:text-black/30 bg-transparent leading-relaxed min-h-[24px] max-h-[180px] overflow-y-auto"
+                    style={{ height: "24px" }}
+                  />
+                  <div className="flex items-center gap-1 flex-shrink-0 mb-0.5">
+                    <button className="w-8 h-8 flex items-center justify-center rounded-full text-black/25 hover:text-black hover:bg-black/5 transition-colors">
+                      <Mic className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => handleSend()}
+                      disabled={!input.trim() || sendMessageMutation.isPending || !selectedModelId}
+                      className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${
+                        input.trim() && selectedModelId
+                          ? "bg-black text-white hover:bg-black/80"
+                          : "bg-black/8 text-black/25 cursor-not-allowed"
                       }`}
                     >
-                      {msg.content.split('\n').map((line, i) => (
-                        <p key={i} className="mb-1 last:mb-0">{line || '\u00A0'}</p>
+                      {sendMessageMutation.isPending
+                        ? <Loader2 className="w-4 h-4 animate-spin" />
+                        : <Send className="w-3.5 h-3.5" />
+                      }
+                    </button>
+                  </div>
+                </div>
+                <p className="text-center text-xs text-black/20 mt-3">
+                  AI Hub は誤情報を含む場合があります。重要な情報は必ず確認してください。
+                </p>
+              </motion.div>
+            </div>
+          ) : isLoadingMessages ? (
+            <div className="flex items-center justify-center h-full">
+              <Loader2 className="w-6 h-6 animate-spin text-black/20" />
+            </div>
+          ) : (
+            <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
+              {messages?.map((msg) => (
+                <motion.div
+                  key={msg.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className={`flex gap-3 ${msg.role === "user" ? "flex-row-reverse" : ""}`}
+                >
+                  <Avatar className="w-7 h-7 mt-0.5 border border-black/10 flex-shrink-0">
+                    {msg.role === "user" ? (
+                      <>
+                        <AvatarImage src={user?.avatarUrl || undefined} />
+                        <AvatarFallback className="bg-black/10 text-black text-xs font-bold">
+                          {user?.name?.charAt(0) || "U"}
+                        </AvatarFallback>
+                      </>
+                    ) : (
+                      <AvatarFallback className="bg-black/6">
+                        <Bot className="w-4 h-4 text-black/40" />
+                      </AvatarFallback>
+                    )}
+                  </Avatar>
+                  <div className={`flex flex-col gap-1 min-w-0 ${msg.role === "user" ? "items-end" : "items-start"}`}>
+                    <div className="flex items-baseline gap-2 mx-1">
+                      <span className="text-xs font-medium text-black/50">
+                        {msg.role === "user" ? "あなた" : activeConversation?.model?.name || "AI"}
+                      </span>
+                      <span className="text-xs text-black/25">
+                        {format(new Date(msg.createdAt), "H:mm", { locale: ja })}
+                      </span>
+                    </div>
+                    <div
+                      className={`rounded-2xl px-4 py-3 text-sm leading-relaxed select-text ${
+                        msg.role === "user"
+                          ? "bg-black text-white rounded-tr-sm"
+                          : "bg-black/5 border border-black/8 text-black/80 rounded-tl-sm"
+                      }`}
+                    >
+                      {msg.content.split("\n").map((line, i) => (
+                        <p key={i} className="mb-1 last:mb-0">{line || "\u00A0"}</p>
                       ))}
                     </div>
                   </div>
                 </motion.div>
-              ))
-            )}
-            
-            {sendMessageMutation.isPending && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-3 max-w-3xl mx-auto">
-                <Avatar className="w-7 h-7 mt-1 border border-black/10 bg-black/5">
-                   <AvatarFallback className="bg-black/8 text-black/50"><Bot className="w-4 h-4" /></AvatarFallback>
-                </Avatar>
-                <div className="bg-black/6 border border-black/8 rounded-2xl rounded-tl-sm px-4 py-4 flex items-center gap-1.5">
-                  <div className="w-1.5 h-1.5 rounded-full bg-black/30 animate-bounce" style={{ animationDelay: '0ms' }} />
-                  <div className="w-1.5 h-1.5 rounded-full bg-black/30 animate-bounce" style={{ animationDelay: '150ms' }} />
-                  <div className="w-1.5 h-1.5 rounded-full bg-black/30 animate-bounce" style={{ animationDelay: '300ms' }} />
-                </div>
-              </motion.div>
-            )}
-          </div>
+              ))}
 
-          {/* 入力エリア */}
-          <div className="p-4 bg-background/90 backdrop-blur-xl border-t border-black/8">
+              {sendMessageMutation.isPending && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-3">
+                  <Avatar className="w-7 h-7 border border-black/10">
+                    <AvatarFallback className="bg-black/6">
+                      <Bot className="w-4 h-4 text-black/40" />
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="bg-black/5 border border-black/8 rounded-2xl rounded-tl-sm px-4 py-4 flex items-center gap-1.5">
+                    {[0, 150, 300].map(d => (
+                      <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/25 animate-bounce" style={{ animationDelay: `${d}ms` }} />
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Input bar (when in a conversation) */}
+        {activeConversationId && (
+          <div className="border-t border-black/6 px-4 py-4 bg-white">
             <div className="max-w-3xl mx-auto">
-              <form onSubmit={handleSend} className="flex items-end gap-2 bg-black/5 border border-black/10 rounded-2xl p-2 focus-within:border-black/20 transition-all">
-                <Input 
+              <div className="relative flex items-end gap-2 border border-black/12 rounded-2xl bg-white px-4 py-3 focus-within:border-black/25 focus-within:shadow-md transition-all">
+                <button className="flex-shrink-0 text-black/25 hover:text-black transition-colors mb-0.5">
+                  <Plus className="w-5 h-5" />
+                </button>
+                <textarea
+                  rows={1}
                   value={input}
-                  onChange={(e) => setInput(e.target.value)}
+                  onChange={e => {
+                    setInput(e.target.value);
+                    e.target.style.height = "auto";
+                    e.target.style.height = Math.min(e.target.scrollHeight, 180) + "px";
+                  }}
+                  onKeyDown={handleKeyDown}
                   placeholder="メッセージを入力..."
-                  className="flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0 text-sm py-3 min-h-[44px] text-foreground placeholder:text-black/25"
-                  disabled={sendMessageMutation.isPending || (!activeConversationId && !selectedModelId)}
+                  className="flex-1 resize-none outline-none text-sm text-black placeholder:text-black/30 bg-transparent leading-relaxed min-h-[24px] max-h-[180px] overflow-y-auto select-text"
+                  style={{ height: "24px" }}
                 />
-                <Button 
-                  type="submit" 
-                  size="icon" 
-                  className={`rounded-xl h-10 w-10 shrink-0 ${input.trim() ? 'bg-black text-foreground hover:bg-black/90' : 'bg-black/8 text-black/30'}`}
-                  disabled={!input.trim() || sendMessageMutation.isPending || (!activeConversationId && !selectedModelId)}
-                >
-                  {sendMessageMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                </Button>
-              </form>
-              <div className="text-center mt-2 text-xs text-black/20">
-                AI Hub は誤情報を含む場合があります。重要な情報は必ず確認してください。
+                <div className="flex items-center gap-1 flex-shrink-0 mb-0.5">
+                  <button className="w-8 h-8 flex items-center justify-center rounded-full text-black/25 hover:text-black hover:bg-black/5 transition-colors">
+                    <Mic className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => handleSend()}
+                    disabled={!input.trim() || sendMessageMutation.isPending}
+                    className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${
+                      input.trim()
+                        ? "bg-black text-white hover:bg-black/80"
+                        : "bg-black/8 text-black/25 cursor-not-allowed"
+                    }`}
+                  >
+                    {sendMessageMutation.isPending
+                      ? <Loader2 className="w-4 h-4 animate-spin" />
+                      : <Send className="w-3.5 h-3.5" />
+                    }
+                  </button>
+                </div>
               </div>
+              <p className="text-center text-xs text-black/20 mt-2">
+                AI Hub は誤情報を含む場合があります。重要な情報は必ず確認してください。
+              </p>
             </div>
           </div>
-        </div>
+        )}
       </div>
-    </AppLayout>
+    </div>
   );
 }

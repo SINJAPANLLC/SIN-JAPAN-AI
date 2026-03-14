@@ -1,3 +1,4 @@
+import { Redirect } from "wouter";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { useListModels, useListCategories } from "@workspace/api-client-react";
@@ -6,6 +7,8 @@ import { Search, ChevronRight, ArrowUp } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState, useMemo } from "react";
 import { AppLayout } from "@/components/layout";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
 
 const providerBrand: Record<string, { bg: string; fg: string; label: string }> = {
   "openai":           { bg: "#000000", fg: "#ffffff", label: "OAI" },
@@ -60,14 +63,6 @@ const categoryPath: Record<string, string> = {
   agents:  "/agents",
 };
 
-const iconGradients = [
-  "from-zinc-100 to-zinc-200",
-  "from-stone-100 to-stone-200",
-  "from-neutral-100 to-neutral-200",
-  "from-slate-100 to-slate-200",
-  "from-gray-100 to-gray-200",
-];
-
 function AppIcon({ model }: { model: any }) {
   const [imgFailed, setImgFailed] = useState(false);
   const slug = model.provider?.slug ?? "";
@@ -105,7 +100,7 @@ function AppIcon({ model }: { model: any }) {
   );
 }
 
-export default function Home() {
+function LandingPage() {
   const [search, setSearch] = useState("");
 
   const { data: categories, isLoading: isLoadingCats } = useListCategories();
@@ -142,7 +137,6 @@ export default function Home() {
   return (
     <AppLayout>
     <div className="flex flex-col min-h-[calc(100vh-4rem)]">
-      {/* ヒーロー */}
       <section className="relative pt-20 pb-14 overflow-hidden flex items-center justify-center">
         <div className="relative z-10 container px-4 md:px-6 mx-auto flex flex-col items-center text-center">
           <motion.h1
@@ -191,7 +185,6 @@ export default function Home() {
               <div className="absolute bottom-3 right-3">
                 <button
                   className="w-8 h-8 rounded-full bg-black flex items-center justify-center hover:bg-black/80 transition-colors"
-                  onClick={() => {}}
                   tabIndex={-1}
                 >
                   <ArrowUp className="w-4 h-4 text-white" />
@@ -199,13 +192,28 @@ export default function Home() {
               </div>
             </div>
           </motion.div>
+
+          <motion.div
+            className="flex gap-3 mt-6"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.4, delay: 0.3 }}
+          >
+            <Link href="/login">
+              <Button variant="outline" className="border-black/20 text-black hover:bg-black/5">
+                ログイン
+              </Button>
+            </Link>
+            <Link href="/register">
+              <Button className="bg-black text-white hover:bg-black/80">
+                無料で始める
+              </Button>
+            </Link>
+          </motion.div>
         </div>
       </section>
 
-      {/* コンテンツ */}
       <section className="container px-4 md:px-6 mx-auto pb-24 flex-1">
-
-        {/* 検索結果 */}
         {filtered !== null ? (
           <div>
             <p className="text-sm text-black/40 mb-6">
@@ -218,7 +226,7 @@ export default function Home() {
               </div>
             ) : (
               <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 gap-x-4 gap-y-6">
-                {filtered.map((model, i) => (
+                {filtered.map((model) => (
                   <Link key={model.id} href={modelHref(model)}>
                     <div className="flex flex-col items-center gap-1.5 cursor-pointer group">
                       <div className="w-16 h-16 rounded-[18px] overflow-hidden border border-black/8 group-hover:scale-105 transition-transform duration-200 shadow-sm">
@@ -234,7 +242,6 @@ export default function Home() {
             )}
           </div>
         ) : isLoading ? (
-          /* スケルトン */
           <div className="space-y-10">
             {Array.from({ length: 3 }).map((_, i) => (
               <div key={i}>
@@ -254,7 +261,6 @@ export default function Home() {
             ))}
           </div>
         ) : (
-          /* カテゴリ別横スクロール */
           <div className="space-y-10">
             {(categories ?? [])
               .slice()
@@ -276,7 +282,6 @@ export default function Home() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.4, delay: catIndex * 0.08 }}
                 >
-                  {/* セクションヘッダー */}
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="text-base font-semibold text-black">{label}</h2>
                     <Link href={path}>
@@ -286,9 +291,8 @@ export default function Home() {
                     </Link>
                   </div>
 
-                  {/* 横スクロール */}
                   <div className="flex gap-5 overflow-x-auto pb-2 no-scrollbar -mx-1 px-1">
-                    {catModels.map((model, i) => (
+                    {catModels.map((model) => (
                       <Link key={model.id} href={modelHref(model)}>
                         <div className="flex flex-col items-center gap-1.5 w-[68px] flex-shrink-0 cursor-pointer group">
                           <div className="w-[68px] h-[68px] rounded-[16px] overflow-hidden border border-black/8 group-hover:scale-105 transition-transform duration-200 shadow-sm bg-white">
@@ -302,7 +306,6 @@ export default function Home() {
                     ))}
                   </div>
 
-                  {/* 区切り線 */}
                   <div className="mt-10 border-b border-black/6" />
                 </motion.div>
               );
@@ -313,4 +316,11 @@ export default function Home() {
     </div>
     </AppLayout>
   );
+}
+
+export default function Home() {
+  const { isAuthenticated, isLoading } = useAuth();
+  if (isLoading) return null;
+  if (isAuthenticated) return <Redirect to="/chat" />;
+  return <LandingPage />;
 }
