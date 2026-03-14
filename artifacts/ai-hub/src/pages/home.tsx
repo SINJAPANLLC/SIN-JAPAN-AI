@@ -6,6 +6,32 @@ import { Search, ChevronRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState, useMemo } from "react";
 
+const providerBrand: Record<string, { bg: string; fg: string; label: string }> = {
+  "openai":           { bg: "#000000", fg: "#ffffff", label: "OAI" },
+  "anthropic":        { bg: "#c96442", fg: "#ffffff", label: "ANT" },
+  "google":           { bg: "#4285f4", fg: "#ffffff", label: "G"   },
+  "deepseek":         { bg: "#4f6ef7", fg: "#ffffff", label: "DS"  },
+  "mistral":          { bg: "#ff7000", fg: "#ffffff", label: "MST" },
+  "stability":        { bg: "#7c3aed", fg: "#ffffff", label: "SAI" },
+  "black-forest-labs":{ bg: "#166534", fg: "#ffffff", label: "BFL" },
+  "runway":           { bg: "#111111", fg: "#ffffff", label: "RW"  },
+  "kling":            { bg: "#e11d48", fg: "#ffffff", label: "KLG" },
+  "pika":             { bg: "#6d28d9", fg: "#ffffff", label: "PKA" },
+  "xai":              { bg: "#000000", fg: "#ffffff", label: "X"   },
+  "meta":             { bg: "#0866ff", fg: "#ffffff", label: "MT"  },
+  "cohere":           { bg: "#1a7f3c", fg: "#ffffff", label: "CO"  },
+  "alibaba":          { bg: "#ff6a00", fg: "#ffffff", label: "QB"  },
+  "elevenlabs":       { bg: "#111111", fg: "#ffffff", label: "E11" },
+  "hailuo":           { bg: "#6366f1", fg: "#ffffff", label: "HL"  },
+  "cartesia":         { bg: "#0ea5e9", fg: "#ffffff", label: "CA"  },
+  "unrealspeech":     { bg: "#8b5cf6", fg: "#ffffff", label: "US"  },
+  "pixverse":         { bg: "#f43f5e", fg: "#ffffff", label: "PV"  },
+  "ideogram":         { bg: "#0f172a", fg: "#ffffff", label: "IDG" },
+  "luma":             { bg: "#18181b", fg: "#ffffff", label: "LMA" },
+  "minimax":          { bg: "#7c3aed", fg: "#ffffff", label: "MM"  },
+  "nano-banana":      { bg: "#d97706", fg: "#ffffff", label: "NB"  },
+};
+
 const categoryLabel: Record<string, string> = {
   models:  "チャットボット",
   images:  "画像ボット",
@@ -30,21 +56,42 @@ const iconGradients = [
   "from-gray-100 to-gray-200",
 ];
 
-function AppIcon({ model, index }: { model: any; index: number }) {
-  const gradient = iconGradients[index % iconGradients.length];
-  if (model.thumbnailUrl) {
+function AppIcon({ model }: { model: any }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const slug = model.provider?.slug ?? "";
+  const brand = providerBrand[slug];
+
+  if (model.thumbnailUrl && !imgFailed) {
     return (
       <img
         src={model.thumbnailUrl}
         alt={model.name}
         className="w-full h-full object-cover"
+        onError={() => setImgFailed(true)}
       />
     );
   }
+
+  if (brand) {
+    return (
+      <div
+        className="w-full h-full flex items-center justify-center"
+        style={{ backgroundColor: brand.bg }}
+      >
+        <span
+          className="font-bold select-none tracking-tight"
+          style={{ color: brand.fg, fontSize: brand.label.length > 2 ? "11px" : "14px" }}
+        >
+          {brand.label}
+        </span>
+      </div>
+    );
+  }
+
   const initial = model.name.replace(/[^a-zA-Z0-9\u3040-\u9fff]/g, "").charAt(0).toUpperCase() || "A";
   return (
-    <div className={`w-full h-full flex items-center justify-center bg-gradient-to-br ${gradient}`}>
-      <span className="text-xl font-bold text-black/40 select-none">{initial}</span>
+    <div className="w-full h-full flex items-center justify-center bg-zinc-100">
+      <span className="text-base font-bold text-black/40 select-none">{initial}</span>
     </div>
   );
 }
@@ -146,7 +193,7 @@ export default function Home() {
                   <Link key={model.id} href={modelHref(model)}>
                     <div className="flex flex-col items-center gap-1.5 cursor-pointer group">
                       <div className="w-16 h-16 rounded-[18px] overflow-hidden border border-black/8 group-hover:scale-105 transition-transform duration-200 shadow-sm">
-                        <AppIcon model={model} index={i} />
+                        <AppIcon model={model} />
                       </div>
                       <span className="text-[11px] text-center text-black/55 line-clamp-2 leading-tight w-full group-hover:text-black transition-colors">
                         {model.name}
@@ -209,7 +256,7 @@ export default function Home() {
                       <Link key={model.id} href={modelHref(model)}>
                         <div className="flex flex-col items-center gap-1.5 w-[68px] flex-shrink-0 cursor-pointer group">
                           <div className="w-[68px] h-[68px] rounded-[16px] overflow-hidden border border-black/8 group-hover:scale-105 transition-transform duration-200 shadow-sm bg-white">
-                            <AppIcon model={model} index={i} />
+                            <AppIcon model={model} />
                           </div>
                           <span className="text-[11px] text-center text-black/55 line-clamp-2 leading-tight w-full group-hover:text-black transition-colors">
                             {model.name}
