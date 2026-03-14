@@ -16,10 +16,10 @@ const router: IRouter = Router();
 
 // Credit packages available for one-time purchase
 export const CREDIT_PACKAGES = [
-  { id: "pack_500",   credits: 500,   amountYen: 1480,  label: "500 クレジット" },
-  { id: "pack_1500",  credits: 1500,  amountYen: 3980,  label: "1,500 クレジット", badge: "人気" },
-  { id: "pack_5000",  credits: 5000,  amountYen: 10800, label: "5,000 クレジット" },
-  { id: "pack_15000", credits: 15000, amountYen: 24800, label: "15,000 クレジット", badge: "お得" },
+  { id: "pack_500",   credits: 500,   amountYen: 980,   label: "500 クレジット" },
+  { id: "pack_1500",  credits: 1500,  amountYen: 2480,  label: "1,500 クレジット", badge: "人気" },
+  { id: "pack_5000",  credits: 5000,  amountYen: 6980,  label: "5,000 クレジット" },
+  { id: "pack_15000", credits: 15000, amountYen: 17800, label: "15,000 クレジット", badge: "お得" },
 ];
 
 // Return Square config for the frontend (no secrets exposed)

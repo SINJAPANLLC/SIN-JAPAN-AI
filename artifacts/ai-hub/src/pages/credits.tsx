@@ -139,7 +139,21 @@ export default function Credits() {
             })}
           </div>
 
-          <p className="text-[11px] text-black/25 mt-4 flex items-center gap-1">
+          {/* サブスク比較バナー */}
+          <div className="mt-4 flex items-center justify-between gap-3 bg-black/3 rounded-xl px-4 py-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <Zap className="w-3.5 h-3.5 text-black/40 flex-shrink-0" />
+              <span className="text-xs text-black/50">
+                サブスクなら <strong className="text-black/70">¥0.91/CR</strong>〜。パッケージより最大
+                <strong className="text-black/70"> 54% お得</strong>。
+              </span>
+            </div>
+            <a href="/plans" className="flex-shrink-0 text-xs font-medium text-black underline-offset-2 hover:underline whitespace-nowrap">
+              プランを見る →
+            </a>
+          </div>
+
+          <p className="text-[11px] text-black/25 mt-3 flex items-center gap-1">
             <span>🔒</span>
             Square で安全に処理。Apple・Google の決済手数料なし。
           </p>

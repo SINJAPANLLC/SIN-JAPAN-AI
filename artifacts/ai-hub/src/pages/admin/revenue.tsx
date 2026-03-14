@@ -17,10 +17,10 @@ const PLAN_DEFS = [
 ];
 
 const CREDIT_PACKAGES = [
-  { credits: 500,   amountYen: 1480  },
-  { credits: 1500,  amountYen: 3980  },
-  { credits: 5000,  amountYen: 10800 },
-  { credits: 15000, amountYen: 24800 },
+  { credits: 500,   amountYen: 980   },
+  { credits: 1500,  amountYen: 2480  },
+  { credits: 5000,  amountYen: 6980  },
+  { credits: 15000, amountYen: 17800 },
 ];
 
 const PLATFORMS = {
