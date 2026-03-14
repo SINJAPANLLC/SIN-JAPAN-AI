@@ -44,8 +44,22 @@ const marginStyle = (m: number) =>
   : m >= 25 ? "text-orange-500 bg-orange-50 border-orange-200"
   : "text-red-600 bg-red-50 border-red-200";
 
-const TABS = ["概要", "シミュレーター", "プラットフォーム"] as const;
+const TABS = ["概要", "シミュレーター", "プラットフォーム", "資金繰り"] as const;
 type Tab = typeof TABS[number];
+
+// 入金サイクル（日数）
+const PAYOUT_DAYS = { web: 2, apple: 45, google: 30 } as const;
+
+// モデル価格計算ツールのデフォルト
+const MODEL_CALC_DEFAULT = {
+  name:        "GPT-4o",
+  inputPer1M:  5.00,   // USD per 1M input tokens
+  outputPer1M: 15.00,  // USD per 1M output tokens
+  avgInputTok: 1500,   // 平均入力トークン
+  avgOutputTok: 400,   // 平均出力トークン
+  fxRate:      150,    // ¥/USD
+  marginPct:   60,     // 目標粗利率%
+};
 
 function useRevenue() {
   const [data, setData] = useState<any>(null);
@@ -67,6 +81,7 @@ export default function AdminRevenue() {
   const [infra, setInfra]       = useState(15000);
   const [pSplit, setPSplit]      = useState({ apple: 30, google: 25, web: 45 });
   const [openPlan, setOpenPlan]  = useState<string | null>(null);
+  const [mc, setMc] = useState(MODEL_CALC_DEFAULT);
 
   if (loading) return <AdminLayout><div className="text-black/25 text-sm py-20 text-center">読み込み中...</div></AdminLayout>;
 
@@ -667,6 +682,363 @@ export default function AdminRevenue() {
           </div>
         </div>
       )}
+
+      {/* ══════════ 資金繰りタブ ══════════ */}
+      {tab === "資金繰り" && (() => {
+        // ── キャッシュフロー計算 ────────────────────────────────────────────────
+        const totalApi2   = simRows.reduce((s, r) => s + r.apiCost, 0);
+        const totalGross2 = simRows.reduce((s, r) => s + r.gross, 0);
+
+        const webRevenue    = totalGross2 * (pSplit.web    / 100);
+        const appleRevenue  = totalGross2 * (pSplit.apple  / 100);
+        const googleRevenue = totalGross2 * (pSplit.google / 100);
+
+        const webFeeTotal    = webRevenue    * PLATFORMS.web.fee;
+        const appleFeeTotal  = appleRevenue  * PLATFORMS.apple.fee;
+        const googleFeeTotal = googleRevenue * PLATFORMS.google.fee;
+
+        const webNet    = webRevenue    - webFeeTotal;
+        const appleNet  = appleRevenue  - appleFeeTotal;
+        const googleNet = googleRevenue - googleFeeTotal;
+
+        // 運転資金：API先払い分のうちApple/Googleから回収されるまで待つ金額
+        const apiForApple  = totalApi2 * (pSplit.apple  / 100);
+        const apiForGoogle = totalApi2 * (pSplit.google / 100);
+        const workingCapital = apiForApple * (PAYOUT_DAYS.apple / 30) + apiForGoogle * (PAYOUT_DAYS.google / 30);
+
+        // 常時滞留している売掛金（Apple/Google未入金分）
+        const outstanding = appleNet + googleNet;
+
+        // ── モデル計算 ──────────────────────────────────────────────────────────
+        const costInputYen  = (mc.inputPer1M  / 1_000_000) * mc.avgInputTok  * mc.fxRate;
+        const costOutputYen = (mc.outputPer1M / 1_000_000) * mc.avgOutputTok * mc.fxRate;
+        const totalCostYen  = costInputYen + costOutputYen;
+        const revenueNeeded = mc.marginPct < 100 ? totalCostYen / (1 - mc.marginPct / 100) : totalCostYen * 3;
+        const effectiveCrValues = [
+          { label: "スターター (¥1.5/CR)", val: 1.5 },
+          { label: "プロ (¥0.9/CR)",       val: 0.9 },
+          { label: "エンタープライズ (¥0.75/CR)", val: 0.75 },
+        ];
+
+        return (
+          <div className="space-y-5">
+
+            {/* ── 1. 入金タイミング ── */}
+            <div className="bg-white border border-black/8 rounded-2xl p-6">
+              <h3 className="text-sm font-semibold text-black mb-1">入金タイミング比較</h3>
+              <p className="text-xs text-black/35 mb-5">API原価は毎月先払い。プラットフォームによって回収タイミングが大きく異なります。</p>
+              <div className="grid grid-cols-3 gap-4 mb-6">
+                {([
+                  { pk: "web"    as const, days: 2,  color: "bg-black text-white",         note: "ほぼ即日",         icon: <Globe className="w-5 h-5" /> },
+                  { pk: "google" as const, days: 30, color: "bg-black/10 text-black",       note: "翌月15日払い",     icon: <SiGoogle className="w-5 h-5" /> },
+                  { pk: "apple"  as const, days: 45, color: "bg-black/5 text-black",        note: "翌々月1日払い",    icon: <SiApple className="w-5 h-5" /> },
+                ]).map(item => (
+                  <div key={item.pk} className={`rounded-2xl p-5 ${item.color}`}>
+                    <div className="mb-3">{item.icon}</div>
+                    <div className="text-xs font-medium opacity-60 mb-1">{PLATFORMS[item.pk].name}</div>
+                    <div className="text-4xl font-bold mb-1">+{item.days}<span className="text-lg font-normal opacity-60">日</span></div>
+                    <div className="text-xs opacity-50">{item.note}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* タイムライン */}
+              <div className="relative">
+                <div className="text-xs font-medium text-black/35 uppercase tracking-wider mb-3">今月1日にユーザーが利用した場合</div>
+                <div className="relative h-12">
+                  <div className="absolute inset-y-0 w-full flex items-center">
+                    <div className="h-0.5 w-full bg-black/8 rounded-full" />
+                  </div>
+                  {([
+                    { label: "API支払い", day: 0,  color: "bg-black text-white",    bold: true  },
+                    { label: "Web入金",   day: 2,  color: "bg-black text-white",    bold: false },
+                    { label: "Google入金",day: 30, color: "bg-gray-400 text-white", bold: false },
+                    { label: "Apple入金", day: 45, color: "bg-gray-300 text-black", bold: false },
+                  ]).map((ev, i) => {
+                    const left = (ev.day / 50) * 100;
+                    return (
+                      <div key={i} className="absolute top-1/2 -translate-y-1/2" style={{ left: `${left}%` }}>
+                        <div className={`flex flex-col items-center gap-1`}>
+                          <div className={`w-3 h-3 rounded-full border-2 border-white shadow-sm ${ev.bold ? "bg-black w-4 h-4" : "bg-gray-400"}`} />
+                          <div className={`text-[10px] whitespace-nowrap px-1.5 py-0.5 rounded-full ${ev.color} ${ev.bold ? "font-bold" : "font-medium"}`}>
+                            {ev.day > 0 && `${ev.day}日後 `}{ev.label}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="mt-6 grid grid-cols-2 gap-3">
+                  <div className="bg-red-50 border border-red-100 rounded-xl p-4">
+                    <div className="text-xs text-red-500 font-medium mb-1">今月の先払い支出（API原価）</div>
+                    <div className="text-2xl font-bold text-red-600">{fmt(totalApi2)}</div>
+                    <div className="text-xs text-red-400 mt-0.5">OpenRouter / 月初に発生</div>
+                  </div>
+                  <div className="bg-green-50 border border-green-100 rounded-xl p-4">
+                    <div className="text-xs text-green-600 font-medium mb-1">今月すぐ入金（Web分）</div>
+                    <div className="text-2xl font-bold text-green-700">{fmt(webNet)}</div>
+                    <div className="text-xs text-green-500 mt-0.5">Square / T+2日</div>
+                  </div>
+                  <div className="bg-amber-50 border border-amber-100 rounded-xl p-4">
+                    <div className="text-xs text-amber-600 font-medium mb-1">30日後に入金（Google分）</div>
+                    <div className="text-2xl font-bold text-amber-700">{fmt(googleNet)}</div>
+                    <div className="text-xs text-amber-500 mt-0.5">Google Play / 翌月15日</div>
+                  </div>
+                  <div className="bg-orange-50 border border-orange-100 rounded-xl p-4">
+                    <div className="text-xs text-orange-600 font-medium mb-1">45日後に入金（Apple分）</div>
+                    <div className="text-2xl font-bold text-orange-700">{fmt(appleNet)}</div>
+                    <div className="text-xs text-orange-500 mt-0.5">App Store / 翌々月1日</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* ── 2. 運転資金 ── */}
+            <div className="bg-white border border-black/8 rounded-2xl p-6">
+              <h3 className="text-sm font-semibold text-black mb-1">必要運転資金（シミュレーター設定ベース）</h3>
+              <p className="text-xs text-black/35 mb-5">
+                Apple/Google分のAPI原価は先払いだが、入金は30〜45日後。この間の資金ギャップが「必要運転資金」です。
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+                <div className="md:col-span-2 bg-black rounded-2xl p-5 text-white">
+                  <div className="text-xs opacity-50 uppercase tracking-wider mb-2">月1サイクルで必要な運転資金</div>
+                  <div className="text-4xl font-bold mb-1">{fmt(workingCapital)}</div>
+                  <div className="text-xs opacity-40 mb-4">
+                    = Apple向けAPI ({fmt(apiForApple)}) × 1.5ヶ月 ＋ Google向けAPI ({fmt(apiForGoogle)}) × 1ヶ月
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 pt-4 border-t border-white/15">
+                    <div>
+                      <div className="text-xs opacity-40">常時滞留している売掛金</div>
+                      <div className="text-lg font-semibold mt-0.5">{fmt(outstanding)}</div>
+                      <div className="text-[11px] opacity-30">Apple+Google未入金分（常時）</div>
+                    </div>
+                    <div>
+                      <div className="text-xs opacity-40">Webで即日回収できる収益</div>
+                      <div className="text-lg font-semibold mt-0.5">{fmt(webNet)}</div>
+                      <div className="text-[11px] opacity-30">Square T+2日分</div>
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-black/3 rounded-2xl p-5 flex flex-col justify-center gap-3">
+                  <div className="text-xs font-medium text-black/50 mb-2">資金ショートリスク</div>
+                  {webNet >= totalApi2 ? (
+                    <div className="flex items-start gap-3 bg-green-50 border border-green-200 rounded-xl p-3">
+                      <span className="text-xl mt-0.5">✅</span>
+                      <div>
+                        <div className="text-sm font-semibold text-green-700">Web収益だけでAPI原価をカバー</div>
+                        <div className="text-xs text-green-600 mt-0.5">Webユーザーの収益（{fmt(webNet)}）がAPI総原価（{fmt(totalApi2)}）を上回っています</div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                      <span className="text-xl mt-0.5">⚠️</span>
+                      <div>
+                        <div className="text-sm font-semibold text-amber-700">月初に {fmt(totalApi2 - webNet)} の資金が必要</div>
+                        <div className="text-xs text-amber-600 mt-0.5">Apple/Google入金前にAPI費用を立て替える必要があります。Webユーザー比率を上げると解消します。</div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* ── 3. 赤字ゼロの仕組み ── */}
+            <div className="bg-white border border-black/8 rounded-2xl p-6">
+              <h3 className="text-sm font-semibold text-black mb-1">赤字ゼロの仕組み</h3>
+              <p className="text-xs text-black/35 mb-5">
+                クレジット制限により、ユーザーがいくら使っても<strong>月額料金以上のAPI原価は発生しません。</strong>
+                下表は最悪シナリオ（¥0.70/CR）でも必ず利益が出ることを確認します。
+              </p>
+              <div className="space-y-3">
+                {PLAN_DEFS.filter(p => p.price > 0).map(plan => {
+                  const worstCost  = plan.credits * 0.70;
+                  const realistCost= plan.credits * 0.40;
+                  const bestCost   = plan.credits * 0.12;
+                  const safe       = plan.price > worstCost;
+                  const worstMargin= ((plan.price - worstCost) / plan.price) * 100;
+                  return (
+                    <div key={plan.slug} className={`border rounded-2xl p-5 ${safe ? "border-green-200 bg-green-50/30" : "border-red-200 bg-red-50/30"}`}>
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-3">
+                          <span className="font-semibold text-black">{plan.name}</span>
+                          <span className="text-sm text-black/40">月額 {fmt(plan.price)} / {plan.credits.toLocaleString()} CR上限</span>
+                        </div>
+                        <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold border ${safe ? "bg-green-100 text-green-700 border-green-200" : "bg-red-100 text-red-700 border-red-200"}`}>
+                          {safe ? "✅ 赤字なし" : "❌ 要見直し"}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-3 gap-3">
+                        {[
+                          { label: "楽観 (¥0.12/CR)", cost: bestCost,   margin: ((plan.price - bestCost)   / plan.price) * 100 },
+                          { label: "現実 (¥0.40/CR)", cost: realistCost,margin: ((plan.price - realistCost) / plan.price) * 100 },
+                          { label: "最悪 (¥0.70/CR)", cost: worstCost,  margin: worstMargin },
+                        ].map((sc, i) => (
+                          <div key={i} className="bg-white rounded-xl p-3 border border-black/6">
+                            <div className="text-xs text-black/40 mb-1">{sc.label}</div>
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <div className="text-xs text-black/30">API原価</div>
+                                <div className="text-sm font-semibold text-black">{fmt(sc.cost)}</div>
+                              </div>
+                              <div className="text-right">
+                                <div className="text-xs text-black/30">粗利</div>
+                                <div className={`text-sm font-bold ${marginStyle(sc.margin).split(" ")[0]}`}>{pct(sc.margin)}</div>
+                              </div>
+                            </div>
+                            <div className="mt-2 h-1.5 bg-black/8 rounded-full overflow-hidden">
+                              <div className={`h-full rounded-full ${sc.margin > 60 ? "bg-green-500" : sc.margin > 40 ? "bg-amber-400" : sc.margin > 20 ? "bg-orange-400" : "bg-red-500"}`}
+                                style={{ width: `${Math.max(0, sc.margin)}%` }} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-4 flex gap-3 p-4 bg-black rounded-xl text-white">
+                <span className="text-xl flex-shrink-0">🔒</span>
+                <p className="text-sm leading-relaxed text-white/70">
+                  ユーザーはプランのクレジット上限を超えて使えません。例えばProユーザーは5,000CRまで。
+                  最悪シナリオ（¥0.70/CR）でもAPI原価は<strong className="text-white">¥3,500</strong>止まりで、
+                  月額¥4,500より<strong className="text-white">必ず低く</strong>なります。
+                  これがクレジット制のキャップ機能です。
+                </p>
+              </div>
+            </div>
+
+            {/* ── 4. モデル価格設定ツール ── */}
+            <div className="bg-white border border-black/8 rounded-2xl p-6">
+              <h3 className="text-sm font-semibold text-black mb-1">新規モデルのクレジット単価設定ツール</h3>
+              <p className="text-xs text-black/35 mb-5">
+                モデルのAPIコストから「1リクエストあたりに何CRを消費させるべきか」を自動計算します。
+              </p>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* 入力 */}
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-xs font-medium text-black/50 uppercase tracking-wider">モデル名</label>
+                    <input className="mt-1.5 w-full border border-black/12 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-black/40"
+                      value={mc.name} onChange={e => setMc(p => ({ ...p, name: e.target.value }))} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-medium text-black/50 uppercase tracking-wider">入力 ($/1M tokens)</label>
+                      <input type="number" step="0.01" min="0"
+                        className="mt-1.5 w-full border border-black/12 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-black/40"
+                        value={mc.inputPer1M} onChange={e => setMc(p => ({ ...p, inputPer1M: parseFloat(e.target.value) || 0 }))} />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-black/50 uppercase tracking-wider">出力 ($/1M tokens)</label>
+                      <input type="number" step="0.01" min="0"
+                        className="mt-1.5 w-full border border-black/12 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-black/40"
+                        value={mc.outputPer1M} onChange={e => setMc(p => ({ ...p, outputPer1M: parseFloat(e.target.value) || 0 }))} />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-black/50 uppercase tracking-wider">平均入力トークン</label>
+                      <input type="number" step="100" min="0"
+                        className="mt-1.5 w-full border border-black/12 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-black/40"
+                        value={mc.avgInputTok} onChange={e => setMc(p => ({ ...p, avgInputTok: parseInt(e.target.value) || 0 }))} />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-black/50 uppercase tracking-wider">平均出力トークン</label>
+                      <input type="number" step="100" min="0"
+                        className="mt-1.5 w-full border border-black/12 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-black/40"
+                        value={mc.avgOutputTok} onChange={e => setMc(p => ({ ...p, avgOutputTok: parseInt(e.target.value) || 0 }))} />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-black/50 uppercase tracking-wider">為替レート (¥/USD)</label>
+                      <input type="number" step="1" min="100"
+                        className="mt-1.5 w-full border border-black/12 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-black/40"
+                        value={mc.fxRate} onChange={e => setMc(p => ({ ...p, fxRate: parseInt(e.target.value) || 150 }))} />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-black/50 uppercase tracking-wider">目標粗利率 (%)</label>
+                      <input type="number" step="5" min="10" max="95"
+                        className="mt-1.5 w-full border border-black/12 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-black/40"
+                        value={mc.marginPct} onChange={e => setMc(p => ({ ...p, marginPct: parseInt(e.target.value) || 60 }))} />
+                    </div>
+                  </div>
+
+                  {/* コスト内訳 */}
+                  <div className="bg-black/3 rounded-xl p-4 space-y-2 text-sm">
+                    <div className="flex justify-between text-black/50">
+                      <span>入力コスト</span>
+                      <span className="font-mono">${(mc.inputPer1M / 1_000_000 * mc.avgInputTok).toFixed(5)} → <strong className="text-black">¥{costInputYen.toFixed(3)}</strong></span>
+                    </div>
+                    <div className="flex justify-between text-black/50">
+                      <span>出力コスト</span>
+                      <span className="font-mono">${(mc.outputPer1M / 1_000_000 * mc.avgOutputTok).toFixed(5)} → <strong className="text-black">¥{costOutputYen.toFixed(3)}</strong></span>
+                    </div>
+                    <div className="h-px bg-black/8" />
+                    <div className="flex justify-between font-semibold">
+                      <span className="text-black">1リクエストあたりAPI原価</span>
+                      <span className="text-black font-bold font-mono">¥{totalCostYen.toFixed(3)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 結果 */}
+                <div className="space-y-4">
+                  <div className="bg-black rounded-2xl p-5 text-white">
+                    <div className="text-xs opacity-50 uppercase tracking-wider mb-2">{mc.name} — 推奨クレジット設定</div>
+                    <div className="text-xs opacity-40 mb-4">目標粗利率 {mc.marginPct}% を達成するには</div>
+                    <div className="space-y-3">
+                      {effectiveCrValues.map(cv => {
+                        const minCr    = Math.ceil(totalCostYen / cv.val);
+                        const recCr    = Math.ceil(revenueNeeded / cv.val);
+                        const margin   = cv.val > 0 ? ((recCr * cv.val - totalCostYen) / (recCr * cv.val)) * 100 : 0;
+                        return (
+                          <div key={cv.label} className="bg-white/10 rounded-xl p-3">
+                            <div className="text-xs opacity-60 mb-1">{cv.label}</div>
+                            <div className="flex items-end gap-3">
+                              <div>
+                                <div className="text-[11px] opacity-40">最低（損益分岐）</div>
+                                <div className="text-lg font-bold">{minCr} CR</div>
+                              </div>
+                              <div className="text-white/30 text-lg pb-0.5">→</div>
+                              <div>
+                                <div className="text-[11px] opacity-40">推奨（{mc.marginPct}%利益）</div>
+                                <div className="text-2xl font-bold">{recCr} CR</div>
+                              </div>
+                              <div className={`ml-auto text-sm font-bold px-2 py-1 rounded-lg ${margin >= 60 ? "bg-green-500/30 text-green-300" : margin >= 40 ? "bg-amber-500/30 text-amber-300" : "bg-red-500/30 text-red-300"}`}>
+                                {pct(margin)}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="bg-black/3 rounded-2xl p-4">
+                    <div className="text-xs font-medium text-black/50 mb-3">よく使われるモデルのAPI単価（参考）</div>
+                    <div className="space-y-2">
+                      {[
+                        { name: "GPT-4o",            input: 5.00,  output: 15.00 },
+                        { name: "GPT-4o mini",        input: 0.15,  output: 0.60  },
+                        { name: "Claude 3.5 Sonnet",  input: 3.00,  output: 15.00 },
+                        { name: "Claude 3 Haiku",     input: 0.25,  output: 1.25  },
+                        { name: "Gemini 1.5 Flash",   input: 0.075, output: 0.30  },
+                        { name: "Llama 3.1 70B",      input: 0.52,  output: 0.75  },
+                      ].map(m => (
+                        <button key={m.name}
+                          onClick={() => setMc(p => ({ ...p, name: m.name, inputPer1M: m.input, outputPer1M: m.output }))}
+                          className="w-full flex items-center justify-between text-xs p-2 rounded-lg hover:bg-black/8 transition-colors text-left"
+                        >
+                          <span className="font-medium text-black/70">{m.name}</span>
+                          <span className="font-mono text-black/40">${m.input}/${m.output} per 1M</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        );
+      })()}
     </AdminLayout>
   );
 }
