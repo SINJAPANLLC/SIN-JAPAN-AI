@@ -662,7 +662,7 @@ export default function Chat() {
                     </div>
                   </div>
                 </div>
-                <p className="text-center text-xs text-black/20 mt-3">
+                <p className="text-center text-xs text-black/20 mt-3 break-keep">
                   SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。
                 </p>
               </motion.div>
@@ -809,7 +809,7 @@ export default function Chat() {
                   </div>
                 </div>
               </div>
-              <p className="text-center text-xs text-black/20 mt-2">
+              <p className="text-center text-xs text-black/20 mt-2 break-keep">
                 SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。
               </p>
             </div>

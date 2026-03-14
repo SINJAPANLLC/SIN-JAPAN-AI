@@ -267,7 +267,7 @@ export default function WritingPage() {
                 <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-xl sm:text-3xl font-semibold text-black mb-10 text-center break-keep">どんな文章を作成しますか？</motion.h1>
                 <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="w-full max-w-2xl">
                   {inputBox}
-                  <p className="text-center text-xs text-black/20 mt-3">SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。</p>
+                  <p className="text-center text-xs text-black/20 mt-3 break-keep">SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。</p>
                 </motion.div>
               </div>
             ) : (
@@ -314,7 +314,7 @@ export default function WritingPage() {
                   </div>
                 </div>
                 <div className="border-t border-black/6 px-4 py-4 bg-white">
-                  <div className="max-w-3xl mx-auto">{inputBox}<p className="text-center text-xs text-black/20 mt-2">SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。</p></div>
+                  <div className="max-w-3xl mx-auto">{inputBox}<p className="text-center text-xs text-black/20 mt-2 break-keep">SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。</p></div>
                 </div>
               </>
             )}

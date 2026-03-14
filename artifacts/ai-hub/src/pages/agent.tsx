@@ -262,7 +262,7 @@ export default function AgentPage() {
                   </div>
                 </div>
                 <div className="border-t border-black/6 px-4 py-4 bg-white">
-                  <div className="max-w-3xl mx-auto">{inputBox}<p className="text-center text-xs text-black/20 mt-2">SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。</p></div>
+                  <div className="max-w-3xl mx-auto">{inputBox}<p className="text-center text-xs text-black/20 mt-2 break-keep">SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。</p></div>
                 </div>
               </>
             )}
