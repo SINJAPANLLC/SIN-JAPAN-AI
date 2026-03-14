@@ -38,10 +38,10 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className={`relative w-10 h-6 rounded-full transition-colors ${checked ? "bg-black" : "bg-black/15"}`}
+      className={`relative flex-shrink-0 w-10 h-6 rounded-full transition-colors outline-none focus:outline-none ${checked ? "bg-black" : "bg-black/15"}`}
     >
       <span
-        className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-5" : "translate-x-1"}`}
+        className={`absolute top-1 left-0 w-4 h-4 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-5" : "translate-x-1"}`}
       />
     </button>
   );
