@@ -88,10 +88,8 @@ export default function ImageGen() {
     ? imageModels.filter(m => m.name.toLowerCase().includes(modelSearch.toLowerCase()))
     : imageModels;
 
-  const { data: history } = useListGenerationJobs({
-    query: { queryKey: ["/api/generation", { type: "image" }] }
-  });
-  const imageJobs = history?.filter(j => j.type === "image") || [];
+  const { data: history } = useListGenerationJobs({ type: "image" });
+  const imageJobs = history || [];
 
   const generateMutation = useCreateGenerationJob();
 
@@ -407,7 +405,7 @@ export default function ImageGen() {
                             </div>
                           ) : job.status === "failed" ? (
                             <p className="text-sm text-red-400 py-2">生成に失敗しました。</p>
-                          ) : job.resultUrl ? (
+                          ) : job.resultUrls?.[0] ? (
                             <motion.div
                               initial={{ opacity: 0, y: 8 }}
                               animate={{ opacity: 1, y: 0 }}
@@ -419,7 +417,7 @@ export default function ImageGen() {
                                 onClick={() => setPreviewJob(previewJob === job.id ? null : job.id)}
                               >
                                 <img
-                                  src={job.resultUrl}
+                                  src={job.resultUrls?.[0] ?? ""}
                                   alt={job.prompt}
                                   className="max-w-[240px] max-h-[240px] object-cover block"
                                 />
@@ -430,7 +428,7 @@ export default function ImageGen() {
                               <div className="flex items-center gap-3 text-xs text-black/30">
                                 <span>{format(new Date(job.createdAt), "M月d日 HH:mm", { locale: ja })}</span>
                                 <a
-                                  href={job.resultUrl}
+                                  href={job.resultUrls?.[0] ?? ""}
                                   download
                                   className="flex items-center gap-1 hover:text-black/60 transition-colors"
                                   onClick={e => e.stopPropagation()}
@@ -500,10 +498,10 @@ export default function ImageGen() {
                     <Loader2 className="w-8 h-8 animate-spin text-black/20" />
                     <p className="text-xs text-black/30">生成中...</p>
                   </div>
-                ) : selectedJob.resultUrl ? (
+                ) : selectedJob.resultUrls?.[0] ? (
                   <>
                     <img
-                      src={selectedJob.resultUrl}
+                      src={selectedJob.resultUrls[0]}
                       alt={selectedJob.prompt}
                       className="w-full rounded-xl border border-black/8 object-cover"
                     />
@@ -513,7 +511,7 @@ export default function ImageGen() {
                         {format(new Date(selectedJob.createdAt), "M月d日 HH:mm", { locale: ja })}
                       </div>
                       <a
-                        href={selectedJob.resultUrl}
+                        href={selectedJob.resultUrls[0]}
                         download
                         className="flex items-center justify-center gap-1.5 w-full text-xs bg-black text-white py-2 rounded-lg hover:bg-black/80 transition-colors"
                       >
