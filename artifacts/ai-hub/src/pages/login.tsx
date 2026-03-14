@@ -66,11 +66,11 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center bg-white px-4">
-      <Link href="/" className="absolute top-8 left-8">
+      <Link href="/" className="absolute top-4 left-4 md:left-6 flex items-center" style={{ height: "4rem" }}>
         <img
           src={`${import.meta.env.BASE_URL}images/logo.jpg`}
           alt="8IN JAPAN AI"
-          className="h-7 w-auto mix-blend-multiply hover:opacity-70 transition-opacity"
+          className="h-8 w-auto mix-blend-multiply hover:opacity-70 transition-opacity"
         />
       </Link>
 
