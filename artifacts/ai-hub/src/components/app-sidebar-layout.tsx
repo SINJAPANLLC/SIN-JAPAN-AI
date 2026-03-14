@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   MessageSquare, Image, Video, Mic, FileText, Code2, Cpu,
   PenSquare, Search, Menu, User as UserIcon, Zap,
-  LayoutDashboard, LogOut, CreditCard, Activity
+  LayoutDashboard, LogOut, CreditCard, Settings, HelpCircle
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
