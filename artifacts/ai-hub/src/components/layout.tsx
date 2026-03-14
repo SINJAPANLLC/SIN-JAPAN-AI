@@ -154,7 +154,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
 
         <p className="text-xs text-black/40 text-center">
-          SIN JAPAN AI © 2015–2026 &nbsp;·&nbsp; <a href="#" className="hover:text-black transition-colors">Cookieを管理する</a>
+          SIN JAPAN AI © 2024–2026 &nbsp;·&nbsp; <a href="#" className="hover:text-black transition-colors">Cookieを管理する</a>
         </p>
 
         <button className="flex items-center gap-1.5 text-xs text-black/50 border border-black/15 rounded-full px-3 py-1.5 hover:bg-black/5 transition-colors">
