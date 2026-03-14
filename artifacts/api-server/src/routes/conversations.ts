@@ -3,12 +3,8 @@ import { db, conversationsTable, messagesTable, aiModelsTable, agentsTable, cate
 import { eq, and, desc, count } from "drizzle-orm";
 import { requireAuth } from "../lib/auth.js";
 import { deductCredits } from "../lib/credits.js";
-import OpenAI from "openai";
-
-const openai = new OpenAI({
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-});
+import { openrouter, DEFAULT_MODEL } from "../lib/ai-client.js";
+import type OpenAI from "openai";
 
 const router: IRouter = Router();
 
@@ -123,12 +119,18 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req, 
   const { content } = req.body;
   if (!content) { res.status(400).json({ error: "Content is required" }); return; }
 
-  // Determine credit cost
+  // Get model info
   let creditCost = 1;
   let modelName = "AI";
+  let modelKey = DEFAULT_MODEL;
+
   if (conv.aiModelId) {
     const [model] = await db.select().from(aiModelsTable).where(eq(aiModelsTable.id, conv.aiModelId));
-    if (model) { creditCost = model.creditCost; modelName = model.name; }
+    if (model) {
+      creditCost = model.creditCost;
+      modelName = model.name;
+      modelKey = model.modelKey || DEFAULT_MODEL;
+    }
   }
 
   // Check wallet
@@ -152,19 +154,23 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req, 
     .where(eq(messagesTable.conversationId, conversationId))
     .orderBy(messagesTable.createdAt);
 
-  const systemPrompts: Record<string, string> = {
-    chat:    `あなたは「SIN JAPAN AI」の汎用AIアシスタントです。丁寧でわかりやすい日本語で回答してください。`,
-    writing: `あなたは「SIN JAPAN AI」のプロライターです。ユーザーの要望に応じて、構成・表現・文体に優れた日本語の文章を作成してください。ブログ記事、メール、プレスリリース、物語など、どんなジャンルにも対応します。`,
-    code:    `あなたは「SIN JAPAN AI」の上級エンジニアです。ユーザーの要望に応じて、正確で読みやすいコードを生成・解説してください。言語は指定がない限りユーザーの意図に合わせて選択し、コードブロックで出力してください。`,
-    agent:   `あなたは「SIN JAPAN AI」の自律型AIエージェントです。ユーザーのタスクを分解し、ステップバイステップで解決策を提示してください。必要なら調査・計画・実行の順で丁寧に進めてください。`,
-  };
-  const systemPrompt = systemPrompts[conv.type] ?? systemPrompts["chat"];
+  // Get agent system prompt if applicable
+  let systemPrompt = `あなたは「SIN JAPAN AI」の汎用AIアシスタントです。丁寧でわかりやすい回答をしてください。`;
+  if (conv.agentId) {
+    const [agent] = await db.select().from(agentsTable).where(eq(agentsTable.id, conv.agentId));
+    if (agent?.systemPrompt) systemPrompt = agent.systemPrompt;
+  } else {
+    const prompts: Record<string, string> = {
+      chat:    `あなたは「SIN JAPAN AI」の汎用AIアシスタントです。丁寧でわかりやすい回答をしてください。`,
+      writing: `あなたは「SIN JAPAN AI」のプロライターです。ユーザーの要望に応じて、構成・表現・文体に優れた文章を作成してください。`,
+      code:    `あなたは「SIN JAPAN AI」の上級エンジニアです。正確で読みやすいコードを生成・解説してください。コードはコードブロックで出力してください。`,
+      agent:   `あなたは「SIN JAPAN AI」の自律型AIエージェントです。ユーザーのタスクを分解し、ステップバイステップで解決策を提示してください。`,
+    };
+    systemPrompt = prompts[conv.type] ?? prompts["chat"];
+  }
 
   const chatMessages: OpenAI.ChatCompletionMessageParam[] = [
-    {
-      role: "system",
-      content: `${systemPrompt} (使用モデル: ${modelName})`,
-    },
+    { role: "system", content: systemPrompt },
     ...priorMessages.map((m) => ({
       role: m.role as "user" | "assistant",
       content: m.content,
@@ -174,18 +180,18 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req, 
   const startTime = Date.now();
   let aiResponse = "";
   try {
-    const completion = await openai.chat.completions.create({
-      model: "gpt-5.2",
-      max_completion_tokens: 8192,
+    const completion = await openrouter.chat.completions.create({
+      model: modelKey,
+      max_tokens: 8192,
       messages: chatMessages,
     });
     aiResponse = completion.choices[0]?.message?.content ?? "（応答を取得できませんでした）";
   } catch (err: any) {
+    console.error("OpenRouter error:", err?.message);
     aiResponse = `申し訳ありません。AIの応答中にエラーが発生しました。(${err?.message ?? "Unknown error"})`;
   }
   const latencyMs = Date.now() - startTime;
 
-  // Save assistant message + deduct credits
   const [assistantMessage] = await db.insert(messagesTable).values({
     conversationId,
     role: "assistant",
@@ -194,10 +200,8 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req, 
     rawCost: creditCost * 0.001,
   }).returning();
 
-  // Deduct credits
   await deductCredits(user.id, creditCost, `Chat with ${modelName}`);
 
-  // Log usage
   await db.insert(usageLogsTable).values({
     userId: user.id,
     aiModelId: conv.aiModelId || null,
@@ -211,7 +215,6 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req, 
     status: "success",
   });
 
-  // Update conversation
   await db.update(conversationsTable)
     .set({ updatedAt: new Date() })
     .where(eq(conversationsTable.id, conversationId));

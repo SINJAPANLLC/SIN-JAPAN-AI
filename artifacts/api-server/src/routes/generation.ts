@@ -3,12 +3,7 @@ import { db, generationJobsTable, aiModelsTable, categoriesTable, providersTable
 import { eq, and, desc } from "drizzle-orm";
 import { requireAuth } from "../lib/auth.js";
 import { deductCredits } from "../lib/credits.js";
-import OpenAI from "openai";
-
-const openai = new OpenAI({
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-});
+import { openrouter, DEFAULT_MODEL } from "../lib/ai-client.js";
 
 const router: IRouter = Router();
 
@@ -50,9 +45,15 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
 
   let creditCost = 5;
   let modelName = "AI";
+  let modelKey = DEFAULT_MODEL;
+
   if (aiModelId) {
     const [model] = await db.select().from(aiModelsTable).where(eq(aiModelsTable.id, aiModelId));
-    if (model) { creditCost = model.creditCost; modelName = model.name; }
+    if (model) {
+      creditCost = model.creditCost;
+      modelName = model.name;
+      modelKey = model.modelKey || DEFAULT_MODEL;
+    }
   }
 
   const [wallet] = await db.select().from(creditWalletsTable).where(eq(creditWalletsTable.userId, user.id));
@@ -67,52 +68,23 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
   let status = "completed";
 
   try {
-    if (type === "image") {
-      // 画像の詳細プロンプトと構図をChatGPTで生成
-      const completion = await openai.chat.completions.create({
-        model: "gpt-5.2",
-        max_completion_tokens: 1024,
-        messages: [
-          {
-            role: "system",
-            content: "あなたはプロのアートディレクターです。ユーザーの要望に基づいて、生成AIで画像を作成するための詳細なプロンプト（英語）と、その画像の日本語による視覚的な説明（構図・色彩・雰囲気・スタイルなど）を提供してください。",
-          },
-          { role: "user", content: prompt },
-        ],
-      });
-      const description = completion.choices[0]?.message?.content ?? "";
-      resultData = [description];
-    } else if (type === "video") {
-      // ChatGPT で動画シナリオを生成
-      const completion = await openai.chat.completions.create({
-        model: "gpt-5.2",
-        max_completion_tokens: 2048,
-        messages: [
-          {
-            role: "system",
-            content: "あなたはプロの動画ディレクターです。ユーザーのプロンプトに基づいて、詳細な動画シナリオ（シーン構成・ナレーション・演出の指示）を日本語で作成してください。",
-          },
-          { role: "user", content: prompt },
-        ],
-      });
-      const script = completion.choices[0]?.message?.content ?? "";
-      resultData = [script];
-    } else if (type === "audio") {
-      // ChatGPT で音声ナレーションを生成
-      const completion = await openai.chat.completions.create({
-        model: "gpt-5.2",
-        max_completion_tokens: 2048,
-        messages: [
-          {
-            role: "system",
-            content: "あなたはプロのナレーター・音声コンテンツクリエイターです。ユーザーのプロンプトに基づいて、読み上げ用の自然な日本語テキスト（ナレーション原稿）を作成してください。",
-          },
-          { role: "user", content: prompt },
-        ],
-      });
-      const narration = completion.choices[0]?.message?.content ?? "";
-      resultData = [narration];
-    }
+    const systemPrompts: Record<string, string> = {
+      image: "あなたはプロのアートディレクターです。ユーザーの要望に基づいて、生成AIで画像を作成するための詳細なプロンプト（英語）と、その画像の日本語による視覚的な説明（構図・色彩・雰囲気・スタイルなど）を提供してください。",
+      video: "あなたはプロの動画ディレクターです。ユーザーのプロンプトに基づいて、詳細な動画シナリオ（シーン構成・ナレーション・演出の指示）を日本語で作成してください。",
+      audio: "あなたはプロのナレーターです。ユーザーのプロンプトに基づいて、読み上げ用の自然な日本語テキスト（ナレーション原稿）を作成してください。",
+    };
+
+    const systemPrompt = systemPrompts[type] ?? systemPrompts["image"];
+    const completion = await openrouter.chat.completions.create({
+      model: DEFAULT_MODEL,
+      max_tokens: 2048,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: prompt },
+      ],
+    });
+    const content = completion.choices[0]?.message?.content ?? "";
+    resultData = [content];
   } catch (err: any) {
     console.error("Generation error:", err?.message);
     status = "failed";
