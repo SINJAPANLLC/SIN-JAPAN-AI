@@ -63,7 +63,9 @@ function useRevenue() {
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function AdminRevenue() {
   const { data, loading } = useRevenue();
-  const [tab, setTab] = useState<Tab>("シミュレーター");
+  const [tab, setTab] = useState<Tab>(() =>
+    (TABS as readonly string[]).includes(localStorage.getItem("admin_rev_tab") ?? "") ? localStorage.getItem("admin_rev_tab") as Tab : "概要"
+  );
   const [users, setUsers]       = useState({ free: 200, starter: 30, pro: 8, enterprise: 1 });
   const [scenario, setScenario] = useState<keyof typeof COST_SCENARIOS>("realistic");
   const [infra, setInfra]       = useState(15000);
@@ -157,7 +159,7 @@ export default function AdminRevenue() {
       {/* タブ */}
       <div className="flex gap-1 border-b border-black/8 mb-6">
         {TABS.map(t => (
-          <button key={t} onClick={() => setTab(t)}
+          <button key={t} onClick={() => { setTab(t); localStorage.setItem("admin_rev_tab", t); }}
             className={`px-5 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
               tab === t ? "border-black text-black" : "border-transparent text-black/35 hover:text-black/60"
             }`}
