@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Bot, Box, User, Settings, LogOut, LayoutDashboard, Zap, Activity, CreditCard, Code2, HelpCircle } from "lucide-react";
+import { Bot, Box, User, Settings, LogOut, LayoutDashboard, Zap, Activity, CreditCard, Code2, HelpCircle, TrendingUp } from "lucide-react";
 import { useGetCreditWallet } from "@workspace/api-client-react";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 
@@ -192,6 +192,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     { href: "/admin/models", label: "モデル", icon: Box },
     { href: "/admin/agents", label: "エージェント", icon: Bot },
     { href: "/admin/users", label: "ユーザー", icon: User },
+    { href: "/admin/revenue", label: "収益", icon: TrendingUp },
     { href: "/admin/settings", label: "設定", icon: Settings },
   ];
 

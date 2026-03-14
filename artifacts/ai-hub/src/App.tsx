@@ -25,6 +25,7 @@ import AdminModels from "./pages/admin/models";
 import AdminAgents from "./pages/admin/agents";
 import AdminUsers from "./pages/admin/users";
 import AdminSettings from "./pages/admin/settings";
+import AdminRevenue from "./pages/admin/revenue";
 import Company from "./pages/company";
 import Settings from "./pages/settings";
 import Developer from "./pages/developer";
@@ -131,6 +132,9 @@ function Router() {
       </Route>
       <Route path="/admin/settings">
         <ProtectedRoute component={AdminSettings} />
+      </Route>
+      <Route path="/admin/revenue">
+        <ProtectedRoute component={AdminRevenue} />
       </Route>
 
       <Route component={NotFound} />

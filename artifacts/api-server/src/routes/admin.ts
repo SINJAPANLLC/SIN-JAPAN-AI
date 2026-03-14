@@ -17,7 +17,7 @@ import {
   messagesTable,
   generationJobsTable,
 } from "@workspace/db";
-import { eq, desc, asc, count, sum, ilike, and } from "drizzle-orm";
+import { eq, desc, asc, count, sum, ilike, and, sql } from "drizzle-orm";
 import { requireAdmin } from "../lib/auth.js";
 import { addCredits } from "../lib/credits.js";
 
@@ -327,6 +327,76 @@ router.patch("/admin/feature-flags/:id", async (req, res): Promise<void> => {
   const [flag] = await db.update(featureFlagsTable).set({ isEnabled }).where(eq(featureFlagsTable.id, id)).returning();
   if (!flag) { res.status(404).json({ error: "Not found" }); return; }
   res.json(flag);
+});
+
+// ---- Activity (14 days) ----
+router.get("/admin/activity", async (_req, res): Promise<void> => {
+  const rows = await db.execute(sql`
+    SELECT DATE(created_at AT TIME ZONE 'Asia/Tokyo') AS day,
+           COUNT(*)::int AS requests,
+           COALESCE(SUM(credit_used),0)::int AS credits
+    FROM usage_logs
+    WHERE created_at >= NOW() - INTERVAL '14 days'
+    GROUP BY DATE(created_at AT TIME ZONE 'Asia/Tokyo')
+    ORDER BY day ASC
+  `);
+  // Fill missing days
+  const map: Record<string, { requests: number; credits: number }> = {};
+  for (const r of (rows as any).rows ?? rows) {
+    map[String(r.day).slice(0,10)] = { requests: Number(r.requests), credits: Number(r.credits) };
+  }
+  const result = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0,10);
+    const label = `${d.getMonth()+1}/${d.getDate()}`;
+    result.push({ date: key, label, requests: map[key]?.requests ?? 0, credits: map[key]?.credits ?? 0 });
+  }
+  res.json(result);
+});
+
+// ---- Revenue ----
+router.get("/admin/revenue", async (_req, res): Promise<void> => {
+  const plans = await db.select({
+    id: subscriptionPlansTable.id,
+    name: subscriptionPlansTable.name,
+    monthlyPrice: subscriptionPlansTable.monthlyPrice,
+    subscribers: count(userSubscriptionsTable.id),
+  })
+    .from(subscriptionPlansTable)
+    .leftJoin(userSubscriptionsTable, and(
+      eq(userSubscriptionsTable.planId, subscriptionPlansTable.id),
+      eq(userSubscriptionsTable.status, "active")
+    ))
+    .groupBy(subscriptionPlansTable.id);
+
+  const mrr = plans.reduce((acc, p) => acc + (Number(p.monthlyPrice) * Number(p.subscribers)), 0);
+
+  const creditRows = await db.execute(sql`
+    SELECT DATE(created_at AT TIME ZONE 'Asia/Tokyo') AS day,
+           COALESCE(SUM(CASE WHEN type='purchase' THEN amount ELSE 0 END),0)::int AS purchased,
+           COALESCE(SUM(CASE WHEN type='use' THEN ABS(amount) ELSE 0 END),0)::int AS used
+    FROM credit_transactions
+    WHERE created_at >= NOW() - INTERVAL '30 days'
+    GROUP BY DATE(created_at AT TIME ZONE 'Asia/Tokyo')
+    ORDER BY day ASC
+  `);
+
+  const [totals] = await db.select({
+    totalUsed: sum(creditWalletsTable.lifetimeUsed),
+    totalPurchased: sum(creditWalletsTable.lifetimePurchased),
+  }).from(creditWalletsTable);
+
+  const [activeSubs] = await db.select({ cnt: count() }).from(userSubscriptionsTable).where(eq(userSubscriptionsTable.status, "active"));
+
+  res.json({
+    mrr,
+    activeSubscriptions: Number(activeSubs?.cnt ?? 0),
+    plans: plans.map(p => ({ ...p, monthlyPrice: Number(p.monthlyPrice), subscribers: Number(p.subscribers), revenue: Number(p.monthlyPrice) * Number(p.subscribers) })),
+    totalCreditsUsed: parseInt(String(totals?.totalUsed ?? "0"), 10),
+    totalCreditsPurchased: parseInt(String(totals?.totalPurchased ?? "0"), 10),
+    creditActivity: (creditRows as any).rows ?? creditRows,
+  });
 });
 
 export default router;
