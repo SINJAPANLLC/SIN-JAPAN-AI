@@ -167,12 +167,12 @@ export default function Home() {
           </motion.p>
 
           <motion.h2
-            className="text-2xl md:text-3xl font-bold tracking-tight mb-5 text-black"
+            className="text-lg md:text-xl font-semibold tracking-tight mb-4 text-black"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.2 }}
           >
-            何をお手伝いしましょうか？
+            何を検索しましょうか？
           </motion.h2>
 
           <motion.div
