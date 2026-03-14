@@ -47,42 +47,42 @@
 }
 
 :root {
-  /* モノクロテーマ */
-  --background: 0 0% 4%;
-  --foreground: 0 0% 98%;
+  /* ライトモノクロテーマ：白背景・黒文字 */
+  --background: 0 0% 100%;
+  --foreground: 0 0% 4%;
 
-  --card: 0 0% 7%;
-  --card-foreground: 0 0% 98%;
-  --card-border: 0 0% 13%;
+  --card: 0 0% 97%;
+  --card-foreground: 0 0% 4%;
+  --card-border: 0 0% 88%;
 
-  --popover: 0 0% 7%;
-  --popover-foreground: 0 0% 98%;
-  --popover-border: 0 0% 13%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 4%;
+  --popover-border: 0 0% 88%;
 
-  /* 白をプライマリに */
-  --primary: 0 0% 98%;
-  --primary-foreground: 0 0% 4%;
+  /* 黒をプライマリに */
+  --primary: 0 0% 4%;
+  --primary-foreground: 0 0% 98%;
 
-  --secondary: 0 0% 13%;
-  --secondary-foreground: 0 0% 98%;
+  --secondary: 0 0% 93%;
+  --secondary-foreground: 0 0% 4%;
 
-  --muted: 0 0% 13%;
-  --muted-foreground: 0 0% 55%;
+  --muted: 0 0% 93%;
+  --muted-foreground: 0 0% 45%;
 
-  --accent: 0 0% 20%;
-  --accent-foreground: 0 0% 98%;
+  --accent: 0 0% 88%;
+  --accent-foreground: 0 0% 4%;
 
   --destructive: 0 62% 50%;
   --destructive-foreground: 0 0% 98%;
 
-  --border: 0 0% 13%;
-  --input: 0 0% 13%;
-  --ring: 0 0% 70%;
+  --border: 0 0% 88%;
+  --input: 0 0% 88%;
+  --ring: 0 0% 30%;
 
   --radius: 0.625rem;
 
-  --elevate-1: rgba(255,255,255, 0.04);
-  --elevate-2: rgba(255,255,255, 0.08);
+  --elevate-1: rgba(0,0,0,0.04);
+  --elevate-2: rgba(0,0,0,0.08);
 }
 
 @layer base {
@@ -90,7 +90,7 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground antialiased selection:bg-white/20 selection:text-white min-h-screen flex flex-col;
+    @apply bg-background text-foreground antialiased selection:bg-black/15 selection:text-black min-h-screen flex flex-col;
     font-family: 'Inter', 'Noto Sans JP', sans-serif;
   }
   h1, h2, h3, h4, h5, h6 {
@@ -101,19 +101,19 @@
 
 @layer utilities {
   .glass-panel {
-    @apply bg-card/80 backdrop-blur-xl border border-white/8 shadow-2xl;
+    @apply bg-card/90 backdrop-blur-xl border border-black/8 shadow-2xl;
   }
   
   .glass-header {
-    @apply bg-background/90 backdrop-blur-md border-b border-white/8 sticky top-0 z-50;
+    @apply bg-background/90 backdrop-blur-md border-b border-black/8 sticky top-0 z-50;
   }
 
   .text-gradient {
-    @apply text-white;
+    @apply text-black;
   }
 
   .hover-card-effect {
-    @apply transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/40 hover:border-white/20;
+    @apply transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/8 hover:border-black/20;
   }
 
   ::-webkit-scrollbar {
@@ -127,6 +127,6 @@
     @apply bg-muted rounded-full;
   }
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-white/20;
+    @apply bg-black/20;
   }
 }

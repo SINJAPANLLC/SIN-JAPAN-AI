@@ -40,24 +40,24 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <div className="mb-6 border border-white/15 bg-white/5 text-white/70 py-1.5 px-4 rounded-full text-sm inline-flex items-center gap-2 backdrop-blur-md">
-              <span className="w-1.5 h-1.5 rounded-full bg-white/60 inline-block" />
+            <div className="mb-6 border border-black/15 bg-black/5 text-black/70 py-1.5 px-4 rounded-full text-sm inline-flex items-center gap-2 backdrop-blur-md">
+              <span className="w-1.5 h-1.5 rounded-full bg-black/60 inline-block" />
               マルチモデル AI プラットフォーム
             </div>
           </motion.div>
           
           <motion.h1 
-            className="text-5xl md:text-7xl font-bold tracking-tighter mb-6 max-w-4xl text-white"
+            className="text-5xl md:text-7xl font-bold tracking-tighter mb-6 max-w-4xl text-black"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
           >
             ひとつのプランで、<br />
-            <span className="text-white/50">すべての AI。</span>
+            <span className="text-black/50">すべての AI。</span>
           </motion.h1>
           
           <motion.p 
-            className="text-lg md:text-xl text-white/40 mb-10 max-w-2xl"
+            className="text-lg md:text-xl text-black/40 mb-10 max-w-2xl"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
@@ -71,9 +71,9 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.3 }}
           >
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 w-5 h-5" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-black/30 w-5 h-5" />
             <Input 
-              className="w-full pl-12 pr-4 py-6 rounded-2xl bg-white/5 backdrop-blur-xl border-white/10 text-lg shadow-2xl focus-visible:ring-white/30 placeholder:text-white/25"
+              className="w-full pl-12 pr-4 py-6 rounded-2xl bg-black/5 backdrop-blur-xl border-black/10 text-lg shadow-2xl focus-visible:ring-white/30 placeholder:text-black/25"
               placeholder="モデル、機能、エージェントを検索..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -88,7 +88,7 @@ export default function Home() {
         <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-8 no-scrollbar scroll-smooth">
           <Button 
             variant={activeCategory === null ? "default" : "outline"} 
-            className={`rounded-full px-5 text-sm ${activeCategory === null ? 'bg-white text-black hover:bg-white/90' : 'border-white/15 text-white/50 hover:text-white hover:bg-white/5'}`}
+            className={`rounded-full px-5 text-sm ${activeCategory === null ? 'bg-black text-foreground hover:bg-black/90' : 'border-black/15 text-black/50 hover:text-black hover:bg-black/5'}`}
             onClick={() => setActiveCategory(null)}
           >
             すべて
@@ -102,7 +102,7 @@ export default function Home() {
               <Button 
                 key={cat.id}
                 variant={activeCategory === cat.id ? "default" : "outline"} 
-                className={`rounded-full px-5 whitespace-nowrap text-sm ${activeCategory === cat.id ? 'bg-white text-black hover:bg-white/90' : 'border-white/15 text-white/50 hover:text-white hover:bg-white/5'}`}
+                className={`rounded-full px-5 whitespace-nowrap text-sm ${activeCategory === cat.id ? 'bg-black text-foreground hover:bg-black/90' : 'border-black/15 text-black/50 hover:text-black hover:bg-black/5'}`}
                 onClick={() => setActiveCategory(cat.id)}
               >
                 {cat.name}
@@ -115,7 +115,7 @@ export default function Home() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {isLoadingModels ? (
             Array.from({ length: 8 }).map((_, i) => (
-              <Card key={i} className="bg-card border-white/8 overflow-hidden">
+              <Card key={i} className="bg-card border-black/8 overflow-hidden">
                 <Skeleton className="h-36 w-full" />
                 <CardContent className="p-5">
                   <Skeleton className="h-5 w-3/4 mb-3" />
@@ -125,7 +125,7 @@ export default function Home() {
               </Card>
             ))
           ) : models?.length === 0 ? (
-            <div className="col-span-full py-20 text-center text-white/30 flex flex-col items-center">
+            <div className="col-span-full py-20 text-center text-black/30 flex flex-col items-center">
               <Search className="w-10 h-10 mb-4 opacity-30" />
               <p>該当するモデルが見つかりませんでした。</p>
             </div>
@@ -144,22 +144,22 @@ export default function Home() {
                     `/chat?model=${model.id}`
                   }
                 >
-                  <Card className="bg-card/60 border-white/8 overflow-hidden hover-card-effect cursor-pointer group h-full flex flex-col relative">
+                  <Card className="bg-card/60 border-black/8 overflow-hidden hover-card-effect cursor-pointer group h-full flex flex-col relative">
                     {model.badge && (
                       <div className="absolute top-3 right-3 z-10">
-                        <Badge className="bg-white text-black border-0 text-xs font-medium">
+                        <Badge className="bg-black text-foreground border-0 text-xs font-medium">
                           {model.badge}
                         </Badge>
                       </div>
                     )}
                     {model.isFeatured && (
                       <div className="absolute top-3 left-3 z-10">
-                        <Badge variant="outline" className="bg-black/60 backdrop-blur-md text-white/70 border-white/20 text-xs">
+                        <Badge variant="outline" className="bg-black/60 backdrop-blur-md text-black/70 border-black/20 text-xs">
                           <Star className="w-3 h-3 mr-1 fill-white/70" /> おすすめ
                         </Badge>
                       </div>
                     )}
-                    <div className="h-36 bg-white/3 relative overflow-hidden flex items-center justify-center">
+                    <div className="h-36 bg-black/3 relative overflow-hidden flex items-center justify-center">
                       {model.thumbnailUrl ? (
                         <img 
                           src={model.thumbnailUrl} 
@@ -178,29 +178,29 @@ export default function Home() {
                       <div className="absolute bottom-0 left-0 right-0 h-1/2 bg-gradient-to-t from-card/90 to-transparent" />
                     </div>
                     <CardContent className="p-5 flex-1 flex flex-col">
-                      <div className="flex items-center gap-2 mb-2 text-xs text-white/35 font-medium">
+                      <div className="flex items-center gap-2 mb-2 text-xs text-black/35 font-medium">
                         <span className="truncate">{model.provider.name}</span>
                         <span>·</span>
                         <span className="uppercase tracking-wider">{modelTypeLabel[model.modelType] ?? model.modelType}</span>
                       </div>
-                      <h3 className="font-semibold text-lg mb-2 group-hover:text-white transition-colors line-clamp-1">{model.name}</h3>
-                      <p className="text-sm text-white/40 line-clamp-2 mb-4 flex-1">
+                      <h3 className="font-semibold text-lg mb-2 group-hover:text-black transition-colors line-clamp-1">{model.name}</h3>
+                      <p className="text-sm text-black/40 line-clamp-2 mb-4 flex-1">
                         {model.description || "タスクをサポートする強力な AI モデル。"}
                       </p>
                       <div className="flex flex-wrap gap-1 mt-auto">
                         {model.tags.slice(0, 3).map(tag => (
-                          <Badge key={tag} variant="secondary" className="bg-white/8 text-white/50 border-0 text-xs font-normal">
+                          <Badge key={tag} variant="secondary" className="bg-black/8 text-black/50 border-0 text-xs font-normal">
                             {tag}
                           </Badge>
                         ))}
                       </div>
                     </CardContent>
-                    <CardFooter className="p-5 pt-0 flex items-center justify-between border-t border-white/6 mt-4">
-                      <div className="flex items-center text-sm text-white/40">
+                    <CardFooter className="p-5 pt-0 flex items-center justify-between border-t border-black/6 mt-4">
+                      <div className="flex items-center text-sm text-black/40">
                         <Zap className="w-3.5 h-3.5 mr-1" />
                         {model.creditCost} クレジット
                       </div>
-                      <div className="w-7 h-7 rounded-full border border-white/15 flex items-center justify-center group-hover:bg-white group-hover:border-white group-hover:text-black transition-colors text-white/50">
+                      <div className="w-7 h-7 rounded-full border border-black/15 flex items-center justify-center group-hover:bg-black group-hover:border-black group-hover:text-white transition-colors text-black/50">
                         <ArrowRight className="w-3.5 h-3.5" />
                       </div>
                     </CardFooter>

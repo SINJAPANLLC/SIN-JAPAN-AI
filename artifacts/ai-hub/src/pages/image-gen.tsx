@@ -66,20 +66,20 @@ export default function ImageGen() {
         {/* 左：コントロールパネル */}
         <div className="w-full lg:w-80 flex flex-col gap-5">
           <div>
-            <h1 className="text-2xl font-bold mb-1 flex items-center gap-2 text-white">
-              <ImageIcon className="w-6 h-6 text-white/50" />
+            <h1 className="text-2xl font-bold mb-1 flex items-center gap-2 text-black">
+              <ImageIcon className="w-6 h-6 text-black/50" />
               画像生成
             </h1>
-            <p className="text-white/35 text-sm">テキストから画像を生成</p>
+            <p className="text-black/35 text-sm">テキストから画像を生成</p>
           </div>
 
-          <div className="bg-card border border-white/8 rounded-2xl p-5 space-y-5">
+          <div className="bg-card border border-black/8 rounded-2xl p-5 space-y-5">
             <form onSubmit={handleGenerate} className="space-y-5">
               
               <div className="space-y-1.5">
-                <Label className="text-xs text-white/40 uppercase tracking-wider">モデル</Label>
+                <Label className="text-xs text-black/40 uppercase tracking-wider">モデル</Label>
                 <Select value={selectedModelId} onValueChange={setSelectedModelId}>
-                  <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm">
+                  <SelectTrigger className="bg-black/5 border-black/10 text-foreground text-sm">
                     <SelectValue placeholder="モデルを選択" />
                   </SelectTrigger>
                   <SelectContent>
@@ -93,9 +93,9 @@ export default function ImageGen() {
               </div>
               
               <div className="space-y-1.5">
-                <Label className="text-xs text-white/40 uppercase tracking-wider">アスペクト比</Label>
+                <Label className="text-xs text-black/40 uppercase tracking-wider">アスペクト比</Label>
                 <Select value={aspectRatio} onValueChange={setAspectRatio}>
-                  <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm">
+                  <SelectTrigger className="bg-black/5 border-black/10 text-foreground text-sm">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -109,20 +109,20 @@ export default function ImageGen() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs text-white/40 uppercase tracking-wider">プロンプト</Label>
+                <Label className="text-xs text-black/40 uppercase tracking-wider">プロンプト</Label>
                 <Textarea 
                   placeholder="美しい富士山の夕焼け、写真リアリズム、4K 超高解像度..." 
-                  className="resize-none min-h-[120px] bg-white/5 border-white/10 text-white placeholder:text-white/20 focus-visible:ring-white/20 text-sm"
+                  className="resize-none min-h-[120px] bg-black/5 border-black/10 text-foreground placeholder:text-black/20 focus-visible:ring-white/20 text-sm"
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs text-white/40 uppercase tracking-wider">ネガティブプロンプト（任意）</Label>
+                <Label className="text-xs text-black/40 uppercase tracking-wider">ネガティブプロンプト（任意）</Label>
                 <Textarea 
                   placeholder="ぼかし、低品質、アニメ..." 
-                  className="resize-none min-h-[72px] bg-white/5 border-white/10 text-white placeholder:text-white/20 focus-visible:ring-white/20 text-sm"
+                  className="resize-none min-h-[72px] bg-black/5 border-black/10 text-foreground placeholder:text-black/20 focus-visible:ring-white/20 text-sm"
                   value={negativePrompt}
                   onChange={(e) => setNegativePrompt(e.target.value)}
                 />
@@ -130,7 +130,7 @@ export default function ImageGen() {
 
               <Button 
                 type="submit" 
-                className="w-full gap-2 bg-white text-black hover:bg-white/90 h-10 text-sm"
+                className="w-full gap-2 bg-black text-foreground hover:bg-black/90 h-10 text-sm"
                 disabled={generateMutation.isPending || !prompt.trim() || !selectedModelId}
               >
                 {generateMutation.isPending ? (
@@ -147,16 +147,16 @@ export default function ImageGen() {
         <div className="flex-1">
           {generateMutation.isPending ? (
             <div className="h-full flex flex-col items-center justify-center min-h-[400px]">
-              <div className="w-14 h-14 rounded-2xl border border-white/10 flex items-center justify-center mb-4">
-                <Loader2 className="w-7 h-7 animate-spin text-white/30" />
+              <div className="w-14 h-14 rounded-2xl border border-black/10 flex items-center justify-center mb-4">
+                <Loader2 className="w-7 h-7 animate-spin text-black/30" />
               </div>
-              <p className="text-white/35 text-sm">画像を生成中...</p>
+              <p className="text-black/35 text-sm">画像を生成中...</p>
             </div>
           ) : imageHistory.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center min-h-[400px] border border-dashed border-white/8 rounded-2xl">
-              <ImagePlus className="w-11 h-11 mb-4 text-white/15" />
-              <h3 className="font-semibold text-white/30 text-sm mb-1">まだ画像がありません</h3>
-              <p className="text-xs text-white/20">プロンプトを入力して画像を生成してください</p>
+            <div className="h-full flex flex-col items-center justify-center min-h-[400px] border border-dashed border-black/8 rounded-2xl">
+              <ImagePlus className="w-11 h-11 mb-4 text-black/15" />
+              <h3 className="font-semibold text-black/30 text-sm mb-1">まだ画像がありません</h3>
+              <p className="text-xs text-black/20">プロンプトを入力して画像を生成してください</p>
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -165,22 +165,22 @@ export default function ImageGen() {
                   key={job.id}
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="relative group aspect-square rounded-xl overflow-hidden border border-white/8 bg-white/3"
+                  className="relative group aspect-square rounded-xl overflow-hidden border border-black/8 bg-black/3"
                 >
                   {job.resultUrl ? (
                     <img src={job.resultUrl} alt={job.prompt} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500" />
                   ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-white/3">
-                      <ImageIcon className="w-8 h-8 text-white/15 mb-2" />
-                      <span className="text-xs text-white/25">{statusLabel[job.status] ?? job.status}</span>
+                    <div className="w-full h-full flex flex-col items-center justify-center bg-black/3">
+                      <ImageIcon className="w-8 h-8 text-black/15 mb-2" />
+                      <span className="text-xs text-black/25">{statusLabel[job.status] ?? job.status}</span>
                     </div>
                   )}
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 translate-y-full group-hover:translate-y-0 transition-transform duration-300">
-                    <p className="text-xs text-white/70 line-clamp-2 mb-2">{job.prompt}</p>
+                    <p className="text-xs text-black/70 line-clamp-2 mb-2">{job.prompt}</p>
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-white/35">{format(new Date(job.createdAt), 'M月d日', { locale: ja })}</span>
+                      <span className="text-xs text-black/35">{format(new Date(job.createdAt), 'M月d日', { locale: ja })}</span>
                       {job.resultUrl && (
-                        <a href={job.resultUrl} download className="flex items-center gap-1 text-xs text-white/60 hover:text-white">
+                        <a href={job.resultUrl} download className="flex items-center gap-1 text-xs text-black/60 hover:text-black">
                           <Download className="w-3 h-3" />
                           保存
                         </a>

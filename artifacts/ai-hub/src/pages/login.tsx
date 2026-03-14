@@ -31,9 +31,9 @@ export default function Login() {
         <img 
           src={`${import.meta.env.BASE_URL}images/logo-mark.png`} 
           alt="AI Hub" 
-          className="w-7 h-7 brightness-0 invert"
+          className="w-7 h-7 brightness-0"
         />
-        <span className="font-bold text-lg tracking-tight text-white">AIHub</span>
+        <span className="font-bold text-lg tracking-tight text-black">AIHub</span>
       </Link>
 
       <motion.div
@@ -42,25 +42,25 @@ export default function Login() {
         transition={{ duration: 0.35 }}
         className="z-10 w-full max-w-sm px-4"
       >
-        <Card className="border-white/10 bg-card shadow-2xl">
+        <Card className="border-black/10 bg-card shadow-2xl">
           <CardHeader className="space-y-1 pb-5">
-            <CardTitle className="text-2xl font-bold text-center text-white">おかえりなさい</CardTitle>
-            <CardDescription className="text-center text-white/40 text-sm">
+            <CardTitle className="text-2xl font-bold text-center text-black">おかえりなさい</CardTitle>
+            <CardDescription className="text-center text-black/40 text-sm">
               メールアドレスとパスワードでログイン
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="email" className="text-white/60 text-sm">メールアドレス</Label>
+                <Label htmlFor="email" className="text-black/60 text-sm">メールアドレス</Label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-black/30" />
                   <Input 
                     id="email" 
                     type="email" 
                     placeholder="you@example.com" 
                     required 
-                    className="pl-9 bg-white/5 border-white/10 focus-visible:ring-white/30 text-white placeholder:text-white/20"
+                    className="pl-9 bg-black/5 border-black/10 focus-visible:ring-white/30 text-foreground placeholder:text-black/20"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
@@ -68,16 +68,16 @@ export default function Login() {
               </div>
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="password" className="text-white/60 text-sm">パスワード</Label>
-                  <a href="#" className="text-xs text-white/40 hover:text-white/70">パスワードを忘れた方</a>
+                  <Label htmlFor="password" className="text-black/60 text-sm">パスワード</Label>
+                  <a href="#" className="text-xs text-black/40 hover:text-black/70">パスワードを忘れた方</a>
                 </div>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-black/30" />
                   <Input 
                     id="password" 
                     type="password" 
                     required 
-                    className="pl-9 bg-white/5 border-white/10 focus-visible:ring-white/30 text-white"
+                    className="pl-9 bg-black/5 border-black/10 focus-visible:ring-white/30 text-black"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
@@ -85,17 +85,17 @@ export default function Login() {
               </div>
               <Button 
                 type="submit" 
-                className="w-full bg-white text-black hover:bg-white/90 h-10 text-sm font-medium mt-1" 
+                className="w-full bg-black text-foreground hover:bg-black/90 h-10 text-sm font-medium mt-1" 
                 disabled={isPending}
               >
                 {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "ログイン"}
               </Button>
             </form>
           </CardContent>
-          <CardFooter className="flex justify-center border-t border-white/6 pt-5">
-            <p className="text-sm text-white/35">
+          <CardFooter className="flex justify-center border-t border-black/6 pt-5">
+            <p className="text-sm text-black/35">
               アカウントをお持ちでない方は{" "}
-              <Link href="/register" className="text-white hover:underline font-medium">
+              <Link href="/register" className="text-black hover:underline font-medium">
                 新規登録
               </Link>
             </p>

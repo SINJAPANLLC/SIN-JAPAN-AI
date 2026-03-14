@@ -45,58 +45,58 @@ export default function Profile() {
   return (
     <AppLayout>
       <div className="container mx-auto px-4 md:px-6 py-10 max-w-4xl">
-        <h1 className="text-2xl font-bold mb-7 text-white">アカウント設定</h1>
+        <h1 className="text-2xl font-bold mb-7 text-black">アカウント設定</h1>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           
           {/* プロフィール情報 */}
           <div className="md:col-span-2 space-y-6">
-            <Card className="bg-card border-white/10">
+            <Card className="bg-card border-black/10">
               <CardHeader className="pb-4">
-                <CardTitle className="text-base text-white">プロフィール</CardTitle>
-                <CardDescription className="text-white/40 text-sm">個人情報を管理</CardDescription>
+                <CardTitle className="text-base text-black">プロフィール</CardTitle>
+                <CardDescription className="text-black/40 text-sm">個人情報を管理</CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleUpdate} className="space-y-5">
                   <div className="flex items-center gap-5">
-                    <Avatar className="w-16 h-16 border border-white/15">
+                    <Avatar className="w-16 h-16 border border-black/15">
                       <AvatarImage src={avatarUrl} />
-                      <AvatarFallback className="bg-white/10 text-white text-xl">{name.charAt(0) || "U"}</AvatarFallback>
+                      <AvatarFallback className="bg-black/10 text-foreground text-xl">{name.charAt(0) || "U"}</AvatarFallback>
                     </Avatar>
                     <div className="space-y-1 flex-1">
-                      <Label className="text-white/50 text-xs">アバター URL（任意）</Label>
+                      <Label className="text-black/50 text-xs">アバター URL（任意）</Label>
                       <Input 
                         value={avatarUrl} 
                         onChange={e => setAvatarUrl(e.target.value)} 
                         placeholder="https://..."
-                        className="bg-white/5 border-white/10 text-white placeholder:text-white/20 text-sm"
+                        className="bg-black/5 border-black/10 text-foreground placeholder:text-black/20 text-sm"
                       />
                     </div>
                   </div>
                   
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label className="text-white/50 text-xs">お名前</Label>
+                      <Label className="text-black/50 text-xs">お名前</Label>
                       <Input 
                         value={name} 
                         onChange={e => setName(e.target.value)} 
                         required
-                        className="bg-white/5 border-white/10 text-white text-sm"
+                        className="bg-black/5 border-black/10 text-foreground text-sm"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-white/50 text-xs">メールアドレス</Label>
+                      <Label className="text-black/50 text-xs">メールアドレス</Label>
                       <Input 
                         value={user.email} 
                         disabled 
-                        className="bg-white/3 border-transparent text-white/30 cursor-not-allowed text-sm"
+                        className="bg-black/3 border-transparent text-black/30 cursor-not-allowed text-sm"
                       />
                     </div>
                   </div>
                   
                   <Button 
                     type="submit" 
-                    className="bg-white text-black hover:bg-white/90 text-sm"
+                    className="bg-black text-foreground hover:bg-black/90 text-sm"
                     disabled={updateProfileMutation.isPending || (name === user.name && avatarUrl === (user.avatarUrl || ""))}
                   >
                     {updateProfileMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
@@ -106,16 +106,16 @@ export default function Profile() {
               </CardContent>
             </Card>
 
-            <Card className="bg-card border-white/10">
+            <Card className="bg-card border-black/10">
               <CardHeader className="pb-4">
-                <CardTitle className="text-base text-white">アカウント情報</CardTitle>
+                <CardTitle className="text-base text-black">アカウント情報</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-white/40 mb-4">
+                <p className="text-sm text-black/40 mb-4">
                   登録日：{format(new Date(user.createdAt), 'yyyy年M月d日', { locale: ja })} ／
-                  ロール：<Badge variant="outline" className="border-white/15 text-white/50 text-xs ml-1">{roleLabel[user.role] ?? user.role}</Badge>
+                  ロール：<Badge variant="outline" className="border-black/15 text-black/50 text-xs ml-1">{roleLabel[user.role] ?? user.role}</Badge>
                 </p>
-                <Button variant="outline" className="border-white/15 text-white/50 hover:text-white hover:bg-white/5 text-sm">
+                <Button variant="outline" className="border-black/15 text-black/50 hover:text-black hover:bg-black/5 text-sm">
                   パスワード変更
                 </Button>
               </CardContent>
@@ -126,40 +126,40 @@ export default function Profile() {
           <div className="space-y-5">
             
             {/* クレジット */}
-            <Card className="bg-card border-white/10">
+            <Card className="bg-card border-black/10">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm flex items-center gap-2 text-white/70">
+                <CardTitle className="text-sm flex items-center gap-2 text-black/70">
                   <Zap className="w-4 h-4" />
                   クレジット残高
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-4xl font-bold text-white mb-1">
+                <div className="text-4xl font-bold text-foreground mb-1">
                   {wallet?.balance.toLocaleString() || "0"}
                 </div>
-                <p className="text-xs text-white/35 mb-5">利用可能クレジット</p>
+                <p className="text-xs text-black/35 mb-5">利用可能クレジット</p>
                 
-                <div className="space-y-2 text-xs text-white/35 mb-5">
+                <div className="space-y-2 text-xs text-black/35 mb-5">
                   <div className="flex justify-between">
                     <span>累計購入</span>
-                    <span className="font-mono text-white/60">{wallet?.lifetimePurchased.toLocaleString()}</span>
+                    <span className="font-mono text-black/60">{wallet?.lifetimePurchased.toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>累計使用</span>
-                    <span className="font-mono text-white/60">{wallet?.lifetimeUsed.toLocaleString()}</span>
+                    <span className="font-mono text-black/60">{wallet?.lifetimeUsed.toLocaleString()}</span>
                   </div>
                 </div>
 
-                <Button className="w-full bg-white text-black hover:bg-white/90 text-sm">
+                <Button className="w-full bg-black text-foreground hover:bg-black/90 text-sm">
                   クレジット購入
                 </Button>
               </CardContent>
             </Card>
 
             {/* サブスクリプション */}
-            <Card className="bg-card border-white/10">
+            <Card className="bg-card border-black/10">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm flex items-center gap-2 text-white/70">
+                <CardTitle className="text-sm flex items-center gap-2 text-black/70">
                   <Crown className="w-4 h-4" />
                   プラン
                 </CardTitle>
@@ -168,17 +168,17 @@ export default function Profile() {
                 {sub ? (
                   <>
                     <div className="flex items-center justify-between mb-3">
-                      <span className="font-semibold text-white">{sub.plan.name}</span>
-                      <Badge className={`text-xs ${sub.status === 'active' ? 'bg-white/10 text-white/60 border-0' : ''}`}>
+                      <span className="font-semibold text-black">{sub.plan.name}</span>
+                      <Badge className={`text-xs ${sub.status === 'active' ? 'bg-black/10 text-black/60 border-0' : ''}`}>
                         {sub.status === 'active' ? '有効' : sub.status}
                       </Badge>
                     </div>
-                    <Button variant="outline" className="w-full border-white/15 text-white/50 hover:text-white hover:bg-white/5 text-sm">プラン変更</Button>
+                    <Button variant="outline" className="w-full border-black/15 text-black/50 hover:text-black hover:bg-black/5 text-sm">プラン変更</Button>
                   </>
                 ) : (
                   <div className="text-center py-2">
-                    <p className="text-xs text-white/35 mb-4">現在は無料プランです。</p>
-                    <Button className="w-full bg-white text-black hover:bg-white/90 text-sm">
+                    <p className="text-xs text-black/35 mb-4">現在は無料プランです。</p>
+                    <Button className="w-full bg-black text-foreground hover:bg-black/90 text-sm">
                       アップグレード
                     </Button>
                   </div>

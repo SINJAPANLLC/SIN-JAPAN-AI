@@ -38,8 +38,8 @@ export default function Plans() {
     <div className="min-h-screen bg-background">
       <div className="max-w-5xl mx-auto px-4 py-12">
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-white mb-3">シンプルな料金体系</h1>
-          <p className="text-white/40 text-lg">無料で始めて、成長に合わせてスケール。</p>
+          <h1 className="text-4xl font-bold text-foreground mb-3">シンプルな料金体系</h1>
+          <p className="text-black/40 text-lg">無料で始めて、成長に合わせてスケール。</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -51,44 +51,44 @@ export default function Plans() {
             return (
               <div
                 key={plan.id}
-                className={`relative bg-card rounded-2xl border p-6 flex flex-col ${isPro ? "border-white/30" : "border-white/8"}`}
+                className={`relative bg-card rounded-2xl border p-6 flex flex-col ${isPro ? "border-black/30" : "border-black/8"}`}
               >
                 {isPro && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <Badge className="bg-white text-black px-3 py-0.5 text-xs font-medium">人気</Badge>
+                    <Badge className="bg-black text-foreground px-3 py-0.5 text-xs font-medium">人気</Badge>
                   </div>
                 )}
                 <div className="mb-4">
-                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3 ${isPro ? "bg-white/15" : "bg-white/6"}`}>
-                    <Icon className={`w-4 h-4 ${isPro ? "text-white" : "text-white/40"}`} />
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3 ${isPro ? "bg-black/15" : "bg-black/6"}`}>
+                    <Icon className={`w-4 h-4 ${isPro ? "text-black" : "text-black/30"}`} />
                   </div>
-                  <h3 className="font-bold text-base text-white">{plan.name}</h3>
-                  <p className="text-xs text-white/35 mt-1">{plan.description}</p>
+                  <h3 className="font-bold text-base text-black">{plan.name}</h3>
+                  <p className="text-xs text-black/35 mt-1">{plan.description}</p>
                 </div>
 
                 <div className="mb-6">
                   <div className="flex items-end gap-1">
-                    <span className="text-3xl font-bold text-white">
+                    <span className="text-3xl font-bold text-black">
                       {plan.monthlyPrice === 0 ? "無料" : `¥${(plan.monthlyPrice * 150).toLocaleString()}`}
                     </span>
-                    {plan.monthlyPrice > 0 && <span className="text-white/30 mb-1 text-sm">/月</span>}
+                    {plan.monthlyPrice > 0 && <span className="text-black/30 mb-1 text-sm">/月</span>}
                   </div>
-                  <div className="text-xs text-white/50 font-medium mt-1">
+                  <div className="text-xs text-black/50 font-medium mt-1">
                     {plan.includedCredits.toLocaleString()} クレジット / 月
                   </div>
                 </div>
 
                 <div className="space-y-2 mb-6 flex-1">
                   {planFeatures(plan).map((feature, i) => (
-                    <div key={i} className={`flex items-center gap-2 text-xs ${feature.enabled ? "text-white/60" : "text-white/20"}`}>
-                      <CheckCircle className={`w-3.5 h-3.5 flex-shrink-0 ${feature.enabled ? "text-white/50" : "text-white/15"}`} />
+                    <div key={i} className={`flex items-center gap-2 text-xs ${feature.enabled ? "text-black/60" : "text-black/20"}`}>
+                      <CheckCircle className={`w-3.5 h-3.5 flex-shrink-0 ${feature.enabled ? "text-black/50" : "text-black/15"}`} />
                       {feature.label}
                     </div>
                   ))}
                 </div>
 
                 <Button
-                  className={`w-full text-sm ${isPro ? "bg-white text-black hover:bg-white/90" : isCurrentPlan ? "bg-white/8 text-white/40" : "bg-white/10 text-white hover:bg-white/15"}`}
+                  className={`w-full text-sm ${isPro ? "bg-black text-foreground hover:bg-black/90" : isCurrentPlan ? "bg-black/8 text-black/40" : "bg-black/10 text-foreground hover:bg-black/15"}`}
                   disabled={isCurrentPlan}
                   onClick={() => !isCurrentPlan && handleUpgrade(plan.slug)}
                 >
@@ -99,7 +99,7 @@ export default function Plans() {
           })}
         </div>
 
-        <div className="text-center mt-10 text-xs text-white/25">
+        <div className="text-center mt-10 text-xs text-black/25">
           すべてのプランに 24 時間稼働保証・API アクセス・データプライバシーが含まれます。いつでもキャンセル可能。
         </div>
       </div>

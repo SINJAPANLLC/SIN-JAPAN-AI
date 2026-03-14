@@ -35,10 +35,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <img 
               src={`${import.meta.env.BASE_URL}images/logo-mark.png`} 
               alt="AI Hub Logo" 
-              className="w-8 h-8 group-hover:scale-110 transition-transform duration-300 brightness-0 invert"
+              className="w-8 h-8 group-hover:scale-110 transition-transform duration-300 brightness-0"
             />
             <span className="font-bold text-xl tracking-tight hidden sm:block">
-              AI<span className="text-white">Hub</span>
+              AIHub
             </span>
           </Link>
           
@@ -49,7 +49,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 <Link key={item.href} href={item.href}>
                   <Button 
                     variant={isActive ? "secondary" : "ghost"} 
-                    className={`gap-2 text-sm ${isActive ? 'bg-white/10 text-white' : 'text-white/50 hover:text-white hover:bg-white/5'}`}
+                    className={`gap-2 text-sm ${isActive ? 'bg-black/10 text-black' : 'text-black/50 hover:text-black hover:bg-black/5'}`}
                   >
                     <item.icon className="w-4 h-4" />
                     {item.label}
@@ -65,7 +65,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <>
               {wallet && (
                 <Link href="/credits" className="hidden sm:flex">
-                  <Button variant="outline" className="gap-2 border-white/15 bg-white/5 hover:bg-white/10 text-white text-sm">
+                  <Button variant="outline" className="gap-2 border-black/15 bg-black/5 hover:bg-black/10 text-black text-sm">
                     <Zap className="w-4 h-4" />
                     <span className="font-mono">{wallet.balance.toLocaleString()}</span>
                   </Button>
@@ -74,10 +74,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-9 w-9 rounded-full border border-white/15 hover:border-white/30 transition-colors p-0">
+                  <Button variant="ghost" className="relative h-9 w-9 rounded-full border border-black/15 hover:border-black/30 transition-colors p-0">
                     <Avatar className="h-9 w-9">
                       <AvatarImage src={user?.avatarUrl || undefined} alt={user?.name} />
-                      <AvatarFallback className="bg-white/10 text-white font-bold text-sm">
+                      <AvatarFallback className="bg-black/10 text-black font-bold text-sm">
                         {user?.name?.charAt(0).toUpperCase() || "U"}
                       </AvatarFallback>
                     </Avatar>
@@ -137,10 +137,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
           ) : (
             <div className="flex items-center gap-2">
               <Link href="/login">
-                <Button variant="ghost" className="text-white/70 hover:text-white hover:bg-white/5 text-sm">ログイン</Button>
+                <Button variant="ghost" className="text-black/70 hover:text-black hover:bg-black/5 text-sm">ログイン</Button>
               </Link>
               <Link href="/register">
-                <Button className="bg-white text-black hover:bg-white/90 text-sm font-medium">
+                <Button className="bg-black text-foreground hover:bg-black/90 text-sm font-medium">
                   新規登録
                 </Button>
               </Link>
@@ -174,7 +174,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
       <div className="flex h-[calc(100vh-4rem)]">
         <aside className="w-56 border-r border-border flex-shrink-0 flex flex-col py-5">
           <div className="px-4 mb-5">
-            <h2 className="text-sm font-semibold text-white/50 uppercase tracking-wider">管理画面</h2>
+            <h2 className="text-sm font-semibold text-black/50 uppercase tracking-wider">管理画面</h2>
           </div>
           <nav className="flex-1 px-3 space-y-0.5">
             {adminLinks.map((link) => {
@@ -183,7 +183,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 <Link key={link.href} href={link.href}>
                   <Button
                     variant={isActive ? "secondary" : "ghost"}
-                    className={`w-full justify-start gap-3 text-sm ${isActive ? 'bg-white/10 text-white' : 'text-white/50 hover:text-white hover:bg-white/5'}`}
+                    className={`w-full justify-start gap-3 text-sm ${isActive ? 'bg-black/10 text-black' : 'text-black/50 hover:text-black hover:bg-black/5'}`}
                   >
                     <link.icon className="w-4 h-4" />
                     {link.label}

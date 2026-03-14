@@ -10,7 +10,7 @@ export default function AdminDashboard() {
   if (isLoading) {
     return (
       <AdminLayout>
-        <div className="text-white/30 text-sm">読み込み中...</div>
+        <div className="text-black/30 text-sm">読み込み中...</div>
       </AdminLayout>
     );
   }
@@ -37,28 +37,28 @@ export default function AdminDashboard() {
   return (
     <AdminLayout>
       <div className="mb-7">
-        <h1 className="text-xl font-bold text-white">プラットフォーム概要</h1>
-        <p className="text-white/35 mt-1 text-sm">主要指標とアクティビティ</p>
+        <h1 className="text-xl font-bold text-black">プラットフォーム概要</h1>
+        <p className="text-black/35 mt-1 text-sm">主要指標とアクティビティ</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-7">
         {cards.map((card, i) => (
-          <Card key={i} className="bg-card border-white/8">
+          <Card key={i} className="bg-card border-black/8">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-xs font-medium text-white/40 uppercase tracking-wider">{card.title}</CardTitle>
-              <card.icon className="w-4 h-4 text-white/25" />
+              <CardTitle className="text-xs font-medium text-black/40 uppercase tracking-wider">{card.title}</CardTitle>
+              <card.icon className="w-4 h-4 text-black/25" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-white">{card.value}</div>
+              <div className="text-3xl font-bold text-black">{card.value}</div>
             </CardContent>
           </Card>
         ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Card className="lg:col-span-2 bg-card border-white/8">
+        <Card className="lg:col-span-2 bg-card border-black/8">
           <CardHeader>
-            <CardTitle className="text-sm font-medium text-white/60 flex items-center gap-2">
+            <CardTitle className="text-sm font-medium text-black/60 flex items-center gap-2">
               <Activity className="w-4 h-4" />
               アクティビティ（7日間）
             </CardTitle>
@@ -83,20 +83,20 @@ export default function AdminDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="bg-card border-white/8">
+        <Card className="bg-card border-black/8">
           <CardHeader>
-            <CardTitle className="text-sm font-medium text-white/60">最近の利用</CardTitle>
+            <CardTitle className="text-sm font-medium text-black/60">最近の利用</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               {stats.recentUsage.slice(0, 5).map((log) => (
-                <div key={log.id} className="flex items-center justify-between text-sm border-b border-white/5 pb-3 last:border-0">
+                <div key={log.id} className="flex items-center justify-between text-sm border-b border-black/5 pb-3 last:border-0">
                   <div>
-                    <p className="font-medium text-white/70 text-xs">{log.model?.name || "不明なモデル"}</p>
-                    <p className="text-xs text-white/30 uppercase">{log.requestType}</p>
+                    <p className="font-medium text-black/70 text-xs">{log.model?.name || "不明なモデル"}</p>
+                    <p className="text-xs text-black/30 uppercase">{log.requestType}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-mono text-white/50 text-xs">{log.creditUsed} cr</p>
+                    <p className="font-mono text-black/50 text-xs">{log.creditUsed} cr</p>
                   </div>
                 </div>
               ))}
