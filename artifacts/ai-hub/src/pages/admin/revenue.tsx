@@ -830,24 +830,23 @@ export default function AdminRevenue() {
               {/* タイムライン */}
               <div className="relative">
                 <div className="text-xs font-medium text-black/35 uppercase tracking-wider mb-3">今月1日にユーザーが利用した場合</div>
-                <div className="relative h-12">
+                <div className="relative h-16">
                   <div className="absolute inset-y-0 w-full flex items-center">
                     <div className="h-0.5 w-full bg-black/8 rounded-full" />
                   </div>
                   {([
                     { label: "API支払い", day: 0,  color: "bg-black text-white",    bold: true  },
                     { label: "Web入金",   day: 2,  color: "bg-black text-white",    bold: false },
-                    { label: "Google入金",day: 30, color: "bg-gray-400 text-white", bold: false },
-                    { label: "Apple入金", day: 45, color: "bg-gray-300 text-black", bold: false },
+                    { label: "Google入金",day: 30, color: "bg-black/40 text-white", bold: false },
+                    { label: "Apple入金", day: 45, color: "bg-black/25 text-black", bold: false },
                   ]).map((ev, i) => {
                     const left = (ev.day / 50) * 100;
+                    const isAbove = i % 2 !== 0;
                     return (
-                      <div key={i} className="absolute top-1/2 -translate-y-1/2" style={{ left: `${left}%` }}>
-                        <div className={`flex flex-col items-center gap-1`}>
-                          <div className={`w-3 h-3 rounded-full border-2 border-white shadow-sm ${ev.bold ? "bg-black w-4 h-4" : "bg-gray-400"}`} />
-                          <div className={`text-[10px] whitespace-nowrap px-1.5 py-0.5 rounded-full ${ev.color} ${ev.bold ? "font-bold" : "font-medium"}`}>
-                            {ev.day > 0 && `${ev.day}日後 `}{ev.label}
-                          </div>
+                      <div key={i} className="absolute top-0 h-full" style={{ left: `${left}%` }}>
+                        <div className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full ${ev.bold ? "w-4 h-4 bg-black" : "w-3 h-3 bg-black/30"}`} />
+                        <div className={`absolute -translate-x-1/2 text-[10px] whitespace-nowrap px-1.5 py-0.5 rounded-full ${ev.color} ${ev.bold ? "font-bold" : "font-medium"} ${isAbove ? "top-0.5" : "bottom-0.5"}`}>
+                          {ev.day > 0 && `${ev.day}日後 `}{ev.label}
                         </div>
                       </div>
                     );
