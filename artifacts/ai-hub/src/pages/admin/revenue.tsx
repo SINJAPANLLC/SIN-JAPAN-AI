@@ -82,6 +82,7 @@ export default function AdminRevenue() {
   const [pSplit, setPSplit]      = useState({ apple: 30, google: 25, web: 45 });
   const [openPlan, setOpenPlan]  = useState<string | null>(null);
   const [mc, setMc] = useState(MODEL_CALC_DEFAULT);
+  const [showModelCosts, setShowModelCosts] = useState(false);
 
   if (loading) return <AdminLayout><div className="text-black/25 text-sm py-20 text-center">読み込み中...</div></AdminLayout>;
 
@@ -343,6 +344,58 @@ export default function AdminRevenue() {
                     </label>
                   ))}
                 </div>
+              </div>
+
+              {/* モデル別原価参照テーブル */}
+              <div className="mt-3">
+                <button onClick={() => setShowModelCosts(v => !v)}
+                  className="flex items-center gap-2 text-xs text-black/40 hover:text-black/60 transition-colors w-full">
+                  {showModelCosts ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                  <span>モデル別の実際の¥/CR根拠を{showModelCosts ? "閉じる" : "見る"}</span>
+                </button>
+                {showModelCosts && (
+                  <div className="mt-2 rounded-xl border border-black/8 overflow-hidden text-[11px]">
+                    {[
+                      { type: "テキスト", color: "bg-black/3", rows: [
+                        { name: "GPT-4o Mini",      cr: 1,  yen: 0.07,  note: "最安テキスト" },
+                        { name: "Claude 3 Haiku",   cr: 1,  yen: 0.13,  note: "" },
+                        { name: "DeepSeek R1",      cr: 3,  yen: 0.05,  note: "最安・推論強い" },
+                        { name: "Mistral Large",    cr: 3,  yen: 0.41,  note: "" },
+                        { name: "Claude 3.5 Sonnet",cr: 5,  yen: 0.32,  note: "" },
+                        { name: "Gemini 1.5 Pro",   cr: 4,  yen: 0.35,  note: "" },
+                        { name: "GPT-4o",           cr: 5,  yen: 0.41,  note: "最高性能テキスト" },
+                      ]},
+                      { type: "画像", color: "bg-blue-50/40", rows: [
+                        { name: "FLUX.1 Schnell",   cr: 3,  yen: 0.15,  note: "最安画像" },
+                        { name: "Stable Diffusion XL",cr:5, yen: 0.24,  note: "" },
+                        { name: "DALL-E 3",         cr: 8,  yen: 0.75,  note: "高コスト注意" },
+                        { name: "FLUX.1 Pro",       cr: 10, yen: 0.83,  note: "最高コスト ⚠️" },
+                      ]},
+                      { type: "動画", color: "bg-purple-50/40", rows: [
+                        { name: "Pika 2.0",         cr: 30, yen: 0.15,  note: "1本あたり¥4.5" },
+                        { name: "Kling 1.6 Pro",    cr: 40, yen: 0.15,  note: "1本あたり¥6" },
+                        { name: "Runway Gen-3",     cr: 50, yen: 0.15,  note: "1本あたり¥7.5" },
+                      ]},
+                    ].map(group => (
+                      <div key={group.type}>
+                        <div className={`px-3 py-1.5 font-medium text-black/50 ${group.color}`}>{group.type}</div>
+                        {group.rows.map(r => (
+                          <div key={r.name} className="flex items-center px-3 py-2 border-t border-black/5 hover:bg-black/2">
+                            <span className="flex-1 text-black/70">{r.name}</span>
+                            <span className="w-12 text-right font-mono text-black/40">{r.cr} CR</span>
+                            <span className={`w-16 text-right font-bold font-mono ${r.yen >= 0.70 ? "text-red-500" : r.yen >= 0.40 ? "text-amber-500" : "text-green-600"}`}>
+                              ¥{r.yen.toFixed(2)}/CR
+                            </span>
+                            {r.note && <span className="w-24 text-right text-black/25 pl-2">{r.note}</span>}
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                    <div className="px-3 py-2 bg-black/3 border-t border-black/8 text-black/40">
+                      ※テキストは1500入力+400出力トークン想定・¥150/USD換算
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="mt-4">
