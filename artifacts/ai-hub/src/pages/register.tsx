@@ -62,7 +62,7 @@ export default function Register() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center bg-white px-4">
-      <Link href="/" className="absolute top-4 left-4 md:left-6 flex items-center" style={{ height: "4rem" }}>
+      <Link href="/" className="absolute top-4 left-4 md:left-6">
         <img
           src={`${import.meta.env.BASE_URL}images/logo.jpg`}
           alt="8IN JAPAN AI"
