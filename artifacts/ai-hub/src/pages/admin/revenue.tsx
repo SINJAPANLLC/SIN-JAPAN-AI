@@ -558,7 +558,41 @@ export default function AdminRevenue() {
           {/* プラン × プラットフォーム比較表 */}
           <div className="bg-white border border-black/8 rounded-2xl p-6">
             <h3 className="text-sm font-semibold text-black mb-1">プラン別・プラットフォーム別「あなたの取り分」</h3>
-            <p className="text-xs text-black/35 mb-5">API原価シナリオ: {COST_SCENARIOS[scenario].label} (¥{cpCR}/CR)。Small Biz・サブスク2年目 (15%適用)</p>
+            <p className="text-xs text-black/35 mb-4">API原価シナリオ: {COST_SCENARIOS[scenario].label} (¥{cpCR}/CR)。Small Biz・サブスク2年目 (15%適用)</p>
+
+            {/* 赤字警告サマリー */}
+            {(() => {
+              const lossCases = PLAN_DEFS.filter(p => p.price > 0).flatMap(plan => {
+                const apiCost = plan.credits * cpCR;
+                return (Object.keys(PLATFORMS) as (keyof typeof PLATFORMS)[])
+                  .map(pk => {
+                    const fee = plan.price * PLATFORMS[pk].fee;
+                    const take = plan.price - fee - apiCost;
+                    const minPrice = Math.ceil((apiCost + fee) * 1.1);
+                    return take < 0 ? { plan: plan.name, plat: PLATFORMS[pk].name, loss: -take, minPrice } : null;
+                  }).filter(Boolean);
+              });
+              return lossCases.length > 0 ? (
+                <div className="mb-5 p-4 bg-red-50 border border-red-200 rounded-xl">
+                  <div className="flex items-start gap-3">
+                    <span className="text-lg flex-shrink-0 mt-0.5">⚠️</span>
+                    <div>
+                      <div className="text-sm font-bold text-red-700 mb-1">
+                        {lossCases.length}件の赤字が検出されました（{COST_SCENARIOS[scenario].label}シナリオ）
+                      </div>
+                      <div className="space-y-1">
+                        {(lossCases as any[]).map((c, i) => (
+                          <div key={i} className="text-xs text-red-600">
+                            • <strong>{c.plan}</strong> × {c.plat} : 1件あたり <strong>¥{Math.round(c.loss).toLocaleString()}の損失</strong>。
+                            最低価格 <strong>¥{c.minPrice.toLocaleString()}</strong> 以上に値上げが必要です。
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : null;
+            })()}
 
             <div className="space-y-4">
               {PLAN_DEFS.filter(p => p.price > 0).map(plan => {
@@ -575,11 +609,15 @@ export default function AdminRevenue() {
                         const fee = plan.price * plat.fee;
                         const take = plan.price - fee - apiCost;
                         const margin = (take / plan.price) * 100;
+                        const isNegative = take < 0;
                         return (
-                          <div key={pk} className="border border-black/8 rounded-xl p-4">
-                            <div className="flex items-center gap-2 mb-3">
-                              <plat.Icon className="w-3.5 h-3.5 text-black/50 flex-shrink-0" />
-                              <span className="text-xs font-medium text-black/60">{plat.name}</span>
+                          <div key={pk} className={`rounded-xl p-4 border ${isNegative ? "border-red-200 bg-red-50/40" : "border-black/8"}`}>
+                            <div className="flex items-center justify-between mb-3">
+                              <div className="flex items-center gap-2">
+                                <plat.Icon className={`w-3.5 h-3.5 flex-shrink-0 ${isNegative ? "text-red-400" : "text-black/50"}`} />
+                                <span className={`text-xs font-medium ${isNegative ? "text-red-500" : "text-black/60"}`}>{plat.name}</span>
+                              </div>
+                              {isNegative && <span className="text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded-full">赤字</span>}
                             </div>
                             {/* Flow visual */}
                             <div className="space-y-1 text-xs mb-3">
@@ -589,17 +627,23 @@ export default function AdminRevenue() {
                               <div className="flex justify-between text-black/40">
                                 <span>P/F手数料</span><span>－ {fmt(fee)}</span>
                               </div>
-                              <div className="flex justify-between text-black/40">
+                              <div className={`flex justify-between ${isNegative ? "text-red-500 font-medium" : "text-black/40"}`}>
                                 <span>API原価</span><span>－ {fmt(apiCost)}</span>
                               </div>
-                              <div className="h-px bg-black/8 my-1" />
-                              <div className="flex justify-between text-black font-semibold">
-                                <span>手取り</span><span>{fmt(take)}</span>
+                              <div className={`h-px my-1 ${isNegative ? "bg-red-200" : "bg-black/8"}`} />
+                              <div className={`flex justify-between font-semibold ${isNegative ? "text-red-600" : "text-black"}`}>
+                                <span>手取り</span>
+                                <span>{isNegative ? `－ ${fmt(-take)}` : fmt(take)}</span>
                               </div>
                             </div>
-                            <div className={`text-center py-1.5 rounded-lg text-sm font-bold border ${marginStyle(margin)}`}>
-                              {pct(margin)}
+                            <div className={`text-center py-1.5 rounded-lg text-sm font-bold border ${isNegative ? "bg-red-100 text-red-700 border-red-200" : marginStyle(margin)}`}>
+                              {isNegative ? `▼ ${pct(margin)}` : pct(margin)}
                             </div>
+                            {isNegative && (
+                              <div className="mt-2 text-[11px] text-red-500 text-center">
+                                最低価格: {fmt(Math.ceil((fee + apiCost) * 1.1))}〜
+                              </div>
+                            )}
                           </div>
                         );
                       })}
