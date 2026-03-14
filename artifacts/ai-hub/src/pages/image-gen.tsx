@@ -25,6 +25,8 @@ export default function ImageGen() {
   const [aspectRatio, setAspectRatio] = useState("1:1");
   const [showOptions, setShowOptions] = useState(false);
   const [previewJob, setPreviewJob] = useState<number | null>(null);
+  const [showModelDropdown, setShowModelDropdown] = useState(false);
+  const modelDropdownRef = useRef<HTMLDivElement>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -104,6 +106,68 @@ export default function ImageGen() {
   const selectedModel = imageModels.find(m => m.id.toString() === selectedModelId);
   const isNewSession = imageJobs.length === 0 && !generateMutation.isPending;
 
+  // クリック外でモデルドロップダウンを閉じる
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (modelDropdownRef.current && !modelDropdownRef.current.contains(e.target as Node)) {
+        setShowModelDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  /* ── ヘッダー用モデルピッカー ── */
+  const modelPicker = (
+    <div ref={modelDropdownRef} className="relative">
+      <button
+        onClick={() => setShowModelDropdown(v => !v)}
+        className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-black/6 transition-colors group"
+      >
+        <span className="font-semibold text-sm text-black">
+          {selectedModel?.name ?? "モデルを選択"}
+        </span>
+        <ChevronDown className={`w-3.5 h-3.5 text-black/30 group-hover:text-black/60 transition-all ${showModelDropdown ? "rotate-180" : ""}`} />
+      </button>
+
+      <AnimatePresence>
+        {showModelDropdown && (
+          <motion.div
+            initial={{ opacity: 0, y: -4, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.97 }}
+            transition={{ duration: 0.12 }}
+            className="absolute left-0 top-full mt-1 w-56 bg-white border border-black/10 rounded-xl shadow-lg overflow-hidden z-50"
+          >
+            <div className="px-3 py-2 border-b border-black/6">
+              <p className="text-xs text-black/40 font-medium">画像モデル</p>
+            </div>
+            <div className="py-1 max-h-60 overflow-y-auto">
+              {imageModels.length === 0 ? (
+                <p className="text-xs text-black/30 px-3 py-2">モデルが見つかりません</p>
+              ) : (
+                imageModels.map(model => (
+                  <button
+                    key={model.id}
+                    onClick={() => { setSelectedModelId(model.id.toString()); setShowModelDropdown(false); }}
+                    className={`w-full text-left flex items-center gap-2 px-3 py-2 text-sm transition-colors ${
+                      model.id.toString() === selectedModelId
+                        ? "bg-black/6 text-black font-medium"
+                        : "text-black/70 hover:bg-black/4 hover:text-black"
+                    }`}
+                  >
+                    <ImageIcon className="w-3.5 h-3.5 text-black/30 flex-shrink-0" />
+                    {model.name}
+                  </button>
+                ))
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+
   /* ── 共通入力 UI ── */
   const inputBox = (
     <div className="w-full">
@@ -116,18 +180,6 @@ export default function ImageGen() {
             className="overflow-hidden mb-2"
           >
             <div className="flex flex-wrap gap-2 px-1 pb-1">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs text-black/35">モデル:</span>
-                <select
-                  value={selectedModelId}
-                  onChange={e => setSelectedModelId(e.target.value)}
-                  className="text-xs bg-black/5 border border-black/8 rounded-lg px-2 py-1 text-black/70 focus:outline-none"
-                >
-                  {imageModels.map(m => (
-                    <option key={m.id} value={m.id.toString()}>{m.name}</option>
-                  ))}
-                </select>
-              </div>
               <div className="flex items-center gap-1.5">
                 <span className="text-xs text-black/35">比率:</span>
                 <div className="flex gap-1">
@@ -179,7 +231,6 @@ export default function ImageGen() {
           >
             <ChevronDown className={`w-3 h-3 transition-transform ${showOptions ? "rotate-180" : ""}`} />
             オプション
-            {selectedModel && <span className="ml-1 text-black/25">{selectedModel.name}</span>}
             <span className="text-black/25">· {aspectRatio}</span>
           </button>
           <button
@@ -198,14 +249,7 @@ export default function ImageGen() {
   );
 
   return (
-    <AppSidebarLayout
-      headerLeft={
-        <div className="flex items-center gap-2">
-          <ImageIcon className="w-4 h-4 text-black/40" />
-          <span className="text-sm font-medium text-black/70">画像生成</span>
-        </div>
-      }
-    >
+    <AppSidebarLayout headerLeft={modelPicker}>
       <div className="flex h-full min-h-0 overflow-hidden">
 
         {/* ── メインエリア ── */}
