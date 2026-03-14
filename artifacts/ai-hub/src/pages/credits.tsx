@@ -2,7 +2,7 @@ import { useGetCreditWallet, useListCreditTransactions, useListPlans } from "@wo
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Coins, TrendingUp, ShoppingCart, ArrowUpRight, ArrowDownLeft, Zap } from "lucide-react";
+import { ArrowUpRight, ArrowDownLeft, Zap } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ja } from "date-fns/locale";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
@@ -41,7 +41,7 @@ export default function Credits() {
       <div className="max-w-4xl mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
-            <Coins className="w-6 h-6 text-black/60" />
+            <Zap className="w-6 h-6 text-black/60" />
             クレジット
           </h1>
           <p className="text-black/35 mt-1 text-sm">AI Hub クレジットの管理</p>
@@ -51,18 +51,18 @@ export default function Credits() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
           <div className="bg-card border border-black/8 rounded-2xl p-6">
             <div className="flex items-center gap-2 mb-2 text-black/40">
-              <Coins className="w-4 h-4" />
+              <Zap className="w-4 h-4" />
               <span className="text-xs font-medium uppercase tracking-wider">残高</span>
             </div>
-            <div className="text-4xl font-bold text-black">{wallet?.balance ?? 0}</div>
+            <div className="text-4xl font-bold text-black">{(wallet?.balance ?? 0).toLocaleString()}</div>
             <div className="text-xs text-black/30 mt-1">利用可能クレジット</div>
           </div>
           <div className="bg-card border border-black/8 rounded-2xl p-6">
             <div className="flex items-center gap-2 mb-2 text-black/40">
-              <TrendingUp className="w-4 h-4" />
+              <Zap className="w-4 h-4" />
               <span className="text-xs font-medium uppercase tracking-wider">累計獲得</span>
             </div>
-            <div className="text-4xl font-bold text-black">{wallet?.lifetimePurchased ?? 0}</div>
+            <div className="text-4xl font-bold text-black">{(wallet?.lifetimePurchased ?? 0).toLocaleString()}</div>
             <div className="text-xs text-black/30 mt-1">合計獲得クレジット</div>
           </div>
           <div className="bg-card border border-black/8 rounded-2xl p-6">
@@ -70,7 +70,7 @@ export default function Credits() {
               <Zap className="w-4 h-4" />
               <span className="text-xs font-medium uppercase tracking-wider">累計使用</span>
             </div>
-            <div className="text-4xl font-bold text-black">{wallet?.lifetimeUsed ?? 0}</div>
+            <div className="text-4xl font-bold text-black">{(wallet?.lifetimeUsed ?? 0).toLocaleString()}</div>
             <div className="text-xs text-black/30 mt-1">合計使用クレジット</div>
           </div>
         </div>
@@ -78,7 +78,7 @@ export default function Credits() {
         {/* クレジット追加 */}
         <div className="bg-card border border-black/8 rounded-2xl p-6 mb-8">
           <h2 className="font-semibold text-base mb-1 flex items-center gap-2 text-black">
-            <ShoppingCart className="w-4 h-4 text-black/50" />
+            <Zap className="w-4 h-4 text-black/50" />
             クレジットを追加
           </h2>
           <p className="text-xs text-black/35 mb-4">プランをアップグレードして毎月クレジットを獲得</p>
@@ -86,12 +86,12 @@ export default function Credits() {
             {plans?.map(plan => (
               <div key={plan.id} className="border border-black/8 rounded-xl p-4 text-center hover:border-black/20 transition-all">
                 <div className="font-semibold text-sm mb-1 text-black">{plan.name}</div>
-                <div className="text-2xl font-bold text-foreground mb-1">{plan.includedCredits}</div>
+                <div className="text-2xl font-bold text-black mb-1">{(plan.includedCredits ?? 0).toLocaleString()}</div>
                 <div className="text-xs text-black/30 mb-3">クレジット / 月</div>
                 <div className="text-sm font-medium mb-3 text-black/60">
                   {plan.monthlyPrice === 0 ? "無料" : `¥${(plan.monthlyPrice * 150).toLocaleString()}/月`}
                 </div>
-                <Button size="sm" className={`w-full text-xs ${plan.slug === "free" ? "bg-black/8 text-black/40 hover:bg-black/12" : "bg-black text-foreground hover:bg-black/90"}`}>
+                <Button size="sm" className={`w-full text-xs ${plan.slug === "free" ? "bg-black/8 text-black/50 hover:bg-black/12" : "bg-black text-white hover:bg-black/80"}`}>
                   {plan.slug === "free" ? "現在のプラン" : "アップグレード"}
                 </Button>
               </div>
@@ -104,7 +104,7 @@ export default function Credits() {
           <h2 className="text-base font-semibold mb-4 text-black/70">取引履歴</h2>
           {!transactions?.length ? (
             <div className="text-center py-12 text-black/25 border border-dashed border-black/8 rounded-2xl text-sm">
-              <Coins className="w-9 h-9 mx-auto mb-3 opacity-30" />
+              <Zap className="w-9 h-9 mx-auto mb-3 opacity-30" />
               <p>取引履歴はありません</p>
             </div>
           ) : (
@@ -129,10 +129,10 @@ export default function Credits() {
                     </div>
                   </div>
                   <div className={`font-semibold text-sm ${tx.amount > 0 ? "text-foreground" : "text-red-500"}`}>
-                    {tx.amount > 0 ? "+" : ""}{tx.amount}
+                    {tx.amount > 0 ? "+" : ""}{tx.amount.toLocaleString()}
                   </div>
                   <div className="text-xs text-black/25 w-16 text-right">
-                    残 {tx.balanceAfter}
+                    残 {tx.balanceAfter.toLocaleString()}
                   </div>
                 </div>
               ))}
