@@ -99,6 +99,7 @@ export default function ImageGen() {
   const [histSearch, setHistSearch]       = useState("");
   const [previewJob, setPreviewJob]       = useState<number | null>(null);
   const [isRecording, setIsRecording]     = useState(false);
+  const [showWelcome, setShowWelcome]     = useState(true);
 
   /* ── Refs ── */
   const scrollRef    = useRef<HTMLDivElement>(null);
@@ -125,7 +126,10 @@ export default function ImageGen() {
     ? imageJobs.filter(j => j.prompt.toLowerCase().includes(histSearch.toLowerCase()))
     : imageJobs;
 
-  const isNewSession = imageJobs.length === 0 && !generateMutation.isPending;
+  /* 履歴が空ならウェルカム画面に固定 */
+  useEffect(() => {
+    if (imageJobs.length === 0 && !generateMutation.isPending) setShowWelcome(true);
+  }, [imageJobs.length, generateMutation.isPending]);
   const badge = roleBadge(user?.role);
 
   /* ── Effects ── */
@@ -176,6 +180,7 @@ export default function ImageGen() {
     if (!prompt.trim() || !selectedModelId || generateMutation.isPending) return;
     const p = prompt.trim();
     setPrompt("");
+    setShowWelcome(false);
     if (textareaRef.current) textareaRef.current.style.height = "24px";
     try {
       await generateMutation.mutateAsync({
@@ -339,7 +344,7 @@ export default function ImageGen() {
               {/* 新しい画像 + 検索 */}
               <div className="px-2 py-1 space-y-1">
                 <button
-                  onClick={() => { setPrompt(""); setTimeout(() => textareaRef.current?.focus(), 50); }}
+                  onClick={() => { setPrompt(""); setShowWelcome(true); setTimeout(() => textareaRef.current?.focus(), 50); }}
                   className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-black/70 hover:text-black hover:bg-black/6 transition-colors font-medium"
                 >
                   <PenSquare className="w-4 h-4 flex-shrink-0" />
@@ -383,7 +388,7 @@ export default function ImageGen() {
                       filteredHistory.map(job => (
                         <button
                           key={job.id}
-                          onClick={() => setPreviewJob(previewJob === job.id ? null : job.id)}
+                          onClick={() => { setShowWelcome(false); setPreviewJob(previewJob === job.id ? null : job.id); }}
                           className={`w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors truncate ${
                             previewJob === job.id
                               ? "bg-black/10 text-black font-medium"
@@ -594,7 +599,7 @@ export default function ImageGen() {
         <div className="flex flex-1 min-h-0">
           {/* メイン会話エリア */}
           <div className="flex-1 flex flex-col min-w-0">
-            {isNewSession ? (
+            {showWelcome ? (
               /* ── ウェルカム画面（chat.tsx と同一） ── */
               <div className="flex-1 flex flex-col items-center justify-center px-4">
                 <motion.h1
