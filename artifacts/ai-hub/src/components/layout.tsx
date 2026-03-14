@@ -1,7 +1,10 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { usePublicSettings } from "@/hooks/use-public-settings";
+import { useLanguage } from "@/contexts/language-context";
+import { Lang, LANG_LABELS } from "@/i18n";
+import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { 
   DropdownMenu, 
@@ -19,6 +22,8 @@ import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 export function AppLayout({ children }: { children: ReactNode }) {
   const { user, logout, isAuthenticated } = useAuth();
   const { data: publicSettings } = usePublicSettings();
+  const { lang, setLang, t } = useLanguage();
+  const [langOpen, setLangOpen] = useState(false);
   const { data: wallet } = useGetCreditWallet({ query: { enabled: isAuthenticated } });
 
   return (
@@ -69,43 +74,43 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   <Link href="/profile">
                     <DropdownMenuItem className="cursor-pointer">
                       <User className="mr-2 h-4 w-4" />
-                      <span>プロフィール</span>
+                      <span>{t.nav_profile}</span>
                     </DropdownMenuItem>
                   </Link>
                   <Link href="/credits">
                     <DropdownMenuItem className="cursor-pointer">
                       <Zap className="mr-2 h-4 w-4" />
-                      <span>クレジット</span>
+                      <span>{t.nav_credits}</span>
                     </DropdownMenuItem>
                   </Link>
                   <Link href="/plans">
                     <DropdownMenuItem className="cursor-pointer">
                       <CreditCard className="mr-2 h-4 w-4" />
-                      <span>料金プラン</span>
+                      <span>{t.nav_plans}</span>
                     </DropdownMenuItem>
                   </Link>
                   <Link href="/developer">
                     <DropdownMenuItem className="cursor-pointer">
                       <Code2 className="mr-2 h-4 w-4" />
-                      <span>開発者</span>
+                      <span>{t.nav_developer}</span>
                     </DropdownMenuItem>
                   </Link>
                   <Link href="/settings">
                     <DropdownMenuItem className="cursor-pointer">
                       <Settings className="mr-2 h-4 w-4" />
-                      <span>設定</span>
+                      <span>{t.nav_settings}</span>
                     </DropdownMenuItem>
                   </Link>
                   <Link href="/help">
                     <DropdownMenuItem className="cursor-pointer">
                       <HelpCircle className="mr-2 h-4 w-4" />
-                      <span>ヘルプ</span>
+                      <span>{t.nav_help}</span>
                     </DropdownMenuItem>
                   </Link>
                   <Link href="/history">
                     <DropdownMenuItem className="cursor-pointer">
                       <Activity className="mr-2 h-4 w-4" />
-                      <span>利用履歴</span>
+                      <span>{t.nav_history}</span>
                     </DropdownMenuItem>
                   </Link>
                   {user?.role === 'admin' && (
@@ -114,7 +119,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                       <Link href="/admin">
                         <DropdownMenuItem className="cursor-pointer">
                           <LayoutDashboard className="mr-2 h-4 w-4" />
-                          <span>管理ダッシュボード</span>
+                          <span>{t.nav_admin}</span>
                         </DropdownMenuItem>
                       </Link>
                     </>
@@ -122,7 +127,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={logout} className="cursor-pointer text-destructive focus:bg-destructive/10">
                     <LogOut className="mr-2 h-4 w-4" />
-                    <span>ログアウト</span>
+                    <span>{t.nav_logout}</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -130,11 +135,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
           ) : (
             <div className="flex items-center gap-2">
               <Link href="/login">
-                <Button variant="ghost" className="text-black/70 hover:text-black hover:bg-black/5 text-sm">ログイン</Button>
+                <Button variant="ghost" className="text-black/70 hover:text-black hover:bg-black/5 text-sm">{t.nav_login}</Button>
               </Link>
               <Link href="/register">
                 <Button className="bg-black text-white hover:bg-black/80 text-sm font-medium">
-                  新規登録
+                  {t.nav_register}
                 </Button>
               </Link>
             </div>
@@ -176,10 +181,44 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <p className="text-xs text-black/40">
             <Link href="/company" className="hover:text-black transition-colors">SIN JAPAN AI</Link> © 2024–2026
           </p>
-          <button className="flex items-center gap-1.5 text-xs text-black/50 border border-black/15 rounded-full px-3 py-1.5 hover:bg-black/5 transition-colors">
-            <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-none stroke-current stroke-2"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
-            日本語
-          </button>
+          <div className="relative">
+            <button
+              onClick={() => setLangOpen(v => !v)}
+              className="flex items-center gap-1.5 text-xs text-black/50 border border-black/15 rounded-full px-3 py-1.5 hover:bg-black/5 transition-colors"
+            >
+              <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-none stroke-current stroke-2"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
+              {LANG_LABELS[lang]}
+            </button>
+            <AnimatePresence>
+              {langOpen && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setLangOpen(false)} />
+                  <motion.div
+                    initial={{ opacity: 0, y: 4, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute bottom-full right-0 mb-2 z-50 bg-white border border-black/10 rounded-xl shadow-lg overflow-hidden min-w-[120px]"
+                  >
+                    {(Object.entries(LANG_LABELS) as [Lang, string][]).map(([code, label]) => (
+                      <button
+                        key={code}
+                        onClick={() => { setLang(code); setLangOpen(false); }}
+                        className={`w-full text-left px-4 py-2.5 text-xs transition-colors flex items-center justify-between gap-3 ${
+                          lang === code
+                            ? "bg-black/5 text-black font-medium"
+                            : "text-black/50 hover:bg-black/5 hover:text-black"
+                        }`}
+                      >
+                        {label}
+                        {lang === code && <span className="w-1.5 h-1.5 rounded-full bg-black flex-shrink-0" />}
+                      </button>
+                    ))}
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </footer>
     </div>

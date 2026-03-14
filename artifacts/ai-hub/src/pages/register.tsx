@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
+import { useLanguage } from "@/contexts/language-context";
 
 function GoogleIcon() {
   return (
@@ -40,6 +41,7 @@ function MicrosoftIcon() {
 export default function Register() {
   const { register } = useAuth();
   const { toast } = useToast();
+  const { t } = useLanguage();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -65,7 +67,7 @@ export default function Register() {
       <Link href="/" className="absolute top-4 left-4 md:left-6">
         <img
           src={`${import.meta.env.BASE_URL}images/logo.jpg`}
-          alt="8IN JAPAN AI"
+          alt="SIN JAPAN AI"
           className="h-8 w-auto mix-blend-multiply hover:opacity-70 transition-opacity"
         />
       </Link>
@@ -77,7 +79,7 @@ export default function Register() {
         className="w-full max-w-sm"
       >
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-black">新規登録</h1>
+          <h1 className="text-2xl font-bold text-black">{t.register_title}</h1>
         </div>
 
         <div className="space-y-3 mb-6">
@@ -86,34 +88,34 @@ export default function Register() {
             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-black/12 bg-white hover:bg-black/[0.03] transition-colors text-sm text-black font-medium"
           >
             <GoogleIcon />
-            Google で続行
+            {t.continue_google}
           </button>
           <button
             onClick={() => handleSocial("Apple")}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-black/12 bg-white hover:bg-black/[0.03] transition-colors text-sm text-black font-medium"
           >
             <AppleIcon />
-            Apple で続行
+            {t.continue_apple}
           </button>
           <button
             onClick={() => handleSocial("Microsoft")}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-black/12 bg-white hover:bg-black/[0.03] transition-colors text-sm text-black font-medium"
           >
             <MicrosoftIcon />
-            Microsoft で続行
+            {t.continue_microsoft}
           </button>
         </div>
 
         <div className="flex items-center gap-3 mb-6">
           <div className="flex-1 h-px bg-black/8" />
-          <span className="text-xs text-black/30">または</span>
+          <span className="text-xs text-black/30">{t.or}</span>
           <div className="flex-1 h-px bg-black/8" />
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <Input
             type="text"
-            placeholder="お名前"
+            placeholder={t.name_placeholder}
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -121,7 +123,7 @@ export default function Register() {
           />
           <Input
             type="email"
-            placeholder="メールアドレス"
+            placeholder={t.email_placeholder}
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -129,7 +131,7 @@ export default function Register() {
           />
           <Input
             type="password"
-            placeholder="パスワード（8文字以上）"
+            placeholder={t.password_min_placeholder}
             required
             minLength={8}
             value={password}
@@ -141,21 +143,21 @@ export default function Register() {
             className="w-full bg-black text-white hover:bg-black/80 h-12 rounded-xl text-sm font-medium"
             disabled={isPending}
           >
-            {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "アカウントを作成"}
+            {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : t.create_account}
           </Button>
         </form>
 
         <p className="text-center text-xs text-black/30 mt-6">
-          すでにアカウントをお持ちの方は{" "}
+          {t.already_account}{" "}
           <Link href="/login" className="text-black hover:underline font-medium">
-            ログイン
+            {t.log_in}
           </Link>
         </p>
 
         <p className="text-center text-xs text-black/25 mt-6">
-          <a href="#" className="hover:underline">利用規約</a>
+          <Link href="/terms" className="hover:underline">{t.terms}</Link>
           {" "}|{" "}
-          <a href="#" className="hover:underline">プライバシーポリシー</a>
+          <Link href="/privacy" className="hover:underline">{t.privacy}</Link>
         </p>
       </motion.div>
     </div>

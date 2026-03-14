@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
+import { useLanguage } from "@/contexts/language-context";
 
 function GoogleIcon() {
   return (
@@ -40,6 +41,7 @@ function MicrosoftIcon() {
 export default function Login() {
   const { login } = useAuth();
   const { toast } = useToast();
+  const { t } = useLanguage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [step, setStep] = useState<"email" | "password">("email");
@@ -69,7 +71,7 @@ export default function Login() {
       <Link href="/" className="absolute top-4 left-4 md:left-6">
         <img
           src={`${import.meta.env.BASE_URL}images/logo.jpg`}
-          alt="8IN JAPAN AI"
+          alt="SIN JAPAN AI"
           className="h-8 w-auto mix-blend-multiply hover:opacity-70 transition-opacity"
         />
       </Link>
@@ -81,7 +83,7 @@ export default function Login() {
         className="w-full max-w-sm"
       >
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-black">ログイン</h1>
+          <h1 className="text-2xl font-bold text-black">{t.login_title}</h1>
         </div>
 
         <div className="space-y-3 mb-6">
@@ -90,27 +92,27 @@ export default function Login() {
             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-black/12 bg-white hover:bg-black/3 transition-colors text-sm text-black font-medium"
           >
             <GoogleIcon />
-            Google で続行
+            {t.continue_google}
           </button>
           <button
             onClick={() => handleSocial("Apple")}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-black/12 bg-white hover:bg-black/3 transition-colors text-sm text-black font-medium"
           >
             <AppleIcon />
-            Apple で続行
+            {t.continue_apple}
           </button>
           <button
             onClick={() => handleSocial("Microsoft")}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-black/12 bg-white hover:bg-black/3 transition-colors text-sm text-black font-medium"
           >
             <MicrosoftIcon />
-            Microsoft で続行
+            {t.continue_microsoft}
           </button>
         </div>
 
         <div className="flex items-center gap-3 mb-6">
           <div className="flex-1 h-px bg-black/8" />
-          <span className="text-xs text-black/30">または</span>
+          <span className="text-xs text-black/30">{t.or}</span>
           <div className="flex-1 h-px bg-black/8" />
         </div>
 
@@ -118,7 +120,7 @@ export default function Login() {
           <div>
             <Input
               type="email"
-              placeholder="メールアドレス"
+              placeholder={t.email_placeholder}
               required
               value={email}
               onChange={(e) => { setEmail(e.target.value); if (step === "password") setStep("email"); }}
@@ -129,7 +131,7 @@ export default function Login() {
             <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}>
               <Input
                 type="password"
-                placeholder="パスワード"
+                placeholder={t.password_placeholder}
                 required
                 autoFocus
                 value={password}
@@ -143,27 +145,27 @@ export default function Login() {
             className="w-full bg-black text-white hover:bg-black/80 h-12 rounded-xl text-sm font-medium"
             disabled={isPending}
           >
-            {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "続行"}
+            {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : t.continue_btn}
           </Button>
         </form>
 
         <p className="text-center text-xs text-black/30 mt-6">
-          アカウントをお持ちでない方は{" "}
+          {t.no_account}{" "}
           <Link href="/register" className="text-black hover:underline font-medium">
-            新規登録
+            {t.sign_up}
           </Link>
         </p>
 
         <p className="text-center text-xs text-black/40 mt-4">
           <Link href="/forgot-password" className="hover:text-black transition-colors">
-            パスワードを忘れた方
+            {t.forgot_password}
           </Link>
         </p>
 
         <p className="text-center text-xs text-black/25 mt-4">
-          <Link href="/terms" className="hover:underline">利用規約</Link>
+          <Link href="/terms" className="hover:underline">{t.terms}</Link>
           {" "}|{" "}
-          <Link href="/privacy" className="hover:underline">プライバシーポリシー</Link>
+          <Link href="/privacy" className="hover:underline">{t.privacy}</Link>
         </p>
       </motion.div>
     </div>

@@ -8,17 +8,7 @@ import { useState, useMemo } from "react";
 import { AppLayout } from "@/components/layout";
 import { useAuth } from "@/hooks/use-auth";
 import { usePublicSettings } from "@/hooks/use-public-settings";
-
-
-const categoryLabel: Record<string, string> = {
-  models:  "チャット",
-  images:  "画像",
-  videos:  "動画",
-  audio:   "音声",
-  writing: "文章",
-  code:    "コード",
-  agents:  "エージェント",
-};
+import { useLanguage } from "@/contexts/language-context";
 
 const categoryOrder = ["models", "images", "videos", "audio", "writing", "code", "agents"];
 
@@ -69,6 +59,17 @@ function AppIcon({ model }: { model: any }) {
 function LandingPage() {
   const [search, setSearch] = useState("");
   const { data: publicSettings } = usePublicSettings();
+  const { t } = useLanguage();
+
+  const categoryLabel: Record<string, string> = {
+    models:  t.cat_chat,
+    images:  t.cat_images,
+    videos:  t.cat_videos,
+    audio:   t.cat_audio,
+    writing: t.cat_writing,
+    code:    t.cat_code,
+    agents:  t.cat_agents,
+  };
 
   const { data: categories, isLoading: isLoadingCats } = useListCategories();
   const { data: allModels, isLoading: isLoadingModels } = useListModels({
@@ -112,8 +113,8 @@ function LandingPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.05 }}
           >
-            SIN JAPAN AI で<br />
-            <span className="text-black/50">すべての AI がつかえる。</span>
+            {t.hero_title1}<br />
+            <span className="text-black/50">{t.hero_title2}</span>
           </motion.h1>
 
           <motion.p
@@ -122,8 +123,7 @@ function LandingPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.15 }}
           >
-            ChatGPT・Claude・Gemini・Grok etc…<br />
-            チャット、画像生成、動画生成、AIエージェントまで。すべてを一つのインターフェースで。
+            {t.hero_subtitle}
           </motion.p>
 
           <motion.div
@@ -168,7 +168,7 @@ function LandingPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.25 }}
           >
-            何を検索しましょうか？
+            {t.search_heading}
           </motion.h2>
 
           <motion.div
@@ -180,7 +180,7 @@ function LandingPage() {
             <div className="rounded-2xl border border-black/12 bg-white shadow-sm flex items-center px-5 py-4 gap-3">
               <input
                 className="flex-1 text-base border-0 outline-none bg-transparent placeholder:text-black/30"
-                placeholder="チャット、画像生成、動画生成、エージェントを検索..."
+                placeholder={t.search_placeholder}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -200,12 +200,12 @@ function LandingPage() {
         {filtered !== null ? (
           <div>
             <p className="text-sm text-black/40 mb-6">
-              「{search}」の検索結果 — {filtered.length} 件
+              {t.search_results.replace("{q}", search).replace("{n}", String(filtered.length))}
             </p>
             {filtered.length === 0 ? (
               <div className="py-20 text-center text-black/30 flex flex-col items-center">
                 <Search className="w-8 h-8 mb-3 opacity-30" />
-                <p>該当するモデルが見つかりませんでした。</p>
+                <p>{t.no_results}</p>
               </div>
             ) : (
               <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 gap-x-4 gap-y-6">
@@ -269,7 +269,7 @@ function LandingPage() {
                     <h2 className="text-base font-semibold text-black">{label}</h2>
                     <Link href={path}>
                       <span className="text-sm text-black/40 hover:text-black transition-colors flex items-center gap-0.5 cursor-pointer">
-                        全てを見る <ChevronRight className="w-3.5 h-3.5" />
+                        {t.see_all} <ChevronRight className="w-3.5 h-3.5" />
                       </span>
                     </Link>
                   </div>
