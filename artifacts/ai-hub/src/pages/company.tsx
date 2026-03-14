@@ -18,22 +18,24 @@ export default function Company() {
               <dl className="space-y-5">
                 <div className="flex gap-8">
                   <dt className="w-36 flex-shrink-0 text-sm text-black/40">会社名</dt>
-                  <dd className="text-sm text-black">SIN JAPAN AI 株式会社</dd>
-                </div>
-                <div className="flex gap-8">
-                  <dt className="w-36 flex-shrink-0 text-sm text-black/40">設立</dt>
-                  <dd className="text-sm text-black">2024年</dd>
+                  <dd className="text-sm text-black">SIN JAPAN LLC</dd>
                 </div>
                 <div className="flex gap-8">
                   <dt className="w-36 flex-shrink-0 text-sm text-black/40">所在地</dt>
-                  <dd className="text-sm text-black">東京都</dd>
+                  <dd className="text-sm text-black">〒243-0303　神奈川県愛甲郡愛川町中津7287</dd>
                 </div>
                 <div className="flex gap-8">
-                  <dt className="w-36 flex-shrink-0 text-sm text-black/40">事業内容</dt>
-                  <dd className="text-sm text-black">AIサービスの開発・提供</dd>
+                  <dt className="w-36 flex-shrink-0 text-sm text-black/40">TEL</dt>
+                  <dd className="text-sm text-black">
+                    <a href="tel:0462122325" className="hover:underline">046-212-2325</a>
+                  </dd>
                 </div>
                 <div className="flex gap-8">
-                  <dt className="w-36 flex-shrink-0 text-sm text-black/40">メール</dt>
+                  <dt className="w-36 flex-shrink-0 text-sm text-black/40">FAX</dt>
+                  <dd className="text-sm text-black">046-212-2326</dd>
+                </div>
+                <div className="flex gap-8">
+                  <dt className="w-36 flex-shrink-0 text-sm text-black/40">Mail</dt>
                   <dd className="text-sm text-black">
                     <a href="mailto:info@sinjapan.jp" className="hover:underline">info@sinjapan.jp</a>
                   </dd>
