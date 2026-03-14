@@ -3,7 +3,7 @@ import { format } from "date-fns";
 import { ja } from "date-fns/locale";
 import { useAuth } from "@/hooks/use-auth";
 import { useGetCreditWallet, useGetCurrentSubscription, useUpdateUserProfile } from "@workspace/api-client-react";
-import { AppLayout } from "@/components/layout";
+import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,8 +43,8 @@ export default function Profile() {
   if (!user) return null;
 
   return (
-    <AppLayout>
-      <div className="container mx-auto px-4 md:px-6 py-10 max-w-4xl">
+    <AppSidebarLayout>
+      <div className="max-w-4xl mx-auto px-4 py-8">
         <h1 className="text-2xl font-bold mb-7 text-black">アカウント設定</h1>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -189,6 +189,6 @@ export default function Profile() {
           </div>
         </div>
       </div>
-    </AppLayout>
+    </AppSidebarLayout>
   );
 }

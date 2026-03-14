@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { Link, useLocation } from "wouter"; // useLocation still needed for AdminLayout
+import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { 
@@ -13,6 +13,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Bot, Box, User, Settings, LogOut, LayoutDashboard, Zap, Activity, CreditCard } from "lucide-react";
 import { useGetCreditWallet } from "@workspace/api-client-react";
+import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const { user, logout, isAuthenticated } = useAuth();
@@ -141,36 +142,29 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     { href: "/admin/settings", label: "設定", icon: Settings },
   ];
 
+  const adminNav = (
+    <div className="flex items-center gap-0.5">
+      {adminLinks.map((link) => {
+        const isActive = location === link.href;
+        return (
+          <Link key={link.href} href={link.href}>
+            <button className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              isActive ? "bg-black/8 text-black" : "text-black/40 hover:text-black hover:bg-black/5"
+            }`}>
+              <link.icon className="w-3.5 h-3.5" />
+              {link.label}
+            </button>
+          </Link>
+        );
+      })}
+    </div>
+  );
+
   return (
-    <AppLayout>
-      <div className="flex h-[calc(100vh-4rem)]">
-        <aside className="w-56 border-r border-border flex-shrink-0 flex flex-col py-5">
-          <div className="px-4 mb-5">
-            <h2 className="text-sm font-semibold text-black/50 uppercase tracking-wider">管理画面</h2>
-          </div>
-          <nav className="flex-1 px-3 space-y-0.5">
-            {adminLinks.map((link) => {
-              const isActive = location === link.href;
-              return (
-                <Link key={link.href} href={link.href}>
-                  <Button
-                    variant={isActive ? "secondary" : "ghost"}
-                    className={`w-full justify-start gap-3 text-sm ${isActive ? 'bg-black/10 text-black' : 'text-black/50 hover:text-black hover:bg-black/5'}`}
-                  >
-                    <link.icon className="w-4 h-4" />
-                    {link.label}
-                  </Button>
-                </Link>
-              );
-            })}
-          </nav>
-        </aside>
-        <div className="flex-1 overflow-auto bg-background">
-          <div className="p-6 md:p-8 max-w-7xl mx-auto">
-            {children}
-          </div>
-        </div>
+    <AppSidebarLayout headerLeft={adminNav}>
+      <div className="p-6 md:p-8 max-w-7xl mx-auto">
+        {children}
       </div>
-    </AppLayout>
+    </AppSidebarLayout>
   );
 }

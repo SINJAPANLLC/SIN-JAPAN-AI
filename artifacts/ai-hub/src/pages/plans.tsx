@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle, Zap, Star, Building2, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 
 const planIcons: Record<string, any> = {
   free: Zap,
@@ -35,8 +36,8 @@ export default function Plans() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-5xl mx-auto px-4 py-12">
+    <AppSidebarLayout>
+      <div className="max-w-5xl mx-auto px-4 py-8">
         <div className="text-center mb-12">
           <h1 className="text-4xl font-bold text-foreground mb-3">シンプルな料金体系</h1>
           <p className="text-black/40 text-lg">無料で始めて、成長に合わせてスケール。</p>
@@ -103,6 +104,6 @@ export default function Plans() {
           すべてのプランに 24 時間稼働保証・API アクセス・データプライバシーが含まれます。いつでもキャンセル可能。
         </div>
       </div>
-    </div>
+    </AppSidebarLayout>
   );
 }

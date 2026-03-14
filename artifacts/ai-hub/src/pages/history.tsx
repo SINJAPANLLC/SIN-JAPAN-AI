@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Activity, MessageSquare, Image, Video, Bot, Clock } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ja } from "date-fns/locale";
+import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 
 const requestTypeIcon = (type: string) => {
   if (type === "chat") return <MessageSquare className="w-4 h-4" />;
@@ -40,18 +41,20 @@ export default function History() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center">
-          <h2 className="text-lg font-semibold mb-3 text-black">利用履歴を確認するにはログインが必要です</h2>
-          <Button onClick={() => navigate("/login")} className="bg-black text-foreground hover:bg-black/90">ログイン</Button>
+      <AppSidebarLayout>
+        <div className="flex items-center justify-center h-full">
+          <div className="text-center">
+            <h2 className="text-lg font-semibold mb-3 text-black">利用履歴を確認するにはログインが必要です</h2>
+            <Button onClick={() => navigate("/login")} className="bg-black text-foreground hover:bg-black/90">ログイン</Button>
+          </div>
         </div>
-      </div>
+      </AppSidebarLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-4xl mx-auto px-4 py-12">
+    <AppSidebarLayout>
+      <div className="max-w-4xl mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
             <Activity className="w-6 h-6 text-black/60" />
@@ -110,6 +113,6 @@ export default function History() {
           </div>
         )}
       </div>
-    </div>
+    </AppSidebarLayout>
   );
 }
