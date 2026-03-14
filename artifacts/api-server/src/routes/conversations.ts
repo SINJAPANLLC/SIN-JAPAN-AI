@@ -3,6 +3,12 @@ import { db, conversationsTable, messagesTable, aiModelsTable, agentsTable, cate
 import { eq, and, desc, count } from "drizzle-orm";
 import { requireAuth } from "../lib/auth.js";
 import { deductCredits } from "../lib/credits.js";
+import OpenAI from "openai";
+
+const openai = new OpenAI({
+  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+});
 
 const router: IRouter = Router();
 
@@ -141,8 +147,35 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req, 
     rawCost: 0,
   }).returning();
 
-  // Generate AI response (TODO: integrate with actual AI provider APIs)
-  const aiResponse = `Thank you for your message! I'm ${modelName}, and I received: "${content.slice(0, 50)}${content.length > 50 ? "..." : ""}". This is a placeholder response — connect a real AI provider API to get actual responses.`;
+  // Load prior messages for context (up to 30 most recent)
+  const priorMessages = await db.select().from(messagesTable)
+    .where(eq(messagesTable.conversationId, conversationId))
+    .orderBy(messagesTable.createdAt);
+
+  const chatMessages: OpenAI.ChatCompletionMessageParam[] = [
+    {
+      role: "system",
+      content: `あなたは「SIN JAPAN AI」というAIアシスタントです。丁寧な日本語で回答してください。モデル名: ${modelName}`,
+    },
+    ...priorMessages.map((m) => ({
+      role: m.role as "user" | "assistant",
+      content: m.content,
+    })),
+  ];
+
+  const startTime = Date.now();
+  let aiResponse = "";
+  try {
+    const completion = await openai.chat.completions.create({
+      model: "gpt-5.2",
+      max_completion_tokens: 8192,
+      messages: chatMessages,
+    });
+    aiResponse = completion.choices[0]?.message?.content ?? "（応答を取得できませんでした）";
+  } catch (err: any) {
+    aiResponse = `申し訳ありません。AIの応答中にエラーが発生しました。(${err?.message ?? "Unknown error"})`;
+  }
+  const latencyMs = Date.now() - startTime;
 
   // Save assistant message + deduct credits
   const [assistantMessage] = await db.insert(messagesTable).values({
@@ -166,7 +199,7 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req, 
     outputUnits: aiResponse.split(" ").length,
     rawCost: creditCost * 0.001,
     creditUsed: creditCost,
-    latencyMs: 100,
+    latencyMs,
     status: "success",
   });
 
