@@ -35,6 +35,7 @@ import Help from "./pages/help";
 import Terms from "./pages/terms";
 import Privacy from "./pages/privacy";
 import ForgotPassword from "./pages/forgot-password";
+import OAuthCallback from "./pages/oauth-callback";
 import NotFound from "./pages/not-found";
 
 const queryClient = new QueryClient({
@@ -63,6 +64,7 @@ function Router() {
       <Route path="/terms" component={Terms} />
       <Route path="/privacy" component={Privacy} />
       <Route path="/forgot-password" component={ForgotPassword} />
+      <Route path="/oauth-callback" component={OAuthCallback} />
 
       {/* Protected AI Feature Routes */}
       <Route path="/chat">

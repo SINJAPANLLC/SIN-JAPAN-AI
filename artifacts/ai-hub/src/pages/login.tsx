@@ -5,7 +5,6 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
-import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/language-context";
 
 function GoogleIcon() {
@@ -40,7 +39,6 @@ function MicrosoftIcon() {
 
 export default function Login() {
   const { login } = useAuth();
-  const { toast } = useToast();
   const { t } = useLanguage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -62,8 +60,8 @@ export default function Login() {
     }
   };
 
-  const handleSocial = (provider: string) => {
-    toast({ title: `${provider}ログインは近日公開予定です` });
+  const handleSocial = (provider: "google" | "apple" | "microsoft") => {
+    window.location.href = `${window.location.origin}/api/auth/oauth/${provider}/redirect`;
   };
 
   return (
@@ -88,21 +86,21 @@ export default function Login() {
 
         <div className="space-y-3 mb-6">
           <button
-            onClick={() => handleSocial("Google")}
+            onClick={() => handleSocial("google")}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-black/12 bg-white hover:bg-black/3 transition-colors text-sm text-black font-medium"
           >
             <GoogleIcon />
             {t.continue_google}
           </button>
           <button
-            onClick={() => handleSocial("Apple")}
+            onClick={() => handleSocial("apple")}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-black/12 bg-white hover:bg-black/3 transition-colors text-sm text-black font-medium"
           >
             <AppleIcon />
             {t.continue_apple}
           </button>
           <button
-            onClick={() => handleSocial("Microsoft")}
+            onClick={() => handleSocial("microsoft")}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-black/12 bg-white hover:bg-black/3 transition-colors text-sm text-black font-medium"
           >
             <MicrosoftIcon />

@@ -13,6 +13,7 @@ import usageRouter from "./usage.js";
 import integrationsRouter from "./integrations.js";
 import usersRouter from "./users.js";
 import adminRouter from "./admin.js";
+import oauthRouter from "./oauth.js";
 import { db, systemSettingsTable } from "@workspace/db";
 import { inArray } from "drizzle-orm";
 
@@ -56,5 +57,6 @@ router.use(usageRouter);
 router.use(integrationsRouter);
 router.use(usersRouter);
 router.use(adminRouter);
+router.use(oauthRouter);
 
 export default router;

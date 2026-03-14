@@ -17,6 +17,7 @@ interface AuthContextType {
   login: (data: LoginBody) => Promise<void>;
   register: (data: RegisterBody) => Promise<void>;
   logout: () => Promise<void>;
+  loginWithToken: (token: string) => Promise<void>;
   isAuthenticated: boolean;
 }
 
@@ -86,6 +87,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const handleLoginWithToken = async (token: string) => {
+    localStorage.setItem("token", token);
+    setIsAuthenticated(true);
+    await refetch();
+  };
+
   const handleLogout = async () => {
     try {
       await logoutMutation.mutateAsync();
@@ -107,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login: handleLogin,
         register: handleRegister,
         logout: handleLogout,
+        loginWithToken: handleLoginWithToken,
         isAuthenticated
       }}
     >
