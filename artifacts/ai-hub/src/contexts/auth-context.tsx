@@ -1,0 +1,118 @@
+import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { useLocation } from "wouter";
+import {
+  useLogin,
+  useRegister,
+  useLogout,
+  useGetMe,
+  type User,
+  type LoginBody,
+  type RegisterBody,
+} from "@workspace/api-client-react";
+import { useToast } from "@/hooks/use-toast";
+
+export interface AuthContextType {
+  user: User | null;
+  isLoading: boolean;
+  login: (data: LoginBody) => Promise<void>;
+  register: (data: RegisterBody) => Promise<void>;
+  logout: () => Promise<void>;
+  loginWithToken: (token: string) => Promise<void>;
+  isAuthenticated: boolean;
+}
+
+export const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+
+  const hasToken = typeof window !== "undefined" ? !!localStorage.getItem("token") : false;
+  const [isAuthenticated, setIsAuthenticated] = useState(hasToken);
+
+  const { data: user, isLoading: isUserLoading, refetch } = useGetMe({
+    query: {
+      enabled: isAuthenticated,
+      retry: false,
+    },
+  });
+
+  const loginMutation = useLogin();
+  const registerMutation = useRegister();
+  const logoutMutation = useLogout();
+
+  useEffect(() => {
+    if (isAuthenticated && !isUserLoading && !user) {
+      setIsAuthenticated(false);
+      localStorage.removeItem("token");
+    }
+  }, [user, isUserLoading, isAuthenticated]);
+
+  const handleLogin = async (data: LoginBody) => {
+    try {
+      const response = await loginMutation.mutateAsync({ data });
+      localStorage.setItem("token", response.token);
+      setIsAuthenticated(true);
+      await refetch();
+      setLocation("/");
+    } catch (err: any) {
+      toast({
+        title: "Login failed",
+        description: err.message || "Please check your credentials.",
+        variant: "destructive",
+      });
+      throw err;
+    }
+  };
+
+  const handleRegister = async (data: RegisterBody) => {
+    try {
+      const response = await registerMutation.mutateAsync({ data });
+      localStorage.setItem("token", response.token);
+      setIsAuthenticated(true);
+      await refetch();
+      setLocation("/");
+    } catch (err: any) {
+      toast({
+        title: "Registration failed",
+        description: err.message || "Please try again.",
+        variant: "destructive",
+      });
+      throw err;
+    }
+  };
+
+  const handleLoginWithToken = async (token: string) => {
+    localStorage.setItem("token", token);
+    setIsAuthenticated(true);
+    await refetch();
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logoutMutation.mutateAsync();
+    } catch (e) {
+      // Ignore errors on logout
+    } finally {
+      localStorage.removeItem("token");
+      setIsAuthenticated(false);
+      setLocation("/login");
+    }
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user: user || null,
+        isLoading: isUserLoading && isAuthenticated,
+        login: handleLogin,
+        register: handleRegister,
+        logout: handleLogout,
+        loginWithToken: handleLoginWithToken,
+        isAuthenticated,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
