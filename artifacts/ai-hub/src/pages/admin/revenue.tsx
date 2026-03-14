@@ -483,44 +483,6 @@ export default function AdminRevenue() {
               ))}
             </div>
           </div>
-
-          {/* キャッシュフローチャート */}
-          <div className="bg-white border border-black/8 rounded-2xl p-6">
-            <div className="flex items-center justify-between mb-1">
-              <h3 className="text-sm font-semibold text-black">12ヶ月キャッシュフロー予測</h3>
-              <span className="text-xs text-black/35 bg-black/5 px-2 py-0.5 rounded-full">月+8%成長想定</span>
-            </div>
-            <p className="text-xs text-black/35 mb-5">現在の設定をベースに月8%のユーザー成長を仮定</p>
-
-            <div className="h-[220px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={cfCumData} margin={{ top: 4, right: 4, left: -12, bottom: 0 }}>
-                  <XAxis dataKey="month" stroke="rgba(0,0,0,0.12)" fontSize={11} tickLine={false} axisLine={false} />
-                  <YAxis stroke="rgba(0,0,0,0.12)" fontSize={10} tickLine={false} axisLine={false} tickFormatter={v => `¥${(v/1000).toFixed(0)}k`} />
-                  <Tooltip contentStyle={{ background: '#fff', border: '1px solid rgba(0,0,0,0.08)', borderRadius: 12, fontSize: 11 }}
-                    formatter={(v: any, name: string) => [fmt(v), name==="gross"?"売上":name==="fees"?"P/F手数料":name==="api"?"API原価":name==="net"?"純利益":"累積利益"]} />
-                  <Legend formatter={(v: string) => ({ gross:"売上", fees:"P/F手数料", api:"API原価", net:"純利益" }[v] || v)} />
-                  <Bar dataKey="gross" fill="#e5e7eb" radius={[3,3,0,0]} />
-                  <Bar dataKey="fees"  fill="#9ca3af" radius={[3,3,0,0]} />
-                  <Bar dataKey="api"   fill="#fcd34d" radius={[3,3,0,0]} />
-                  <Line type="monotone" dataKey="net" stroke="#000" strokeWidth={2.5} dot={{ fill:"#000", r:3 }} />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="mt-4 grid grid-cols-3 gap-3">
-              {[
-                { label: "12ヶ月累積収益", value: fmt(cfCumData[11].cum) },
-                { label: "12ヶ月累積売上", value: fmt(cfData.reduce((s,r)=>s+r.gross,0)) },
-                { label: "12ヶ月P/F手数料", value: fmt(cfData.reduce((s,r)=>s+r.fees,0)) },
-              ].map((item, i) => (
-                <div key={i} className="bg-black/3 rounded-xl p-3 text-center">
-                  <div className="text-[11px] text-black/40 mb-0.5">{item.label}</div>
-                  <div className={`text-base font-bold ${i===0&&cfCumData[11].cum<0?"text-red-500":"text-black"}`}>{item.value}</div>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       )}
 
