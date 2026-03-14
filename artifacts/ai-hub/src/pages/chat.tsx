@@ -601,7 +601,7 @@ export default function Chat() {
                   </div>
                 </div>
                 <p className="text-center text-xs text-black/20 mt-3">
-                  AI Hub は誤情報を含む場合があります。重要な情報は必ず確認してください。
+                  SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。
                 </p>
               </motion.div>
             </div>
@@ -716,7 +716,7 @@ export default function Chat() {
                 </div>
               </div>
               <p className="text-center text-xs text-black/20 mt-2">
-                AI Hub は誤情報を含む場合があります。重要な情報は必ず確認してください。
+                SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。
               </p>
             </div>
           </div>
