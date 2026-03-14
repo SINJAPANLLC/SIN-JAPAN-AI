@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useState, useMemo } from "react";
 import { AppLayout } from "@/components/layout";
 import { useAuth } from "@/hooks/use-auth";
+import { usePublicSettings } from "@/hooks/use-public-settings";
 
 
 const categoryLabel: Record<string, string> = {
@@ -67,6 +68,7 @@ function AppIcon({ model }: { model: any }) {
 
 function LandingPage() {
   const [search, setSearch] = useState("");
+  const { data: publicSettings } = usePublicSettings();
 
   const { data: categories, isLoading: isLoadingCats } = useListCategories();
   const { data: allModels, isLoading: isLoadingModels } = useListModels({
@@ -131,7 +133,9 @@ function LandingPage() {
             transition={{ duration: 0.4, delay: 0.2 }}
           >
             <a
-              href="#"
+              href={publicSettings?.link_app_store || "#"}
+              target={publicSettings?.link_app_store ? "_blank" : undefined}
+              rel="noopener noreferrer"
               className="flex items-center gap-3 bg-black text-white rounded-xl px-5 py-3 hover:bg-black/85 transition-colors select-none"
             >
               <svg viewBox="0 0 814 1000" className="w-6 h-6 fill-white flex-shrink-0" xmlns="http://www.w3.org/2000/svg">
@@ -143,7 +147,9 @@ function LandingPage() {
               </div>
             </a>
             <a
-              href="#"
+              href={publicSettings?.link_google_play || "#"}
+              target={publicSettings?.link_google_play ? "_blank" : undefined}
+              rel="noopener noreferrer"
               className="flex items-center gap-3 bg-black text-white rounded-xl px-5 py-3 hover:bg-black/85 transition-colors select-none"
             >
               <svg viewBox="0 0 24 24" className="w-6 h-6 fill-white flex-shrink-0" xmlns="http://www.w3.org/2000/svg">

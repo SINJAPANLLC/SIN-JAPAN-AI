@@ -6,10 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Settings, Flag, Save, Loader2 } from "lucide-react";
+import { Settings, Flag, Save, Loader2, Link2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { AdminLayout } from "@/components/layout";
+import { usePublicSettings } from "@/hooks/use-public-settings";
 
 const SETTING_LABELS: Record<string, { label: string; description: string }> = {
   app_name:          { label: "アプリ名",             description: "プラットフォームの表示名" },
@@ -28,6 +29,17 @@ const FLAG_LABELS: Record<string, { label: string; description: string }> = {
   maintenance_banner:    { label: "メンテナンスバナー表示", description: "サイト上部にメンテナンス予告を表示" },
 };
 
+const SOCIAL_LINK_FIELDS: Array<{ key: string; label: string; placeholder: string }> = [
+  { key: "social_x",        label: "X (Twitter)",  placeholder: "https://x.com/yourhandle" },
+  { key: "social_youtube",  label: "YouTube",      placeholder: "https://youtube.com/@yourchannel" },
+  { key: "social_linkedin", label: "LinkedIn",     placeholder: "https://linkedin.com/company/yourcompany" },
+  { key: "social_instagram",label: "Instagram",    placeholder: "https://instagram.com/yourhandle" },
+  { key: "social_tiktok",   label: "TikTok",       placeholder: "https://tiktok.com/@yourhandle" },
+  { key: "social_discord",  label: "Discord",      placeholder: "https://discord.gg/yourserver" },
+  { key: "link_app_store",  label: "App Store",    placeholder: "https://apps.apple.com/app/..." },
+  { key: "link_google_play",label: "Google Play",  placeholder: "https://play.google.com/store/apps/..." },
+];
+
 export default function AdminSettings() {
   const { user } = useAuth();
   const [, navigate] = useLocation();
@@ -37,6 +49,7 @@ export default function AdminSettings() {
   if (user?.role !== "admin") { navigate("/"); return null; }
 
   const { data: settings } = useAdminListSettings();
+  const { data: publicSettings } = usePublicSettings();
   const { data: featureFlags } = useAdminListFeatureFlags();
   const updateSetting = useAdminUpdateSetting();
   const updateFlag = useAdminUpdateFeatureFlag();
@@ -50,6 +63,7 @@ export default function AdminSettings() {
     setSaving(key);
     try {
       await updateSetting.mutateAsync({ data: { key, value: v } });
+      queryClient.invalidateQueries({ queryKey: ["public-settings"] });
       queryClient.invalidateQueries();
       toast({ title: "設定を保存しました" });
     } catch (e: any) {
@@ -114,6 +128,44 @@ export default function AdminSettings() {
                     </Button>
                   </div>
                 )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* SNS / アプリリンク */}
+      <div className="bg-white border border-black/8 rounded-2xl p-6 mb-5">
+        <h2 className="font-semibold text-sm text-black/60 mb-1 flex items-center gap-2"><Link2 className="w-4 h-4" /> SNS・アプリリンク</h2>
+        <p className="text-xs text-black/30 mb-5">LP フッターとアプリストアボタンのリンク先URL</p>
+        <div className="space-y-5">
+          {SOCIAL_LINK_FIELDS.map(({ key, label, placeholder }) => {
+            const current = publicSettings?.[key as keyof typeof publicSettings] ?? "";
+            const edited = settingValues[key];
+            const displayValue = edited !== undefined ? edited : current;
+            const isDirty = edited !== undefined && edited !== current;
+            return (
+              <div key={key} className="flex items-center justify-between gap-4 border-b border-black/5 pb-5 last:border-0 last:pb-0">
+                <div className="w-28 flex-shrink-0">
+                  <Label className="text-sm font-medium text-black/70">{label}</Label>
+                </div>
+                <div className="flex items-center gap-2 flex-1 min-w-0">
+                  <Input
+                    value={displayValue}
+                    placeholder={placeholder}
+                    onChange={e => setSettingValues(prev => ({ ...prev, [key]: e.target.value }))}
+                    className="flex-1 bg-black/5 border-black/10 text-foreground text-sm min-w-0"
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-black/15 text-black/40 hover:text-black hover:bg-black/5 w-9 flex-shrink-0"
+                    onClick={() => handleSaveSetting(key)}
+                    disabled={saving === key || !isDirty}
+                  >
+                    {saving === key ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                  </Button>
+                </div>
               </div>
             );
           })}

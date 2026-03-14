@@ -13,8 +13,34 @@ import usageRouter from "./usage.js";
 import integrationsRouter from "./integrations.js";
 import usersRouter from "./users.js";
 import adminRouter from "./admin.js";
+import { db, systemSettingsTable } from "@workspace/db";
+import { inArray } from "drizzle-orm";
 
 const router: IRouter = Router();
+
+const PUBLIC_SETTING_KEYS = [
+  "app_name",
+  "social_x",
+  "social_youtube",
+  "social_linkedin",
+  "social_instagram",
+  "social_tiktok",
+  "social_discord",
+  "link_app_store",
+  "link_google_play",
+];
+
+router.get("/public/settings", async (_req, res): Promise<void> => {
+  const rows = await db
+    .select()
+    .from(systemSettingsTable)
+    .where(inArray(systemSettingsTable.key, PUBLIC_SETTING_KEYS));
+  const result: Record<string, string> = {};
+  for (const row of rows) {
+    result[row.key] = row.value ?? "";
+  }
+  res.json(result);
+});
 
 router.use(healthRouter);
 router.use(authRouter);
