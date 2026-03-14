@@ -211,7 +211,7 @@ export default function ImageGen() {
           <textarea
             ref={textareaRef}
             rows={1}
-            placeholder="画像のプロンプトを入力..."
+            placeholder="メッセージを入力..."
             value={prompt}
             onChange={handleTextareaChange}
             onKeyDown={handleKeyDown}
@@ -353,11 +353,8 @@ export default function ImageGen() {
                 transition={{ duration: 0.35 }}
                 className="mb-6 flex flex-col items-center gap-2"
               >
-                <div className="w-12 h-12 rounded-2xl border border-black/8 flex items-center justify-center mb-2">
-                  <Wand2 className="w-6 h-6 text-black/30" />
-                </div>
-                <h1 className="text-2xl font-semibold text-black">どんな画像を生成しますか？</h1>
-                <p className="text-sm text-black/30">プロンプトを入力して AI に画像を生成させましょう</p>
+                <h1 className="text-2xl font-semibold text-black">どんな画像をつくりますか？</h1>
+                <p className="text-sm text-black/30">AIと会話して画像を生成しましょう</p>
               </motion.div>
 
               <motion.div
