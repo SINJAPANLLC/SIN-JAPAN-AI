@@ -128,7 +128,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </main>
 
-      <footer className="border-t border-black/8 px-4 md:px-8 py-4 flex items-center justify-between gap-4 bg-background">
+      <footer className="border-t border-black/8 px-4 md:px-8 py-4 flex items-center justify-between gap-4 bg-background relative">
         <div className="flex items-center gap-4">
           <a href="#" aria-label="X" className="text-black/40 hover:text-black transition-colors">
             <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.73-8.835L1.254 2.25H8.08l4.259 5.631 5.905-5.631zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
@@ -153,7 +153,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </a>
         </div>
 
-        <p className="text-xs text-black/40 text-center">
+        <p className="text-xs text-black/40 absolute left-1/2 -translate-x-1/2">
           SIN JAPAN AI © 2024–2026 &nbsp;·&nbsp; <a href="#" className="hover:text-black transition-colors">Cookieを管理する</a>
         </p>
 
