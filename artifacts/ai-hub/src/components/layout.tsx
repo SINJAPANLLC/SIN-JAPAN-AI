@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Bot, Box, User, Settings, LogOut, LayoutDashboard, Zap, Activity, CreditCard } from "lucide-react";
+import { Bot, Box, User, Settings, LogOut, LayoutDashboard, Zap, Activity, CreditCard, Code2, HelpCircle } from "lucide-react";
 import { useGetCreditWallet } from "@workspace/api-client-react";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 
@@ -79,7 +79,25 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   <Link href="/plans">
                     <DropdownMenuItem className="cursor-pointer">
                       <CreditCard className="mr-2 h-4 w-4" />
-                      <span>プラン・料金</span>
+                      <span>料金プラン</span>
+                    </DropdownMenuItem>
+                  </Link>
+                  <Link href="/developer">
+                    <DropdownMenuItem className="cursor-pointer">
+                      <Code2 className="mr-2 h-4 w-4" />
+                      <span>開発者</span>
+                    </DropdownMenuItem>
+                  </Link>
+                  <Link href="/settings">
+                    <DropdownMenuItem className="cursor-pointer">
+                      <Settings className="mr-2 h-4 w-4" />
+                      <span>設定</span>
+                    </DropdownMenuItem>
+                  </Link>
+                  <Link href="/help">
+                    <DropdownMenuItem className="cursor-pointer">
+                      <HelpCircle className="mr-2 h-4 w-4" />
+                      <span>ヘルプ</span>
                     </DropdownMenuItem>
                   </Link>
                   <Link href="/history">

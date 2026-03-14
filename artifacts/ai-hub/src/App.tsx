@@ -27,6 +27,8 @@ import AdminUsers from "./pages/admin/users";
 import AdminSettings from "./pages/admin/settings";
 import Company from "./pages/company";
 import Settings from "./pages/settings";
+import Developer from "./pages/developer";
+import Help from "./pages/help";
 import Terms from "./pages/terms";
 import Privacy from "./pages/privacy";
 import ForgotPassword from "./pages/forgot-password";
@@ -106,6 +108,12 @@ function Router() {
       </Route>
       <Route path="/settings">
         <ProtectedRoute component={Settings} />
+      </Route>
+      <Route path="/developer">
+        <ProtectedRoute component={Developer} />
+      </Route>
+      <Route path="/help">
+        <ProtectedRoute component={Help} />
       </Route>
 
       {/* Protected Admin Routes */}
