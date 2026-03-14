@@ -77,10 +77,7 @@ export default function Register() {
         className="w-full max-w-sm"
       >
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-black mb-2">アカウントを作成</h1>
-          <p className="text-sm text-black/40 leading-relaxed">
-            無料で始めて、すべての AI にアクセスできます。
-          </p>
+          <h1 className="text-2xl font-bold text-black">新規登録</h1>
         </div>
 
         <div className="space-y-3 mb-6">

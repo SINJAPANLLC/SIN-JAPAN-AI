@@ -81,10 +81,7 @@ export default function Login() {
         className="w-full max-w-sm"
       >
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-black mb-2">ログインまたはサインアップ</h1>
-          <p className="text-sm text-black/40 leading-relaxed">
-            よりスマートな回答が得られ、ファイルや画像の<br />アップロードなどの機能を利用できます。
-          </p>
+          <h1 className="text-2xl font-bold text-black">ログイン</h1>
         </div>
 
         <div className="space-y-3 mb-6">
