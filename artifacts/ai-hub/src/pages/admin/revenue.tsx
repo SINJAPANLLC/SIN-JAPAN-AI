@@ -11,17 +11,16 @@ import {
 
 const PLAN_DEFS = [
   { slug: "free",       name: "無料",             price: 0,     credits: 100,   key: "free"       as const },
-  { slug: "starter",    name: "スターター",       price: 1980,  credits: 1000,  key: "starter"    as const },
+  { slug: "starter",    name: "スターター",       price: 1980,  credits: 2000,  key: "starter"    as const },
   { slug: "pro",        name: "プロ",             price: 4980,  credits: 5000,  key: "pro"        as const },
-  { slug: "enterprise", name: "エンタープライズ", price: 19800, credits: 20000, key: "enterprise" as const },
+  { slug: "enterprise", name: "エンタープライズ", price: 19800, credits: 30000, key: "enterprise" as const },
 ];
 
 const CREDIT_PACKAGES = [
-  { credits: 100,  amountYen: 500   },
-  { credits: 300,  amountYen: 1200  },
-  { credits: 700,  amountYen: 2500  },
-  { credits: 1500, amountYen: 4800  },
-  { credits: 3500, amountYen: 9800  },
+  { credits: 500,   amountYen: 1480  },
+  { credits: 1500,  amountYen: 3980  },
+  { credits: 5000,  amountYen: 10800 },
+  { credits: 15000, amountYen: 24800 },
 ];
 
 const PLATFORMS = {
