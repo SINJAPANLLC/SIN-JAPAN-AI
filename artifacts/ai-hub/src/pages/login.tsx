@@ -154,10 +154,16 @@ export default function Login() {
           </Link>
         </p>
 
-        <p className="text-center text-xs text-black/25 mt-6">
-          <a href="#" className="hover:underline">利用規約</a>
+        <p className="text-center text-xs text-black/40 mt-4">
+          <Link href="/forgot-password" className="hover:text-black transition-colors">
+            パスワードを忘れた方
+          </Link>
+        </p>
+
+        <p className="text-center text-xs text-black/25 mt-4">
+          <Link href="/terms" className="hover:underline">利用規約</Link>
           {" "}|{" "}
-          <a href="#" className="hover:underline">プライバシーポリシー</a>
+          <Link href="/privacy" className="hover:underline">プライバシーポリシー</Link>
         </p>
       </motion.div>
     </div>

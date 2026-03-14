@@ -26,6 +26,9 @@ import AdminAgents from "./pages/admin/agents";
 import AdminUsers from "./pages/admin/users";
 import AdminSettings from "./pages/admin/settings";
 import Company from "./pages/company";
+import Terms from "./pages/terms";
+import Privacy from "./pages/privacy";
+import ForgotPassword from "./pages/forgot-password";
 import NotFound from "./pages/not-found";
 
 const queryClient = new QueryClient({
@@ -51,6 +54,9 @@ function Router() {
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
       <Route path="/company" component={Company} />
+      <Route path="/terms" component={Terms} />
+      <Route path="/privacy" component={Privacy} />
+      <Route path="/forgot-password" component={ForgotPassword} />
 
       {/* Protected AI Feature Routes */}
       <Route path="/chat">
