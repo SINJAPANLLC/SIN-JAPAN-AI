@@ -8,7 +8,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useState, useMemo } from "react";
 import { AppLayout } from "@/components/layout";
 import { useAuth } from "@/hooks/use-auth";
-import { Button } from "@/components/ui/button";
 
 const providerBrand: Record<string, { bg: string; fg: string; label: string }> = {
   "openai":           { bg: "#000000", fg: "#ffffff", label: "OAI" },
@@ -193,23 +192,6 @@ function LandingPage() {
             </div>
           </motion.div>
 
-          <motion.div
-            className="flex gap-3 mt-6"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.4, delay: 0.3 }}
-          >
-            <Link href="/login">
-              <Button variant="outline" className="border-black/20 text-black hover:bg-black/5">
-                ログイン
-              </Button>
-            </Link>
-            <Link href="/register">
-              <Button className="bg-black text-white hover:bg-black/80">
-                無料で始める
-              </Button>
-            </Link>
-          </motion.div>
         </div>
       </section>
 
