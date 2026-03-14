@@ -137,7 +137,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 <Button variant="ghost" className="text-black/70 hover:text-black hover:bg-black/5 text-sm">ログイン</Button>
               </Link>
               <Link href="/register">
-                <Button className="bg-black text-foreground hover:bg-black/90 text-sm font-medium">
+                <Button className="bg-black text-white hover:bg-black/80 text-sm font-medium">
                   新規登録
                 </Button>
               </Link>

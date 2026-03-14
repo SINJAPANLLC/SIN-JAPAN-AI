@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Search, ChevronRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState, useMemo } from "react";
+import { AppLayout } from "@/components/layout";
 
 const providerBrand: Record<string, { bg: string; fg: string; label: string }> = {
   "openai":           { bg: "#000000", fg: "#ffffff", label: "OAI" },
@@ -142,6 +143,7 @@ export default function Home() {
   }
 
   return (
+    <AppLayout>
     <div className="flex flex-col min-h-[calc(100vh-4rem)]">
       {/* ヒーロー */}
       <section className="relative pt-20 pb-14 overflow-hidden flex items-center justify-center">
@@ -293,5 +295,6 @@ export default function Home() {
         )}
       </section>
     </div>
+    </AppLayout>
   );
 }
