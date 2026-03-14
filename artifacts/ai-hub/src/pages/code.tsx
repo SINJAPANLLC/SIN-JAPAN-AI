@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
@@ -14,9 +14,11 @@ import {
   Image, Video, Mic, FileText, Code2, Cpu,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
   Settings, HelpCircle, Menu, ChevronDown, X, ArrowUp,
-  User as UserIcon, Download, Copy,
+  User as UserIcon, Download, Copy, Play, Monitor, RefreshCw,
+  Check,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+
 const providerBrand: Record<string, { bg: string; label: string }> = {
   openai: { bg: "#000", label: "OAI" }, anthropic: { bg: "#c96442", label: "ANT" },
   google: { bg: "#4285f4", label: "G" },
@@ -51,6 +53,29 @@ function downloadText(text: string, filename: string) {
   URL.revokeObjectURL(url);
 }
 
+interface CodeBlock { lang: string; code: string; }
+function extractCodeBlocks(content: string): CodeBlock[] {
+  const regex = /```(\w*)\n?([\s\S]*?)```/g;
+  const blocks: CodeBlock[] = [];
+  let match;
+  while ((match = regex.exec(content)) !== null) {
+    const code = match[2].trim();
+    if (code) blocks.push({ lang: (match[1] || "text").toLowerCase(), code });
+  }
+  return blocks;
+}
+function canPreview(lang: string) {
+  return ["html", "htm", "svg"].includes(lang);
+}
+const LANG_COLORS: Record<string, string> = {
+  javascript: "#f7df1e", js: "#f7df1e", typescript: "#3178c6", ts: "#3178c6",
+  python: "#3572a5", py: "#3572a5", html: "#e44d26", htm: "#e44d26",
+  css: "#264de4", sql: "#e38c00", json: "#292929", bash: "#4eaa25",
+  sh: "#4eaa25", go: "#00add8", rust: "#dea584", java: "#b07219",
+  cpp: "#f34b7d", c: "#555555", ruby: "#701516", php: "#4f5d95",
+  svg: "#ff9900", text: "#888",
+};
+
 export default function CodePage() {
   const { user, logout, isAuthenticated } = useAuth();
   const [prompt, setPrompt]           = useState("");
@@ -64,6 +89,13 @@ export default function CodePage() {
   const [activeConvId, setActiveConvId] = useState<number | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [pendingMsg, setPendingMsg]   = useState<string | null>(null);
+
+  const [previewBlocks, setPreviewBlocks] = useState<CodeBlock[]>([]);
+  const [activeBlockIdx, setActiveBlockIdx] = useState(0);
+  const [devTab, setDevTab] = useState<"code" | "preview">("code");
+  const [copied, setCopied] = useState(false);
+  const [previewKey, setPreviewKey] = useState(0);
+
   const scrollRef   = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileRef     = useRef<HTMLInputElement>(null);
@@ -85,8 +117,22 @@ export default function CodePage() {
   const msgList = messages ?? [];
   const isStreaming = sendMsg.isPending;
 
+  const activeBlock = previewBlocks[activeBlockIdx] ?? null;
+
   useEffect(() => { if (textModels.length > 0 && !selectedModelId) setSelectedModelId(textModels[0].id.toString()); }, [textModels.length]);
   useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight; }, [msgList.length, isStreaming]);
+
+  useEffect(() => {
+    const aiMsgs = msgList.filter((m: any) => m.role === "assistant");
+    if (aiMsgs.length === 0) { setPreviewBlocks([]); return; }
+    const last = aiMsgs[aiMsgs.length - 1];
+    const blocks = extractCodeBlocks(last.content);
+    if (blocks.length > 0) {
+      setPreviewBlocks(blocks);
+      setActiveBlockIdx(0);
+      setDevTab("code");
+    }
+  }, [msgList.length]);
 
   const handleMic = () => {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -116,6 +162,13 @@ export default function CodePage() {
   const onKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSubmit(); } };
   const onTxa = (e: React.ChangeEvent<HTMLTextAreaElement>) => { setPrompt(e.target.value); e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 180) + "px"; };
 
+  const handleCopy = useCallback(() => {
+    if (!activeBlock) return;
+    navigator.clipboard.writeText(activeBlock.code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  }, [activeBlock]);
+
   const inputBox = (
     <div className="border border-black/12 rounded-2xl bg-white shadow-sm focus-within:border-black/25 focus-within:shadow-md transition-all overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-3">
@@ -136,17 +189,19 @@ export default function CodePage() {
   return (
     <div className="flex h-screen bg-white overflow-hidden">
       <input ref={fileRef} type="file" className="hidden" />
+
+      {/* ── サイドバー ── */}
       <AnimatePresence initial={false}>
         {sidebarOpen && (
-          <motion.aside initial={{ width: 0 }} animate={{ width: 260 }} exit={{ width: 0 }} transition={{ duration: 0.2 }}
+          <motion.aside initial={{ width: 0 }} animate={{ width: 240 }} exit={{ width: 0 }} transition={{ duration: 0.2 }}
             className="flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden" style={{ minWidth: 0 }}>
-            <div className="flex flex-col flex-1 min-w-[260px] overflow-hidden">
+            <div className="flex flex-col flex-1 min-w-[240px] overflow-hidden">
               <div className="flex items-center justify-between px-3 pt-4 pb-2">
                 <Link href="/"><img src={`${import.meta.env.BASE_URL}images/logo-icon.png`} alt="SIN JAPAN AI" className="h-8 w-auto hover:opacity-70 transition-opacity mix-blend-multiply" /></Link>
                 <button onClick={() => setSidebarOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"><Menu className="w-4 h-4" /></button>
               </div>
               <div className="px-2 py-1 space-y-1">
-                <button onClick={() => { setPrompt(""); setShowWelcome(true); setActiveConvId(null); setTimeout(() => textareaRef.current?.focus(), 50); }}
+                <button onClick={() => { setPrompt(""); setShowWelcome(true); setActiveConvId(null); setPreviewBlocks([]); setTimeout(() => textareaRef.current?.focus(), 50); }}
                   className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-black/70 hover:text-black hover:bg-black/6 transition-colors font-medium">
                   <PenSquare className="w-4 h-4" />新しいコード
                 </button>
@@ -192,7 +247,7 @@ export default function CodePage() {
                       className="absolute bottom-full left-2 right-2 mb-1 bg-white border border-black/10 rounded-xl shadow-lg overflow-hidden z-50">
                       {wallet && <div className="px-3 py-2 border-b border-black/6 flex items-center gap-2 text-xs text-black/50"><Zap className="w-3.5 h-3.5" />{wallet.balance.toLocaleString()} クレジット</div>}
                       {[{ href: "/profile", icon: UserIcon, label: "プロフィール" }, { href: "/credits", icon: Zap, label: "クレジット" }, { href: "/plans", icon: CreditCard, label: "料金プラン" }, { href: "/settings", icon: Settings, label: "設定" },
-                          { href: "/help",     icon: HelpCircle,  label: "ヘルプ" }, ...(user?.role === "admin" ? [{ href: "/admin", icon: LayoutDashboard, label: "管理ダッシュボード" }] : [])].map(i => (
+                          { href: "/help", icon: HelpCircle, label: "ヘルプ" }, ...(user?.role === "admin" ? [{ href: "/admin", icon: LayoutDashboard, label: "管理ダッシュボード" }] : [])].map(i => (
                         <Link key={i.href} href={i.href}><button onClick={() => setShowUserMenu(false)} className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-black/70 hover:text-black hover:bg-black/5 transition-colors"><i.icon className="w-4 h-4" />{i.label}</button></Link>
                       ))}
                       <div className="border-t border-black/6" />
@@ -206,7 +261,10 @@ export default function CodePage() {
         )}
       </AnimatePresence>
 
-      <div className="flex-1 flex flex-col min-w-0 bg-white relative">
+      {/* ── メインエリア ── */}
+      <div className="flex-1 flex flex-col min-w-0 bg-white relative overflow-hidden">
+
+        {/* モデル選択オーバーレイ */}
         <AnimatePresence>
           {showModelPanel && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-white z-30 flex flex-col">
@@ -241,7 +299,8 @@ export default function CodePage() {
           )}
         </AnimatePresence>
 
-        <div className="flex items-center justify-between px-4 py-3 border-b border-black/6">
+        {/* トップバー */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-black/6 flex-shrink-0">
           <div className="flex items-center gap-2">
             {!sidebarOpen && <button onClick={() => setSidebarOpen(true)} className="w-8 h-8 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"><Menu className="w-4 h-4" /></button>}
             <button onClick={() => { setShowModelPanel(true); setModelSearch(""); }} className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-black/6 transition-colors group">
@@ -252,12 +311,15 @@ export default function CodePage() {
           {wallet && <Link href="/credits"><button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-black/50 hover:text-black hover:bg-black/5 transition-colors"><Zap className="w-3.5 h-3.5" />{wallet.balance.toLocaleString()}</button></Link>}
         </div>
 
-        <div className="flex flex-1 min-h-0">
-          <div className="flex-1 flex flex-col min-w-0">
+        {/* 本体：チャット + 開発パネル */}
+        <div className="flex flex-1 min-h-0 overflow-hidden">
+
+          {/* ── 左：チャット ── */}
+          <div className={`flex flex-col min-h-0 min-w-0 transition-all duration-300 ${previewBlocks.length > 0 ? "w-[42%]" : "flex-1"}`}>
             {showWelcome ? (
               <div className="flex-1 flex flex-col items-center justify-center px-4">
                 <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-3xl font-semibold text-black mb-10 text-center">どんなコードを書きますか？</motion.h1>
-                <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="w-full max-w-2xl">
+                <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="w-full max-w-xl">
                   {inputBox}
                   <p className="text-center text-xs text-black/20 mt-3">SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。</p>
                 </motion.div>
@@ -265,57 +327,171 @@ export default function CodePage() {
             ) : (
               <>
                 <div ref={scrollRef} className="flex-1 overflow-y-auto">
-                  <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
-                    {msgList.map((msg: any) => (
-                      <motion.div key={msg.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
-                        className={`flex gap-3 ${msg.role === "user" ? "flex-row-reverse" : ""}`}>
-                        <Avatar className="w-7 h-7 mt-0.5 border border-black/10 flex-shrink-0">
-                          {msg.role === "user"
-                            ? <AvatarFallback className="bg-black/10 text-xs font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback>
-                            : <AvatarFallback className="bg-black/6"><Bot className="w-4 h-4 text-black/40" /></AvatarFallback>}
-                        </Avatar>
-                        <div className={`flex flex-col gap-1 ${msg.role === "user" ? "items-end" : "items-start"} max-w-[80%]`}>
-                          <div className="flex items-baseline gap-2 mx-1">
-                            <span className="text-xs font-medium text-black/50">{msg.role === "user" ? "あなた" : selectedModel?.name || "AI"}</span>
-                            <span className="text-xs text-black/25">{format(new Date(msg.createdAt), "H:mm", { locale: ja })}</span>
-                          </div>
-                          {msg.role === "user"
-                            ? <div className="rounded-2xl rounded-tr-sm px-4 py-3 text-sm bg-black text-white">{msg.content}</div>
-                            : <div className="flex flex-col gap-1.5">
-                                <div className="rounded-2xl rounded-tl-sm px-4 py-3 text-sm bg-black/5 border border-black/8 text-black whitespace-pre-wrap font-mono">{msg.content}</div>
-                                <div className="flex items-center gap-3 px-1">
-                                  <button onClick={() => navigator.clipboard.writeText(msg.content)} className="flex items-center gap-1 text-xs text-black/35 hover:text-black/70 transition-colors">
-                                    <Copy className="w-3 h-3" /> コピー
-                                  </button>
-                                  <button onClick={() => downloadText(msg.content, `コード_${msg.id}.txt`)} className="flex items-center gap-1 text-xs text-black/35 hover:text-black/70 transition-colors">
-                                    <Download className="w-3 h-3" /> .txtで保存
-                                  </button>
-                                </div>
+                  <div className="px-4 py-6 space-y-5">
+                    {msgList.map((msg: any) => {
+                      const blocks = msg.role === "assistant" ? extractCodeBlocks(msg.content) : [];
+                      return (
+                        <motion.div key={msg.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
+                          className={`flex gap-2.5 ${msg.role === "user" ? "flex-row-reverse" : ""}`}>
+                          <Avatar className="w-6 h-6 mt-0.5 border border-black/10 flex-shrink-0">
+                            {msg.role === "user"
+                              ? <AvatarFallback className="bg-black/10 text-xs font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback>
+                              : <AvatarFallback className="bg-black/6"><Bot className="w-3.5 h-3.5 text-black/40" /></AvatarFallback>}
+                          </Avatar>
+                          <div className={`flex flex-col gap-1 ${msg.role === "user" ? "items-end" : "items-start"} max-w-[88%]`}>
+                            <div className="flex items-baseline gap-2 mx-1">
+                              <span className="text-xs font-medium text-black/50">{msg.role === "user" ? "あなた" : selectedModel?.name || "AI"}</span>
+                              <span className="text-xs text-black/25">{format(new Date(msg.createdAt), "H:mm", { locale: ja })}</span>
+                            </div>
+                            {msg.role === "user" ? (
+                              <div className="rounded-2xl rounded-tr-sm px-3 py-2 text-sm bg-black text-white leading-relaxed">{msg.content}</div>
+                            ) : (
+                              <div className="flex flex-col gap-2 w-full">
+                                {blocks.length > 0 ? (
+                                  <>
+                                    {/* テキスト部分（コードブロック外） */}
+                                    {msg.content.replace(/```[\s\S]*?```/g, "").trim() && (
+                                      <div className="text-sm text-black/75 leading-relaxed whitespace-pre-wrap">
+                                        {msg.content.replace(/```[\s\S]*?```/g, "").trim()}
+                                      </div>
+                                    )}
+                                    {/* コードブロック一覧 */}
+                                    {blocks.map((b, i) => (
+                                      <button key={i} onClick={() => { setPreviewBlocks(blocks); setActiveBlockIdx(i); setDevTab("code"); }}
+                                        className="w-full text-left rounded-xl border border-black/10 overflow-hidden hover:border-black/25 transition-colors group">
+                                        <div className="flex items-center gap-2 px-3 py-1.5 bg-black/4 border-b border-black/6">
+                                          <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: LANG_COLORS[b.lang] ?? "#888" }} />
+                                          <span className="text-[11px] font-mono font-medium text-black/40">{b.lang}</span>
+                                          <span className="ml-auto text-[10px] text-black/25 group-hover:text-black/50 transition-colors">クリックで開く →</span>
+                                        </div>
+                                        <pre className="px-3 py-2 text-[11px] font-mono text-black/70 bg-[#f8f8f8] overflow-hidden" style={{ maxHeight: 72, WebkitMaskImage: "linear-gradient(to bottom, black 60%, transparent 100%)" }}>
+                                          {b.code}
+                                        </pre>
+                                      </button>
+                                    ))}
+                                  </>
+                                ) : (
+                                  <div className="rounded-2xl rounded-tl-sm px-3 py-2 text-sm bg-black/5 border border-black/8 text-black/80 leading-relaxed whitespace-pre-wrap">{msg.content}</div>
+                                )}
                               </div>
-                          }
-                        </div>
-                      </motion.div>
-                    ))}
+                            )}
+                          </div>
+                        </motion.div>
+                      );
+                    })}
                     {pendingMsg && (
                       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
-                        <div className="flex gap-3 flex-row-reverse">
-                          <Avatar className="w-7 h-7 mt-0.5 border border-black/10 flex-shrink-0"><AvatarFallback className="bg-black/10 text-xs font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback></Avatar>
-                          <div className="rounded-2xl rounded-tr-sm px-4 py-3 text-sm bg-black text-white">{pendingMsg}</div>
+                        <div className="flex gap-2.5 flex-row-reverse">
+                          <Avatar className="w-6 h-6 mt-0.5 border border-black/10 flex-shrink-0"><AvatarFallback className="bg-black/10 text-xs font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback></Avatar>
+                          <div className="rounded-2xl rounded-tr-sm px-3 py-2 text-sm bg-black text-white">{pendingMsg}</div>
                         </div>
-                        <div className="flex gap-3">
-                          <Avatar className="w-7 h-7 border border-black/10"><AvatarFallback className="bg-black/6"><Bot className="w-4 h-4 text-black/40" /></AvatarFallback></Avatar>
-                          <div className="bg-black/5 border border-black/8 rounded-2xl rounded-tl-sm px-4 py-4 flex items-center gap-1.5">{[0,150,300].map(d => <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/25 animate-bounce" style={{ animationDelay: `${d}ms` }} />)}</div>
+                        <div className="flex gap-2.5">
+                          <Avatar className="w-6 h-6 border border-black/10"><AvatarFallback className="bg-black/6"><Bot className="w-3.5 h-3.5 text-black/40" /></AvatarFallback></Avatar>
+                          <div className="bg-black/5 border border-black/8 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-1.5">{[0,150,300].map(d => <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/25 animate-bounce" style={{ animationDelay: `${d}ms` }} />)}</div>
                         </div>
                       </motion.div>
                     )}
                   </div>
                 </div>
-                <div className="border-t border-black/6 px-4 py-4 bg-white">
-                  <div className="max-w-3xl mx-auto">{inputBox}<p className="text-center text-xs text-black/20 mt-2">SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。</p></div>
+                <div className="border-t border-black/6 px-3 py-3 bg-white flex-shrink-0">
+                  {inputBox}
                 </div>
               </>
             )}
           </div>
+
+          {/* ── 右：開発パネル ── */}
+          <AnimatePresence>
+            {previewBlocks.length > 0 && (
+              <motion.div
+                initial={{ width: 0, opacity: 0 }}
+                animate={{ width: "58%", opacity: 1 }}
+                exit={{ width: 0, opacity: 0 }}
+                transition={{ type: "spring", damping: 28, stiffness: 200 }}
+                className="flex flex-col h-full border-l border-black/8 bg-[#1e1e1e] overflow-hidden flex-shrink-0"
+              >
+                {/* パネルヘッダー */}
+                <div className="flex items-center gap-0 px-3 py-0 border-b border-white/8 flex-shrink-0 bg-[#252526]">
+                  {/* タブ：ファイルタブ風 */}
+                  <div className="flex items-center flex-1 min-w-0 overflow-x-auto">
+                    {previewBlocks.map((b, i) => (
+                      <button key={i} onClick={() => { setActiveBlockIdx(i); setDevTab("code"); }}
+                        className={`flex items-center gap-1.5 px-4 py-2.5 text-xs font-mono border-r border-white/8 whitespace-nowrap transition-colors flex-shrink-0 ${activeBlockIdx === i ? "bg-[#1e1e1e] text-white border-t-2 border-t-[#007acc]" : "text-white/40 hover:text-white/70 hover:bg-white/5"}`}>
+                        <span className="w-1.5 h-1.5 rounded-full" style={{ background: LANG_COLORS[b.lang] ?? "#888" }} />
+                        {b.lang === "html" || b.lang === "htm" ? "index.html" : b.lang === "css" ? "style.css" : b.lang === "javascript" || b.lang === "js" ? "script.js" : b.lang === "typescript" || b.lang === "ts" ? "index.ts" : b.lang === "python" || b.lang === "py" ? "main.py" : `code.${b.lang}`}
+                      </button>
+                    ))}
+                  </div>
+                  {/* 右側ボタン群 */}
+                  <div className="flex items-center gap-1 pl-2 flex-shrink-0">
+                    {activeBlock && canPreview(activeBlock.lang) && (
+                      <button onClick={() => setDevTab(t => t === "preview" ? "code" : "preview")}
+                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs transition-colors ${devTab === "preview" ? "bg-[#007acc] text-white" : "text-white/50 hover:text-white hover:bg-white/8"}`}>
+                        <Monitor className="w-3 h-3" />プレビュー
+                      </button>
+                    )}
+                    {devTab === "preview" && (
+                      <button onClick={() => setPreviewKey(k => k + 1)} className="w-7 h-7 flex items-center justify-center rounded-md text-white/40 hover:text-white hover:bg-white/8 transition-colors" title="再読み込み">
+                        <RefreshCw className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    <button onClick={handleCopy} className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs text-white/50 hover:text-white hover:bg-white/8 transition-colors">
+                      {copied ? <><Check className="w-3 h-3 text-green-400" /><span className="text-green-400">コピー済み</span></> : <><Copy className="w-3 h-3" />コピー</>}
+                    </button>
+                    <button onClick={() => activeBlock && downloadText(activeBlock.code, activeBlock.lang === "html" ? "index.html" : activeBlock.lang === "python" || activeBlock.lang === "py" ? "main.py" : `code.${activeBlock.lang}`)}
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs text-white/50 hover:text-white hover:bg-white/8 transition-colors">
+                      <Download className="w-3 h-3" />保存
+                    </button>
+                    <button onClick={() => setPreviewBlocks([])} className="w-7 h-7 flex items-center justify-center rounded-md text-white/30 hover:text-white hover:bg-white/8 transition-colors ml-1">
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* パネルボディ */}
+                <div className="flex-1 min-h-0 overflow-hidden">
+                  {activeBlock && (
+                    devTab === "preview" && canPreview(activeBlock.lang) ? (
+                      <iframe
+                        key={previewKey}
+                        srcDoc={activeBlock.code}
+                        sandbox="allow-scripts allow-same-origin"
+                        className="w-full h-full bg-white border-0"
+                        title="プレビュー"
+                      />
+                    ) : (
+                      <div className="h-full overflow-auto">
+                        {/* ── VS Code 風行番号付きコード ── */}
+                        <table className="w-full border-collapse text-xs font-mono leading-5 select-text" style={{ fontFamily: "'Fira Code', 'Cascadia Code', Consolas, monospace" }}>
+                          <tbody>
+                            {activeBlock.code.split("\n").map((line, i) => (
+                              <tr key={i} className="hover:bg-white/[0.03] transition-colors">
+                                <td className="pl-4 pr-4 text-right text-white/20 select-none w-10 flex-shrink-0 align-top pt-0.5" style={{ minWidth: 44 }}>{i + 1}</td>
+                                <td className="pl-2 pr-6 text-[#d4d4d4] whitespace-pre align-top pt-0.5">{line || " "}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )
+                  )}
+                </div>
+
+                {/* ステータスバー */}
+                <div className="flex items-center gap-4 px-4 py-1.5 bg-[#007acc] flex-shrink-0">
+                  <span className="text-xs text-white/80 font-mono">
+                    {activeBlock ? activeBlock.lang.toUpperCase() : ""}
+                  </span>
+                  <span className="text-xs text-white/60 font-mono">
+                    {activeBlock ? `${activeBlock.code.split("\n").length} 行` : ""}
+                  </span>
+                  <span className="text-xs text-white/60 font-mono ml-auto">
+                    SIN JAPAN AI コードエディタ
+                  </span>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </div>
