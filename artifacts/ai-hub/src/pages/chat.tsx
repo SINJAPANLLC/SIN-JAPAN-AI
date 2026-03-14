@@ -19,7 +19,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Send, Bot, Plus, MessageSquare, Loader2, PenSquare,
   Search, Image, Video, Mic, FileText, Code2, Cpu,
-  ChevronDown, RefreshCw, User as UserIcon, Zap,
+  RefreshCw, User as UserIcon, Zap,
   LayoutDashboard, LogOut, CreditCard, Activity, Menu
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
@@ -338,7 +338,6 @@ export default function Chat() {
               <Select value={selectedModelId} onValueChange={setSelectedModelId}>
                 <SelectTrigger className="border-none bg-transparent shadow-none focus:ring-0 px-1 font-semibold text-sm text-black h-8 gap-1 hover:bg-black/5 rounded-lg">
                   <SelectValue placeholder="モデルを選択" />
-                  <ChevronDown className="w-3.5 h-3.5 text-black/40" />
                 </SelectTrigger>
                 <SelectContent>
                   {availableModels.map(model => (
