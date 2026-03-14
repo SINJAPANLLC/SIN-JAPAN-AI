@@ -96,7 +96,7 @@ export default function Register() {
               </div>
               <Button 
                 type="submit" 
-                className="w-full bg-black text-foreground hover:bg-black/90 h-10 text-sm font-medium mt-1" 
+                className="w-full bg-black text-white hover:bg-black/80 h-10 text-sm font-medium mt-1" 
                 disabled={isPending}
               >
                 {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "新規登録"}
