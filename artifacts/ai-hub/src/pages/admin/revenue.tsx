@@ -26,8 +26,8 @@ const CREDIT_PACKAGES = [
 
 const PLATFORMS = {
   web:    { name: "Web (Square)", Icon: Globe,    fee: 0.0325, color: "#000",    bg: "bg-black",    light: "bg-black/8",   text: "text-black"   },
-  apple:  { name: "App Store",    Icon: SiApple,  fee: 0.15,   color: "#6b7280", bg: "bg-gray-500", light: "bg-gray-100",  text: "text-gray-600" },
-  google: { name: "Google Play",  Icon: SiGoogle, fee: 0.15,   color: "#9ca3af", bg: "bg-gray-400", light: "bg-gray-50",   text: "text-gray-500" },
+  apple:  { name: "App Store",    Icon: SiApple,  fee: 0.30,   color: "#6b7280", bg: "bg-gray-500", light: "bg-gray-100",  text: "text-gray-600" },
+  google: { name: "Google Play",  Icon: SiGoogle, fee: 0.30,   color: "#9ca3af", bg: "bg-gray-400", light: "bg-gray-50",   text: "text-gray-500" },
 };
 
 const COST_SCENARIOS = {
@@ -542,7 +542,7 @@ export default function AdminRevenue() {
 
                   {!isWeb && (
                     <div className="mt-3 text-xs text-black/40">
-                      Small Biz・2年目以降サブスク: <strong>15%</strong>
+                      標準: <strong>30%</strong>　Small Biz・2年目以降: <strong>15%</strong>
                     </div>
                   )}
                   {isWeb && (
@@ -558,7 +558,7 @@ export default function AdminRevenue() {
           {/* プラン × プラットフォーム比較表 */}
           <div className="bg-white border border-black/8 rounded-2xl p-6">
             <h3 className="text-sm font-semibold text-black mb-1">プラン別・プラットフォーム別「あなたの取り分」</h3>
-            <p className="text-xs text-black/35 mb-4">API原価シナリオ: {COST_SCENARIOS[scenario].label} (¥{cpCR}/CR)。Small Biz・サブスク2年目 (15%適用)</p>
+            <p className="text-xs text-black/35 mb-4">API原価シナリオ: {COST_SCENARIOS[scenario].label} (¥{cpCR}/CR)。Apple/Google標準レート <strong className="text-black/50">30%</strong>。Small Biz資格・サブスク2年目以降は15%に軽減。</p>
 
             {/* 赤字警告サマリー */}
             {(() => {
@@ -708,9 +708,9 @@ export default function AdminRevenue() {
               { icon: "🌐", color: "black", title: "Web決済を最大化する（最重要）",
                 body: "WebユーザーはApple/Google手数料が一切なし。3.25%のみ。Webの比率を45%→70%に上げるだけでプラットフォーム手数料が約30%減ります。Web版のUI・UXを磨き、WebからのSNS流入を最大化してください。" },
               { icon: "⚠️", color: "amber", title: "プロプランはApple/Google展開で値上げ必須",
-                body: "Apple/Google 15%手数料 + API原価¥2,000 = ¥2,675コスト。¥4,500では粗利40.6%のみ。Apple/Google展開するなら¥5,800〜¥6,000が安全圏。Webのみなら現状¥4,500でも十分。" },
-              { icon: "💡", color: "blue", title: "サブスク継続率を上げると自動で手数料が半減",
-                body: "Apple・Google ともにサブスク2年目以降は30%→15%に下がります。ユーザーを1年以上継続させることが、最も効率的な手数料削減策です。" },
+                body: "Apple/Google 30%手数料 + API原価¥2,000 = ¥3,350コスト。¥4,500では粗利25.6%のみ。Apple/Google展開するなら¥7,000〜¥8,000が安全圏。Webのみなら現状¥4,500でも十分。" },
+              { icon: "💡", color: "blue", title: "サブスク継続率を上げると手数料が半減",
+                body: "Apple・Google ともにサブスク2年目以降は30%→15%に軽減されます。また年収$1M（約1.5億円）未満はSmall Business Programで最初から15%適用可能。ユーザー継続率を高めることが最も効率的な手数料削減策です。" },
             ].map((item, i) => (
               <div key={i} className={`flex gap-4 p-5 rounded-2xl border ${
                 item.color==="black" ? "bg-black text-white border-black" :
