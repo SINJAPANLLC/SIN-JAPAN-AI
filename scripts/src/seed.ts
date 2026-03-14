@@ -41,7 +41,7 @@ async function seed() {
       name: "Starter",
       description: "Perfect for individuals exploring AI",
       monthlyPrice: 1980,
-      includedCredits: 2500,
+      includedCredits: 2000,
       maxRequestsPerDay: 500,
       canUseAgents: true,
       canUseVideos: false,
