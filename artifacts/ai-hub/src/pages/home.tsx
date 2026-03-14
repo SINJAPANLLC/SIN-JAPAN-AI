@@ -8,36 +8,6 @@ import { useState, useMemo } from "react";
 import { AppLayout } from "@/components/layout";
 import { useAuth } from "@/hooks/use-auth";
 
-const providerBrand: Record<string, { bg: string; fg: string; label: string }> = {
-  "openai":           { bg: "#000000", fg: "#ffffff", label: "OAI" },
-  "anthropic":        { bg: "#c96442", fg: "#ffffff", label: "ANT" },
-  "google":           { bg: "#4285f4", fg: "#ffffff", label: "G"   },
-  "deepseek":         { bg: "#4f6ef7", fg: "#ffffff", label: "DS"  },
-  "mistral":          { bg: "#ff7000", fg: "#ffffff", label: "MST" },
-  "stability":        { bg: "#7c3aed", fg: "#ffffff", label: "SAI" },
-  "black-forest-labs":{ bg: "#166534", fg: "#ffffff", label: "BFL" },
-  "runway":           { bg: "#111111", fg: "#ffffff", label: "RW"  },
-  "kling":            { bg: "#e11d48", fg: "#ffffff", label: "KLG" },
-  "pika":             { bg: "#6d28d9", fg: "#ffffff", label: "PKA" },
-  "xai":              { bg: "#000000", fg: "#ffffff", label: "X"   },
-  "meta":             { bg: "#0866ff", fg: "#ffffff", label: "MT"  },
-  "cohere":           { bg: "#1a7f3c", fg: "#ffffff", label: "CO"  },
-  "alibaba":          { bg: "#ff6a00", fg: "#ffffff", label: "QB"  },
-  "elevenlabs":       { bg: "#111111", fg: "#ffffff", label: "E11" },
-  "hailuo":           { bg: "#6366f1", fg: "#ffffff", label: "HL"  },
-  "cartesia":         { bg: "#0ea5e9", fg: "#ffffff", label: "CA"  },
-  "unrealspeech":     { bg: "#8b5cf6", fg: "#ffffff", label: "US"  },
-  "pixverse":         { bg: "#f43f5e", fg: "#ffffff", label: "PV"  },
-  "ideogram":         { bg: "#0f172a", fg: "#ffffff", label: "IDG" },
-  "luma":             { bg: "#18181b", fg: "#ffffff", label: "LMA" },
-  "minimax":          { bg: "#7c3aed", fg: "#ffffff", label: "MM"  },
-  "nano-banana":      { bg: "#d97706", fg: "#ffffff", label: "NB"  },
-  "github":           { bg: "#24292e", fg: "#ffffff", label: "GH"  },
-  "perplexity":       { bg: "#20808d", fg: "#ffffff", label: "PPX" },
-  "jasper":           { bg: "#5027a3", fg: "#ffffff", label: "JSP" },
-  "writesonic":       { bg: "#6c47ff", fg: "#ffffff", label: "WS"  },
-  "microsoft":        { bg: "#00a4ef", fg: "#ffffff", label: "MSF" },
-};
 
 const categoryLabel: Record<string, string> = {
   models:  "チャット",
@@ -61,32 +31,28 @@ const categoryPath: Record<string, string> = {
   agents:  "/agents",
 };
 
+const FALLBACK_ICON = `${import.meta.env.BASE_URL}images/model-fallback.jpg`;
+
 function AppIcon({ model }: { model: any }) {
   const [imgFailed, setImgFailed] = useState(false);
-  const slug = model.provider?.slug ?? "";
-  const brand = providerBrand[slug];
+  const [fallbackFailed, setFallbackFailed] = useState(false);
 
-  if (model.thumbnailUrl && !imgFailed) {
+  const src = (model.thumbnailUrl && !imgFailed) ? model.thumbnailUrl : FALLBACK_ICON;
+
+  if (!fallbackFailed) {
     return (
       <img
-        src={model.thumbnailUrl}
+        src={src}
         alt={model.name}
-        className="w-full h-full object-cover"
-        onError={() => setImgFailed(true)}
+        className="w-full h-full object-cover mix-blend-multiply"
+        onError={() => {
+          if (model.thumbnailUrl && !imgFailed) {
+            setImgFailed(true);
+          } else {
+            setFallbackFailed(true);
+          }
+        }}
       />
-    );
-  }
-
-  if (brand) {
-    return (
-      <div className="w-full h-full flex items-center justify-center bg-white">
-        <span
-          className="font-bold select-none tracking-tight"
-          style={{ color: brand.bg, fontSize: brand.label.length > 2 ? "11px" : "14px" }}
-        >
-          {brand.label}
-        </span>
-      </div>
     );
   }
 
