@@ -1,0 +1,266 @@
+import { useState, ReactNode } from "react";
+import { Link, useLocation } from "wouter";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  MessageSquare, Image, Video, Mic, FileText, Code2, Cpu,
+  PenSquare, Search, Menu, RefreshCw, User as UserIcon, Zap,
+  LayoutDashboard, LogOut, CreditCard, Activity
+} from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { useAuth } from "@/hooks/use-auth";
+import { useListConversations, useGetCreditWallet } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+
+const NAV_ITEMS = [
+  { label: "チャット",     icon: MessageSquare, href: "/chat" },
+  { label: "画像",         icon: Image,         href: "/images" },
+  { label: "動画",         icon: Video,         href: "/videos" },
+  { label: "音声",         icon: Mic,           href: "/chat" },
+  { label: "文章",         icon: FileText,      href: "/chat" },
+  { label: "コード",       icon: Code2,         href: "/chat" },
+  { label: "エージェント", icon: Cpu,           href: "/agents" },
+];
+
+function roleBadge(role?: string) {
+  if (role === "admin") return { label: "管理者", cls: "bg-black text-white" };
+  if (role === "pro")   return { label: "Pro",    cls: "bg-black/10 text-black" };
+  return { label: "無料", cls: "bg-black/8 text-black/50" };
+}
+
+interface AppSidebarLayoutProps {
+  children: ReactNode;
+  headerLeft?: ReactNode;
+  headerRight?: ReactNode;
+}
+
+export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSidebarLayoutProps) {
+  const { user, logout, isAuthenticated } = useAuth();
+  const [location, setLocation] = useLocation();
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [showUserMenu, setShowUserMenu] = useState(false);
+  const [convSearch, setConvSearch] = useState("");
+  const queryClient = useQueryClient();
+
+  const { data: conversations, isLoading: isLoadingConvos } = useListConversations();
+  const { data: wallet } = useGetCreditWallet({ query: { enabled: isAuthenticated } });
+
+  const filteredConvos = conversations?.filter(c =>
+    !convSearch.trim() || c.title?.toLowerCase().includes(convSearch.toLowerCase())
+  );
+
+  const badge = roleBadge(user?.role);
+
+  return (
+    <div className="flex h-screen bg-white overflow-hidden">
+
+      {/* ── SIDEBAR ── */}
+      <AnimatePresence initial={false}>
+        {sidebarOpen && (
+          <motion.aside
+            initial={{ width: 0 }}
+            animate={{ width: 260 }}
+            exit={{ width: 0 }}
+            transition={{ duration: 0.2, ease: "easeInOut" }}
+            className="flex-shrink-0 flex flex-col bg-[#f9f9f9] border-r border-black/6 overflow-hidden"
+            style={{ minWidth: 0 }}
+          >
+            <div className="flex flex-col flex-1 min-w-[260px]">
+
+              {/* Logo + toggle */}
+              <div className="flex items-center justify-between px-3 pt-4 pb-2">
+                <Link href="/chat">
+                  <img
+                    src={`${import.meta.env.BASE_URL}images/icon-8.png`}
+                    alt="SIN JAPAN AI"
+                    className="h-8 w-auto hover:opacity-70 transition-opacity"
+                  />
+                </Link>
+                <button
+                  onClick={() => setSidebarOpen(false)}
+                  className="w-8 h-8 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"
+                >
+                  <Menu className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* New chat + Search */}
+              <div className="px-2 py-1 space-y-1">
+                <button
+                  onClick={() => setLocation("/chat")}
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-black/70 hover:text-black hover:bg-black/6 transition-colors font-medium"
+                >
+                  <PenSquare className="w-4 h-4 flex-shrink-0" />
+                  新しいチャット
+                </button>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-black/25 pointer-events-none" />
+                  <input
+                    type="text"
+                    placeholder="チャットを検索"
+                    value={convSearch}
+                    onChange={e => setConvSearch(e.target.value)}
+                    className="w-full pl-8 pr-3 py-2 rounded-xl text-sm bg-black/5 border-0 outline-none placeholder:text-black/30 text-black focus:bg-black/8 transition-colors"
+                  />
+                </div>
+              </div>
+
+              {/* Nav */}
+              <div className="px-2 pt-3 pb-1">
+                <p className="px-3 text-[10px] font-semibold text-black/25 uppercase tracking-wider mb-1">メニュー</p>
+                {NAV_ITEMS.map(item => {
+                  const isActive = location === item.href || location.startsWith(item.href + "/");
+                  return (
+                    <Link key={item.href + item.label} href={item.href}>
+                      <button className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-colors ${
+                        isActive
+                          ? "bg-black/10 text-black font-medium"
+                          : "text-black/60 hover:text-black hover:bg-black/6"
+                      }`}>
+                        <item.icon className="w-4 h-4 flex-shrink-0" />
+                        {item.label}
+                      </button>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {/* Conversations */}
+              <div className="flex-1 overflow-hidden flex flex-col pt-3 px-2">
+                <p className="px-3 text-[10px] font-semibold text-black/25 uppercase tracking-wider mb-1">あなたのチャット</p>
+                <ScrollArea className="flex-1">
+                  <div className="space-y-0.5 pr-1">
+                    {isLoadingConvos ? (
+                      <div className="px-3 py-2 text-xs text-black/30">読み込み中...</div>
+                    ) : filteredConvos?.length === 0 ? (
+                      <div className="px-3 py-2 text-xs text-black/30">
+                        {convSearch ? "見つかりません" : "チャット履歴はまだありません"}
+                      </div>
+                    ) : (
+                      filteredConvos?.map(convo => (
+                        <button
+                          key={convo.id}
+                          onClick={() => setLocation(`/chat?id=${convo.id}`)}
+                          className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-black/55 hover:text-black hover:bg-black/6 transition-colors"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5 flex-shrink-0 opacity-50" />
+                          <span className="truncate">{convo.title || "無題のチャット"}</span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </ScrollArea>
+              </div>
+
+              {/* User profile */}
+              <div className="px-2 pb-3 pt-2 border-t border-black/6 mt-1 relative">
+                <button
+                  onClick={() => setShowUserMenu(!showUserMenu)}
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-black/6 transition-colors"
+                >
+                  <Avatar className="w-7 h-7 border border-black/10">
+                    <AvatarImage src={user?.avatarUrl || undefined} />
+                    <AvatarFallback className="bg-black/10 text-black text-xs font-bold">
+                      {user?.name?.charAt(0).toUpperCase() || "U"}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 min-w-0 text-left">
+                    <p className="text-sm font-medium text-black truncate">{user?.name || "ユーザー"}</p>
+                  </div>
+                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${badge.cls}`}>
+                    {badge.label}
+                  </span>
+                </button>
+
+                <AnimatePresence>
+                  {showUserMenu && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 6 }}
+                      className="absolute bottom-full left-2 right-2 mb-1 bg-white border border-black/10 rounded-xl shadow-lg overflow-hidden z-50"
+                    >
+                      {wallet && (
+                        <div className="px-3 py-2 border-b border-black/6 flex items-center gap-2 text-xs text-black/50">
+                          <Zap className="w-3.5 h-3.5" />
+                          <span>{wallet.balance.toLocaleString()} クレジット</span>
+                        </div>
+                      )}
+                      {[
+                        { href: "/profile", icon: UserIcon,       label: "プロフィール" },
+                        { href: "/credits", icon: Zap,            label: "クレジット" },
+                        { href: "/plans",   icon: CreditCard,     label: "プラン・料金" },
+                        { href: "/history", icon: Activity,       label: "利用履歴" },
+                        ...(user?.role === "admin" ? [{ href: "/admin", icon: LayoutDashboard, label: "管理ダッシュボード" }] : []),
+                      ].map(item => (
+                        <Link key={item.href} href={item.href}>
+                          <button
+                            onClick={() => setShowUserMenu(false)}
+                            className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-black/70 hover:text-black hover:bg-black/5 transition-colors"
+                          >
+                            <item.icon className="w-4 h-4" />
+                            {item.label}
+                          </button>
+                        </Link>
+                      ))}
+                      <div className="border-t border-black/6" />
+                      <button
+                        onClick={() => { logout(); setShowUserMenu(false); }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-red-500 hover:bg-red-50 transition-colors"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        ログアウト
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+            </div>
+          </motion.aside>
+        )}
+      </AnimatePresence>
+
+      {/* ── MAIN ── */}
+      <div className="flex-1 flex flex-col min-w-0 bg-white">
+
+        {/* Top bar */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-black/6 flex-shrink-0">
+          <div className="flex items-center gap-2">
+            {!sidebarOpen && (
+              <button
+                onClick={() => setSidebarOpen(true)}
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"
+              >
+                <Menu className="w-4 h-4" />
+              </button>
+            )}
+            {headerLeft}
+          </div>
+          <div className="flex items-center gap-1">
+            {wallet && (
+              <Link href="/credits">
+                <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-black/50 hover:text-black hover:bg-black/5 transition-colors">
+                  <Zap className="w-3.5 h-3.5" />
+                  <span className="font-mono">{wallet.balance.toLocaleString()}</span>
+                </button>
+              </Link>
+            )}
+            <button
+              onClick={() => queryClient.invalidateQueries()}
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+            {headerRight}
+          </div>
+        </div>
+
+        {/* Page content */}
+        <div className="flex-1 overflow-y-auto">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
