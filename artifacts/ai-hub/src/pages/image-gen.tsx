@@ -19,6 +19,7 @@ import {
   Download, ZoomIn, User as UserIcon,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useQueryClient } from "@tanstack/react-query";
 
 /* ── プロバイダーブランドカラー ── */
@@ -84,7 +85,7 @@ export default function ImageGen() {
   const [selectedModelId, setSelectedModelId] = useState<string>("");
   const [showModelPanel, setShowModelPanel] = useState(false);
   const [modelSearch, setModelSearch]     = useState("");
-  const [sidebarOpen, setSidebarOpen]     = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== "undefined" ? window.innerWidth >= 768 : true);
   const [showUserMenu, setShowUserMenu]   = useState(false);
   const [histSearch, setHistSearch]       = useState("");
   const [previewJob, setPreviewJob]       = useState<number | null>(null);
@@ -121,6 +122,7 @@ export default function ImageGen() {
     if (imageJobs.length === 0 && !generateMutation.isPending) setShowWelcome(true);
   }, [imageJobs.length, generateMutation.isPending]);
   const badge = roleBadge(user?.role);
+  const isMobile = useIsMobile();
 
   /* ── Effects ── */
   useEffect(() => {
@@ -255,16 +257,20 @@ export default function ImageGen() {
     <div className="flex h-screen bg-white overflow-hidden select-none">
       <input ref={fileInputRef} type="file" accept="image/*" className="hidden" />
 
-      {/* ── SIDEBAR (chat.tsx と同一構造) ── */}
+      {/* ── SIDEBAR ── */}
+      {isMobile && sidebarOpen && (
+        <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setSidebarOpen(false)} />
+      )}
+
       <AnimatePresence initial={false}>
         {sidebarOpen && (
           <motion.aside
-            initial={{ width: 0 }}
-            animate={{ width: 260 }}
-            exit={{ width: 0 }}
+            initial={isMobile ? { x: -260 } : { width: 0 }}
+            animate={isMobile ? { x: 0 } : { width: 260 }}
+            exit={isMobile ? { x: -260 } : { width: 0 }}
             transition={{ duration: 0.2, ease: "easeInOut" }}
-            className="flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden"
-            style={{ minWidth: 0 }}
+            className={`flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden ${isMobile ? "fixed left-0 top-0 z-50 w-[260px]" : ""}`}
+            style={!isMobile ? { minWidth: 0 } : undefined}
           >
             <div className="flex flex-col flex-1 min-w-[260px] overflow-hidden">
               {/* ロゴ + トグル */}

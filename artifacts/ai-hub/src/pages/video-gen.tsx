@@ -17,6 +17,7 @@ import {
   User as UserIcon,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useQueryClient } from "@tanstack/react-query";
 
 const providerBrand: Record<string, { bg: string; label: string }> = {
@@ -62,7 +63,7 @@ export default function VideoGen() {
   const [selectedModelId, setSelectedModelId] = useState<string>("");
   const [showModelPanel, setShowModelPanel]   = useState(false);
   const [modelSearch, setModelSearch] = useState("");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== "undefined" ? window.innerWidth >= 768 : true);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [histSearch, setHistSearch]   = useState("");
   const [showWelcome, setShowWelcome] = useState(true);
@@ -84,6 +85,7 @@ export default function VideoGen() {
   const filteredModels = modelSearch.trim() ? videoModels.filter((m: any) => m.name.toLowerCase().includes(modelSearch.toLowerCase())) : videoModels;
   const filteredHist   = histSearch.trim() ? videoJobs.filter((j: any) => j.prompt.toLowerCase().includes(histSearch.toLowerCase())) : videoJobs;
   const badge = roleBadge(user?.role);
+  const isMobile = useIsMobile();
 
   useEffect(() => { if (videoModels.length > 0 && !selectedModelId) setSelectedModelId(videoModels[0].id.toString()); }, [videoModels.length]);
   useEffect(() => { if (videoJobs.length === 0 && !genMutation.isPending) setShowWelcome(true); }, [videoJobs.length, genMutation.isPending]);
@@ -138,10 +140,15 @@ export default function VideoGen() {
   return (
     <div className="flex h-screen bg-white overflow-hidden">
       <input ref={fileRef} type="file" accept="video/*" className="hidden" />
+      {isMobile && sidebarOpen && (
+        <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setSidebarOpen(false)} />
+      )}
+
       <AnimatePresence initial={false}>
         {sidebarOpen && (
-          <motion.aside initial={{ width: 0 }} animate={{ width: 260 }} exit={{ width: 0 }} transition={{ duration: 0.2 }}
-            className="flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden" style={{ minWidth: 0 }}>
+          <motion.aside initial={isMobile ? { x: -260 } : { width: 0 }} animate={isMobile ? { x: 0 } : { width: 260 }} exit={isMobile ? { x: -260 } : { width: 0 }} transition={{ duration: 0.2 }}
+            style={!isMobile ? { minWidth: 0 } : undefined}
+            className={`flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden ${isMobile ? "fixed left-0 top-0 z-50 w-[260px]" : ""}`}>
             <div className="flex flex-col flex-1 min-w-[260px] overflow-hidden">
               <div className="flex items-center justify-between px-3 pt-4 pb-2">
                 <Link href="/"><img src={`${import.meta.env.BASE_URL}images/logo-icon.png`} alt="SIN JAPAN AI" className="h-8 w-auto hover:opacity-70 transition-opacity mix-blend-multiply" /></Link>

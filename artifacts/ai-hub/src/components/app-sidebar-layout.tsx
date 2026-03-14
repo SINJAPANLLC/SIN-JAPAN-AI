@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useListConversations, useGetCreditWallet } from "@workspace/api-client-react";
 
 const NAV_ITEMS = [
@@ -35,7 +36,7 @@ interface AppSidebarLayoutProps {
 export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSidebarLayoutProps) {
   const { user, logout, isAuthenticated } = useAuth();
   const [location, setLocation] = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== "undefined" ? window.innerWidth >= 768 : true);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [convSearch, setConvSearch] = useState("");
 
@@ -46,20 +47,25 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
     !convSearch.trim() || c.title?.toLowerCase().includes(convSearch.toLowerCase())
   );
 
+  const isMobile = useIsMobile();
   const badge = roleBadge(user?.role);
 
   return (
     <div className="flex h-screen bg-white overflow-hidden">
 
+      {isMobile && sidebarOpen && (
+        <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setSidebarOpen(false)} />
+      )}
+
       <AnimatePresence initial={false}>
         {sidebarOpen && (
           <motion.aside
-            initial={{ width: 0 }}
-            animate={{ width: 260 }}
-            exit={{ width: 0 }}
+            initial={isMobile ? { x: -260 } : { width: 0 }}
+            animate={isMobile ? { x: 0 } : { width: 260 }}
+            exit={isMobile ? { x: -260 } : { width: 0 }}
             transition={{ duration: 0.2, ease: "easeInOut" }}
-            className="flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden"
-            style={{ minWidth: 0 }}
+            className={`flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden ${isMobile ? "fixed left-0 top-0 z-50 w-[260px]" : ""}`}
+            style={!isMobile ? { minWidth: 0 } : undefined}
           >
             <div className="flex flex-col flex-1 min-w-[260px] overflow-hidden">
 

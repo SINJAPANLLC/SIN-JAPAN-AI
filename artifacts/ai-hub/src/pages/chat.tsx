@@ -23,6 +23,7 @@ import {
   ChevronDown, X, ArrowUp, Paperclip, Download
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useQueryClient } from "@tanstack/react-query";
 
 const providerBrand: Record<string, { bg: string; label: string }> = {
@@ -103,7 +104,7 @@ export default function Chat() {
 
   const [input, setInput] = useState("");
   const [convSearch, setConvSearch] = useState("");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== "undefined" ? window.innerWidth >= 768 : true);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showModelPanel, setShowModelPanel] = useState(false);
   const [modelSearch, setModelSearch] = useState("");
@@ -239,6 +240,7 @@ export default function Chat() {
 
   const currentModel = availableModels.find(m => m.id.toString() === selectedModelId);
   const badge = roleBadge(user?.role);
+  const isMobile = useIsMobile();
 
   const filteredConvos = conversations?.filter(c =>
     !convSearch.trim() ||
@@ -250,15 +252,19 @@ export default function Chat() {
       <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleFileChange} />
 
       {/* ── SIDEBAR ── */}
+      {isMobile && sidebarOpen && (
+        <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setSidebarOpen(false)} />
+      )}
+
       <AnimatePresence initial={false}>
         {sidebarOpen && (
           <motion.aside
-            initial={{ width: 0 }}
-            animate={{ width: 260 }}
-            exit={{ width: 0 }}
+            initial={isMobile ? { x: -260 } : { width: 0 }}
+            animate={isMobile ? { x: 0 } : { width: 260 }}
+            exit={isMobile ? { x: -260 } : { width: 0 }}
             transition={{ duration: 0.2, ease: "easeInOut" }}
-            className="flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden"
-            style={{ minWidth: 0 }}
+            className={`flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden ${isMobile ? "fixed left-0 top-0 z-50 w-[260px]" : ""}`}
+            style={!isMobile ? { minWidth: 0 } : undefined}
           >
             <div className="flex flex-col flex-1 min-w-[260px] overflow-hidden">
               {/* Top: logo + toggle */}

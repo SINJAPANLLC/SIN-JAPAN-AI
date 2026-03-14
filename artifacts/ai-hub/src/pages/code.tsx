@@ -18,6 +18,7 @@ import {
   Check,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const providerBrand: Record<string, { bg: string; label: string }> = {
   openai: { bg: "#000", label: "OAI" }, anthropic: { bg: "#c96442", label: "ANT" },
@@ -83,7 +84,7 @@ export default function CodePage() {
   const [selectedModelId, setSelectedModelId] = useState<string>("");
   const [showModelPanel, setShowModelPanel]   = useState(false);
   const [modelSearch, setModelSearch] = useState("");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== "undefined" ? window.innerWidth >= 768 : true);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [histSearch, setHistSearch]   = useState("");
   const [showWelcome, setShowWelcome] = useState(true);
@@ -92,6 +93,7 @@ export default function CodePage() {
   const [pendingMsg, setPendingMsg]   = useState<string | null>(null);
 
   const [previewBlocks, setPreviewBlocks] = useState<CodeBlock[]>([]);
+  const [mobileTab, setMobileTab] = useState<"chat" | "editor">("chat");
   const [activeBlockIdx, setActiveBlockIdx] = useState(0);
   const [devTab, setDevTab] = useState<"code" | "preview">("code");
   const [copied, setCopied] = useState(false);
@@ -115,6 +117,7 @@ export default function CodePage() {
   const filteredModels = modelSearch.trim() ? textModels.filter((m: any) => m.name.toLowerCase().includes(modelSearch.toLowerCase())) : textModels;
   const filteredConvs  = histSearch.trim() ? convs.filter((c: any) => (c.title || "").toLowerCase().includes(histSearch.toLowerCase())) : convs;
   const badge = roleBadge(user?.role);
+  const isMobile = useIsMobile();
   const msgList = messages ?? [];
   const isStreaming = sendMsg.isPending;
 
@@ -192,10 +195,15 @@ export default function CodePage() {
       <input ref={fileRef} type="file" className="hidden" />
 
       {/* ── サイドバー ── */}
+      {isMobile && sidebarOpen && (
+        <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setSidebarOpen(false)} />
+      )}
+
       <AnimatePresence initial={false}>
         {sidebarOpen && (
-          <motion.aside initial={{ width: 0 }} animate={{ width: 240 }} exit={{ width: 0 }} transition={{ duration: 0.2 }}
-            className="flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden" style={{ minWidth: 0 }}>
+          <motion.aside initial={isMobile ? { x: -260 } : { width: 0 }} animate={isMobile ? { x: 0 } : { width: 240 }} exit={isMobile ? { x: -260 } : { width: 0 }} transition={{ duration: 0.2 }}
+            style={!isMobile ? { minWidth: 0 } : undefined}
+            className={`flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden ${isMobile ? "fixed left-0 top-0 z-50 w-[260px]" : ""}`}>
             <div className="flex flex-col flex-1 min-w-[240px] overflow-hidden">
               <div className="flex items-center justify-between px-3 pt-4 pb-2">
                 <Link href="/"><img src={`${import.meta.env.BASE_URL}images/logo-icon.png`} alt="SIN JAPAN AI" className="h-8 w-auto hover:opacity-70 transition-opacity mix-blend-multiply" /></Link>
@@ -312,11 +320,19 @@ export default function CodePage() {
           {wallet && <Link href="/credits"><button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-black/50 hover:text-black hover:bg-black/5 transition-colors"><Zap className="w-3.5 h-3.5" />{wallet.balance.toLocaleString()}</button></Link>}
         </div>
 
+        {/* モバイルタブバー（エディタ表示時のみ） */}
+        {isMobile && previewBlocks.length > 0 && (
+          <div className="flex border-b border-black/8 flex-shrink-0">
+            <button onClick={() => setMobileTab("chat")} className={`flex-1 py-2.5 text-sm font-medium transition-colors ${mobileTab === "chat" ? "border-b-2 border-black text-black" : "text-black/40"}`}>チャット</button>
+            <button onClick={() => setMobileTab("editor")} className={`flex-1 py-2.5 text-sm font-medium transition-colors ${mobileTab === "editor" ? "border-b-2 border-black text-black" : "text-black/40"}`}>エディタ</button>
+          </div>
+        )}
+
         {/* 本体：チャット + 開発パネル */}
         <div className="flex flex-1 min-h-0 overflow-hidden">
 
           {/* ── 左：チャット ── */}
-          <div className={`flex flex-col min-h-0 min-w-0 transition-all duration-300 ${previewBlocks.length > 0 ? "w-[42%]" : "flex-1"}`}>
+          <div className={`flex flex-col min-h-0 min-w-0 transition-all duration-300 ${isMobile ? (previewBlocks.length > 0 && mobileTab === "editor" ? "hidden" : "flex-1") : (previewBlocks.length > 0 ? "w-[42%]" : "flex-1")}`}>
             {showWelcome ? (
               <div className="flex-1 flex flex-col items-center justify-center px-4">
                 <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-3xl font-semibold text-black mb-10 text-center">どんなコードを書きますか？</motion.h1>
@@ -403,10 +419,10 @@ export default function CodePage() {
 
           {/* ── 右：開発パネル ── */}
           <AnimatePresence>
-            {previewBlocks.length > 0 && (
+            {previewBlocks.length > 0 && (!isMobile || mobileTab === "editor") && (
               <motion.div
                 initial={{ width: 0, opacity: 0 }}
-                animate={{ width: "58%", opacity: 1 }}
+                animate={{ width: isMobile ? "100%" : "58%", opacity: 1 }}
                 exit={{ width: 0, opacity: 0 }}
                 transition={{ type: "spring", damping: 28, stiffness: 200 }}
                 className="flex flex-col h-full border-l border-black/8 bg-[#1e1e1e] overflow-hidden flex-shrink-0"
