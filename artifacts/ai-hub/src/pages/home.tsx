@@ -105,7 +105,7 @@ function LandingPage() {
       <section className="relative pt-20 pb-14 overflow-hidden flex items-center justify-center">
         <div className="relative z-10 container px-4 md:px-6 mx-auto flex flex-col items-center text-center">
           <motion.h1
-            className="text-5xl md:text-7xl font-bold tracking-tighter mb-10 max-w-4xl text-black"
+            className="text-[1.55rem] sm:text-5xl md:text-7xl font-bold tracking-tighter mb-10 max-w-4xl text-black leading-tight break-keep"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.05 }}
