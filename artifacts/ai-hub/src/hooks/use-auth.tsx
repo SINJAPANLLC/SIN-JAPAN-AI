@@ -57,7 +57,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('token', response.token);
       setIsAuthenticated(true);
       await refetch();
-      toast({ title: "Welcome back!" });
       setLocation("/");
     } catch (err: any) {
       toast({ 
