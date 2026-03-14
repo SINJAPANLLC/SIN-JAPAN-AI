@@ -35,17 +35,6 @@ export default function Home() {
         <div className="absolute inset-0 z-0 bg-gradient-to-b from-white/2 via-transparent to-background" />
         
         <div className="relative z-10 container px-4 md:px-6 mx-auto flex flex-col items-center text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
-            <div className="mb-6 border border-black/15 bg-black/5 text-black/70 py-1.5 px-4 rounded-full text-sm inline-flex items-center gap-2 backdrop-blur-md">
-              <span className="w-1.5 h-1.5 rounded-full bg-black/60 inline-block" />
-              マルチモデル AI プラットフォーム
-            </div>
-          </motion.div>
-          
           <motion.h1 
             className="text-5xl md:text-7xl font-bold tracking-tighter mb-6 max-w-4xl text-black"
             initial={{ opacity: 0, y: 20 }}
