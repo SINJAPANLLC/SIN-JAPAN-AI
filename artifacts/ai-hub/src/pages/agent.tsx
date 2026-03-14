@@ -117,7 +117,7 @@ export default function AgentPage() {
       <AnimatePresence initial={false}>
         {sidebarOpen && (
           <motion.aside initial={{ width: 0 }} animate={{ width: 260 }} exit={{ width: 0 }} transition={{ duration: 0.2 }}
-            className="flex-shrink-0 flex flex-col bg-[#f9f9f9] border-r border-black/6 overflow-hidden" style={{ minWidth: 0 }}>
+            className="flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden" style={{ minWidth: 0 }}>
             <div className="flex flex-col flex-1 min-w-[260px]">
               <div className="flex items-center justify-between px-3 pt-4 pb-2">
                 <Link href="/"><img src={`${import.meta.env.BASE_URL}images/logo-icon.png`} alt="SIN JAPAN AI" className="h-8 w-auto hover:opacity-70 transition-opacity mix-blend-multiply" /></Link>
@@ -146,7 +146,7 @@ export default function AgentPage() {
               </div>
               <div className="flex-1 min-h-0 overflow-hidden flex flex-col pt-3 px-2">
                 <p className="px-3 text-[10px] font-semibold text-black/25 uppercase tracking-wider mb-1">エージェント</p>
-                <div className="flex-1 overflow-y-auto">
+                <div className="flex-1 min-h-0 overflow-y-auto">
                   {filteredAgents.length === 0
                     ? <p className="px-3 py-2 text-xs text-black/30">{agentSearch ? "見つかりません" : "エージェントがありません"}</p>
                     : filteredAgents.map((agent: any) => (

@@ -248,7 +248,7 @@ export default function Chat() {
             animate={{ width: 260 }}
             exit={{ width: 0 }}
             transition={{ duration: 0.2, ease: "easeInOut" }}
-            className="flex-shrink-0 flex flex-col bg-[#f9f9f9] border-r border-black/6 overflow-hidden"
+            className="flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden"
             style={{ minWidth: 0 }}
           >
             <div className="flex flex-col flex-1 min-w-[260px]">
@@ -306,7 +306,7 @@ export default function Chat() {
               {/* Conversations */}
               <div className="flex-1 min-h-0 overflow-hidden flex flex-col pt-3 px-2">
                 <p className="px-3 text-[10px] font-semibold text-black/25 uppercase tracking-wider mb-1">あなたのチャット</p>
-                <div className="flex-1 overflow-y-auto">
+                <div className="flex-1 min-h-0 overflow-y-auto">
                   <div className="space-y-0.5 pr-1">
                     {isLoadingConvos ? (
                       <div className="px-3 py-2 text-xs text-black/30">読み込み中...</div>
