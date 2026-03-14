@@ -4,6 +4,7 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Activity, MessageSquare, Image, Video, Bot, Clock } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { ja } from "date-fns/locale";
 
 const requestTypeIcon = (type: string) => {
   if (type === "chat") return <MessageSquare className="w-4 h-4" />;
@@ -12,10 +13,23 @@ const requestTypeIcon = (type: string) => {
   return <Bot className="w-4 h-4" />;
 };
 
-const statusColor = (status: string) => {
-  if (status === "success") return "text-green-400 bg-green-500/10";
-  if (status === "failed") return "text-red-400 bg-red-500/10";
-  return "text-yellow-400 bg-yellow-500/10";
+const requestTypeLabel: Record<string, string> = {
+  chat: "チャット",
+  image: "画像",
+  video: "動画",
+  agent: "エージェント",
+};
+
+const statusLabel: Record<string, string> = {
+  success: "成功",
+  failed: "失敗",
+  pending: "処理中",
+};
+
+const statusColor: Record<string, string> = {
+  success: "text-white/60 bg-white/8",
+  failed: "text-red-400 bg-red-500/10",
+  pending: "text-white/40 bg-white/5",
 };
 
 export default function History() {
@@ -28,8 +42,8 @@ export default function History() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center">
-          <h2 className="text-xl font-semibold mb-3">Sign in to view usage history</h2>
-          <Button onClick={() => navigate("/login")}>Sign In</Button>
+          <h2 className="text-lg font-semibold mb-3 text-white">利用履歴を確認するにはログインが必要です</h2>
+          <Button onClick={() => navigate("/login")} className="bg-white text-black hover:bg-white/90">ログイン</Button>
         </div>
       </div>
     );
@@ -39,55 +53,55 @@ export default function History() {
     <div className="min-h-screen bg-background">
       <div className="max-w-4xl mx-auto px-4 py-12">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
-            <Activity className="w-8 h-8 text-primary" />
-            Usage History
+          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
+            <Activity className="w-6 h-6 text-white/60" />
+            利用履歴
           </h1>
-          <p className="text-muted-foreground mt-2">Track all your AI interactions</p>
+          <p className="text-white/35 mt-1 text-sm">すべての AI リクエストの記録</p>
         </div>
 
         {!logs?.length ? (
-          <div className="text-center py-20 text-muted-foreground border border-dashed border-border rounded-2xl">
-            <Activity className="w-12 h-12 mx-auto mb-4 opacity-40" />
-            <h3 className="font-medium mb-2">No usage yet</h3>
-            <p className="text-sm">Start using AI models to see your history here</p>
-            <Button className="mt-4" onClick={() => navigate("/")}>Explore Models</Button>
+          <div className="text-center py-20 text-white/25 border border-dashed border-white/8 rounded-2xl">
+            <Activity className="w-11 h-11 mx-auto mb-4 opacity-25" />
+            <h3 className="font-medium mb-2 text-white/35 text-sm">利用履歴なし</h3>
+            <p className="text-xs mb-4">AI モデルを使い始めると履歴が表示されます</p>
+            <Button className="bg-white text-black hover:bg-white/90 text-sm" onClick={() => navigate("/")}>モデルを探す</Button>
           </div>
         ) : (
-          <div className="bg-card border border-border rounded-2xl overflow-hidden">
+          <div className="bg-card border border-white/8 rounded-2xl overflow-hidden">
             <table className="w-full">
-              <thead className="border-b border-border">
+              <thead className="border-b border-white/8">
                 <tr className="text-left">
-                  <th className="px-4 py-3 text-xs font-medium text-muted-foreground uppercase">Type</th>
-                  <th className="px-4 py-3 text-xs font-medium text-muted-foreground uppercase">Model</th>
-                  <th className="px-4 py-3 text-xs font-medium text-muted-foreground uppercase">Credits</th>
-                  <th className="px-4 py-3 text-xs font-medium text-muted-foreground uppercase">Latency</th>
-                  <th className="px-4 py-3 text-xs font-medium text-muted-foreground uppercase">Status</th>
-                  <th className="px-4 py-3 text-xs font-medium text-muted-foreground uppercase">Time</th>
+                  <th className="px-4 py-3 text-xs font-medium text-white/30 uppercase tracking-wider">種別</th>
+                  <th className="px-4 py-3 text-xs font-medium text-white/30 uppercase tracking-wider">モデル</th>
+                  <th className="px-4 py-3 text-xs font-medium text-white/30 uppercase tracking-wider">クレジット</th>
+                  <th className="px-4 py-3 text-xs font-medium text-white/30 uppercase tracking-wider">遅延</th>
+                  <th className="px-4 py-3 text-xs font-medium text-white/30 uppercase tracking-wider">状態</th>
+                  <th className="px-4 py-3 text-xs font-medium text-white/30 uppercase tracking-wider">日時</th>
                 </tr>
               </thead>
               <tbody>
                 {logs.map(log => (
-                  <tr key={log.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
+                  <tr key={log.id} className="border-b border-white/5 last:border-0 hover:bg-white/2 transition-colors">
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-2 text-muted-foreground">
+                      <div className="flex items-center gap-2 text-white/40">
                         {requestTypeIcon(log.requestType)}
-                        <span className="text-sm capitalize">{log.requestType}</span>
+                        <span className="text-sm">{requestTypeLabel[log.requestType] ?? log.requestType}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-sm">{(log as any).model?.name ?? "—"}</td>
-                    <td className="px-4 py-3 text-sm font-medium text-primary">{log.creditUsed}</td>
-                    <td className="px-4 py-3 text-sm text-muted-foreground">
+                    <td className="px-4 py-3 text-sm text-white/60">{(log as any).model?.name ?? "—"}</td>
+                    <td className="px-4 py-3 text-sm font-medium text-white">{log.creditUsed}</td>
+                    <td className="px-4 py-3 text-sm text-white/35">
                       {log.latencyMs ? `${log.latencyMs}ms` : "—"}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`text-xs px-2 py-1 rounded-full ${statusColor(log.status)}`}>
-                        {log.status}
+                      <span className={`text-xs px-2 py-1 rounded-full ${statusColor[log.status] ?? statusColor.pending}`}>
+                        {statusLabel[log.status] ?? log.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground flex items-center gap-1">
+                    <td className="px-4 py-3 text-xs text-white/25 flex items-center gap-1">
                       <Clock className="w-3 h-3" />
-                      {formatDistanceToNow(new Date(log.createdAt), { addSuffix: true })}
+                      {formatDistanceToNow(new Date(log.createdAt), { addSuffix: true, locale: ja })}
                     </td>
                   </tr>
                 ))}

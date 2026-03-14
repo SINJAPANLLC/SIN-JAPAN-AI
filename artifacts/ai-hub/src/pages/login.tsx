@@ -20,7 +20,6 @@ export default function Login() {
     try {
       await login({ email, password });
     } catch (error) {
-      // Error handled in context
     } finally {
       setIsPending(false);
     }
@@ -28,69 +27,57 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center relative overflow-hidden bg-background">
-      <div 
-        className="absolute inset-0 z-0 opacity-30 mix-blend-lighten pointer-events-none"
-        style={{ 
-          backgroundImage: `url(${import.meta.env.BASE_URL}images/hero-bg.png)`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      />
-      <div className="absolute inset-0 z-0 bg-background/80 backdrop-blur-sm" />
-
       <Link href="/" className="absolute top-8 left-8 z-20 flex items-center gap-2 group">
         <img 
           src={`${import.meta.env.BASE_URL}images/logo-mark.png`} 
-          alt="AI Hub Logo" 
-          className="w-8 h-8 group-hover:scale-110 transition-transform duration-300"
+          alt="AI Hub" 
+          className="w-7 h-7 brightness-0 invert"
         />
-        <span className="font-display font-bold text-xl tracking-tight">
-          AI<span className="text-primary">Hub</span>
-        </span>
+        <span className="font-bold text-lg tracking-tight text-white">AIHub</span>
       </Link>
 
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.4 }}
-        className="z-10 w-full max-w-md px-4"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35 }}
+        className="z-10 w-full max-w-sm px-4"
       >
-        <Card className="glass-panel border-white/10 shadow-2xl">
-          <CardHeader className="space-y-2 pb-6">
-            <CardTitle className="text-3xl font-display text-center">Welcome back</CardTitle>
-            <CardDescription className="text-center text-muted-foreground">
-              Enter your credentials to access your AI models
+        <Card className="border-white/10 bg-card shadow-2xl">
+          <CardHeader className="space-y-1 pb-5">
+            <CardTitle className="text-2xl font-bold text-center text-white">おかえりなさい</CardTitle>
+            <CardDescription className="text-center text-white/40 text-sm">
+              メールアドレスとパスワードでログイン
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="email" className="text-white/60 text-sm">メールアドレス</Label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
                   <Input 
                     id="email" 
                     type="email" 
                     placeholder="you@example.com" 
                     required 
-                    className="pl-9 bg-background/50 border-white/10 focus-visible:ring-primary"
+                    className="pl-9 bg-white/5 border-white/10 focus-visible:ring-white/30 text-white placeholder:text-white/20"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
                 </div>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Password</Label>
-                  <a href="#" className="text-xs text-primary hover:underline">Forgot password?</a>
+                  <Label htmlFor="password" className="text-white/60 text-sm">パスワード</Label>
+                  <a href="#" className="text-xs text-white/40 hover:text-white/70">パスワードを忘れた方</a>
                 </div>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
                   <Input 
                     id="password" 
                     type="password" 
                     required 
-                    className="pl-9 bg-background/50 border-white/10 focus-visible:ring-primary"
+                    className="pl-9 bg-white/5 border-white/10 focus-visible:ring-white/30 text-white"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
@@ -98,18 +85,18 @@ export default function Login() {
               </div>
               <Button 
                 type="submit" 
-                className="w-full bg-gradient-to-r from-primary to-accent hover:opacity-90 text-white shadow-lg shadow-primary/25 border-0 h-11 text-base mt-2" 
+                className="w-full bg-white text-black hover:bg-white/90 h-10 text-sm font-medium mt-1" 
                 disabled={isPending}
               >
-                {isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : "Sign In"}
+                {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "ログイン"}
               </Button>
             </form>
           </CardContent>
-          <CardFooter className="flex justify-center border-t border-white/5 pt-6">
-            <p className="text-sm text-muted-foreground">
-              Don't have an account?{" "}
-              <Link href="/register" className="text-primary hover:underline font-medium">
-                Sign up
+          <CardFooter className="flex justify-center border-t border-white/6 pt-5">
+            <p className="text-sm text-white/35">
+              アカウントをお持ちでない方は{" "}
+              <Link href="/register" className="text-white hover:underline font-medium">
+                新規登録
               </Link>
             </p>
           </CardFooter>

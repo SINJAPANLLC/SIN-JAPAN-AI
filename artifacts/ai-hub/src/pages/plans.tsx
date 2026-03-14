@@ -12,12 +12,17 @@ const planIcons: Record<string, any> = {
   enterprise: Building2,
 };
 
-const planColors: Record<string, string> = {
-  free: "border-border",
-  starter: "border-blue-500/50",
-  pro: "border-primary",
-  enterprise: "border-purple-500/50",
-};
+const planFeatures = (plan: any) => [
+  { label: "AI モデルとチャット", enabled: true },
+  { label: "画像生成", enabled: plan.canUseImages },
+  { label: "動画生成", enabled: plan.canUseVideos },
+  { label: "AI エージェント", enabled: plan.canUseAgents },
+  { label: "優先サポート", enabled: plan.slug === "enterprise" },
+  ...(plan.maxRequestsPerDay
+    ? [{ label: `${plan.maxRequestsPerDay} リクエスト / 日`, enabled: true }]
+    : [{ label: "無制限リクエスト", enabled: true }]
+  ),
+];
 
 export default function Plans() {
   const { isAuthenticated } = useAuth();
@@ -26,16 +31,15 @@ export default function Plans() {
   const { data: currentSub } = useGetCurrentSubscription({ query: { enabled: isAuthenticated } });
 
   const handleUpgrade = (planSlug: string) => {
-    // TODO: Integrate with payment provider (Stripe etc.)
-    toast({ title: "Coming soon!", description: "Payment integration will be available soon." });
+    toast({ title: "近日公開！", description: "お支払い機能は近日中に提供予定です。" });
   };
 
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-5xl mx-auto px-4 py-12">
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-foreground mb-3">Simple, Transparent Pricing</h1>
-          <p className="text-muted-foreground text-lg">Get started for free. Scale as you grow.</p>
+          <h1 className="text-4xl font-bold text-white mb-3">シンプルな料金体系</h1>
+          <p className="text-white/40 text-lg">無料で始めて、成長に合わせてスケール。</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -47,64 +51,56 @@ export default function Plans() {
             return (
               <div
                 key={plan.id}
-                className={`relative bg-card rounded-2xl border-2 p-6 flex flex-col ${planColors[plan.slug] ?? "border-border"} ${isPro ? "shadow-lg shadow-primary/10" : ""}`}
+                className={`relative bg-card rounded-2xl border p-6 flex flex-col ${isPro ? "border-white/30" : "border-white/8"}`}
               >
                 {isPro && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <Badge className="bg-primary text-primary-foreground px-3 py-1">Most Popular</Badge>
+                    <Badge className="bg-white text-black px-3 py-0.5 text-xs font-medium">人気</Badge>
                   </div>
                 )}
                 <div className="mb-4">
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 ${isPro ? "bg-primary/20" : "bg-muted"}`}>
-                    <Icon className={`w-5 h-5 ${isPro ? "text-primary" : "text-muted-foreground"}`} />
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3 ${isPro ? "bg-white/15" : "bg-white/6"}`}>
+                    <Icon className={`w-4 h-4 ${isPro ? "text-white" : "text-white/40"}`} />
                   </div>
-                  <h3 className="font-bold text-lg">{plan.name}</h3>
-                  <p className="text-sm text-muted-foreground mt-1">{plan.description}</p>
+                  <h3 className="font-bold text-base text-white">{plan.name}</h3>
+                  <p className="text-xs text-white/35 mt-1">{plan.description}</p>
                 </div>
 
                 <div className="mb-6">
                   <div className="flex items-end gap-1">
-                    <span className="text-4xl font-bold">
-                      {plan.monthlyPrice === 0 ? "Free" : `$${plan.monthlyPrice}`}
+                    <span className="text-3xl font-bold text-white">
+                      {plan.monthlyPrice === 0 ? "無料" : `¥${(plan.monthlyPrice * 150).toLocaleString()}`}
                     </span>
-                    {plan.monthlyPrice > 0 && <span className="text-muted-foreground mb-1">/mo</span>}
+                    {plan.monthlyPrice > 0 && <span className="text-white/30 mb-1 text-sm">/月</span>}
                   </div>
-                  <div className="text-sm text-primary font-medium mt-1">
-                    {plan.includedCredits.toLocaleString()} credits / month
+                  <div className="text-xs text-white/50 font-medium mt-1">
+                    {plan.includedCredits.toLocaleString()} クレジット / 月
                   </div>
                 </div>
 
                 <div className="space-y-2 mb-6 flex-1">
-                  {[
-                    { label: "Chat with AI Models", enabled: true },
-                    { label: "Image Generation", enabled: plan.canUseImages },
-                    { label: "Video Generation", enabled: plan.canUseVideos },
-                    { label: "AI Agents", enabled: plan.canUseAgents },
-                    { label: "Priority Support", enabled: plan.slug === "enterprise" },
-                    ...(plan.maxRequestsPerDay ? [{ label: `${plan.maxRequestsPerDay} req/day`, enabled: true }] : [{ label: "Unlimited requests", enabled: true }]),
-                  ].map((feature, i) => (
-                    <div key={i} className={`flex items-center gap-2 text-sm ${feature.enabled ? "text-foreground" : "text-muted-foreground/50"}`}>
-                      <CheckCircle className={`w-4 h-4 flex-shrink-0 ${feature.enabled ? "text-green-400" : "text-muted-foreground/30"}`} />
+                  {planFeatures(plan).map((feature, i) => (
+                    <div key={i} className={`flex items-center gap-2 text-xs ${feature.enabled ? "text-white/60" : "text-white/20"}`}>
+                      <CheckCircle className={`w-3.5 h-3.5 flex-shrink-0 ${feature.enabled ? "text-white/50" : "text-white/15"}`} />
                       {feature.label}
                     </div>
                   ))}
                 </div>
 
                 <Button
-                  className="w-full"
-                  variant={isPro ? "default" : isCurrentPlan ? "outline" : "secondary"}
+                  className={`w-full text-sm ${isPro ? "bg-white text-black hover:bg-white/90" : isCurrentPlan ? "bg-white/8 text-white/40" : "bg-white/10 text-white hover:bg-white/15"}`}
                   disabled={isCurrentPlan}
                   onClick={() => !isCurrentPlan && handleUpgrade(plan.slug)}
                 >
-                  {isCurrentPlan ? "Current Plan" : plan.monthlyPrice === 0 ? "Get Started" : "Upgrade"}
+                  {isCurrentPlan ? "現在のプラン" : plan.monthlyPrice === 0 ? "無料で始める" : "アップグレード"}
                 </Button>
               </div>
             );
           })}
         </div>
 
-        <div className="text-center mt-10 text-sm text-muted-foreground">
-          All plans include 24/7 uptime, API access, and data privacy. Cancel anytime.
+        <div className="text-center mt-10 text-xs text-white/25">
+          すべてのプランに 24 時間稼働保証・API アクセス・データプライバシーが含まれます。いつでもキャンセル可能。
         </div>
       </div>
     </div>

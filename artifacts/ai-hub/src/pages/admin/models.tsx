@@ -1,16 +1,22 @@
 import { useState } from "react";
 import { AdminLayout } from "@/components/layout";
-import { useAdminListModels, useAdminCreateModel, useAdminUpdateModel, useAdminDeleteModel, useListCategories, useListProviders } from "@workspace/api-client-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useAdminListModels, useAdminCreateModel, useAdminDeleteModel, useListCategories, useListProviders } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Edit2, Trash2, Loader2 } from "lucide-react";
+import { Plus, Edit2, Trash2, Loader2, Box } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQueryClient } from "@tanstack/react-query";
 import { getAdminListModelsQueryKey } from "@workspace/api-client-react";
+
+const modelTypeLabel: Record<string, string> = {
+  text: "テキスト",
+  image: "画像",
+  video: "動画",
+  agent: "エージェント",
+};
 
 export default function AdminModels() {
   const { data: models, isLoading } = useAdminListModels();
@@ -63,7 +69,7 @@ export default function AdminModels() {
   };
 
   const handleDelete = async (id: number) => {
-    if (confirm("Are you sure you want to delete this model?")) {
+    if (confirm("このモデルを削除しますか？")) {
       await deleteMutation.mutateAsync({ id });
       queryClient.invalidateQueries({ queryKey: getAdminListModelsQueryKey() });
     }
@@ -71,64 +77,64 @@ export default function AdminModels() {
 
   return (
     <AdminLayout>
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-7">
         <div>
-          <h1 className="text-3xl font-display font-bold">AI Models</h1>
-          <p className="text-muted-foreground mt-1">Manage the AI models available on the platform.</p>
+          <h1 className="text-xl font-bold text-white flex items-center gap-2"><Box className="w-5 h-5 text-white/40" /> モデル管理</h1>
+          <p className="text-white/35 mt-1 text-sm">プラットフォーム上の AI モデルを管理</p>
         </div>
         
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-primary hover:bg-primary/90 text-white gap-2">
-              <Plus className="w-4 h-4" /> Add Model
+            <Button className="bg-white text-black hover:bg-white/90 gap-2 text-sm">
+              <Plus className="w-4 h-4" /> モデル追加
             </Button>
           </DialogTrigger>
-          <DialogContent className="bg-card border-white/10 sm:max-w-[500px]">
+          <DialogContent className="bg-card border-white/10 sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Add New Model</DialogTitle>
+              <DialogTitle className="text-white">新規モデルを追加</DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4 pt-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Name</Label>
-                  <Input required value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="bg-background" />
+            <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-white/40 text-xs">モデル名</Label>
+                  <Input required value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="mt-1 bg-white/5 border-white/10 text-white text-sm" />
                 </div>
-                <div className="space-y-2">
-                  <Label>Slug</Label>
-                  <Input required value={formData.slug} onChange={e => setFormData({...formData, slug: e.target.value})} className="bg-background" />
+                <div>
+                  <Label className="text-white/40 text-xs">スラッグ</Label>
+                  <Input required value={formData.slug} onChange={e => setFormData({...formData, slug: e.target.value})} className="mt-1 bg-white/5 border-white/10 text-white text-sm font-mono" />
                 </div>
               </div>
               
-              <div className="space-y-2">
-                <Label>Model Key (API Identifier)</Label>
-                <Input required value={formData.modelKey} onChange={e => setFormData({...formData, modelKey: e.target.value})} className="bg-background" />
+              <div>
+                <Label className="text-white/40 text-xs">モデルキー（API 識別子）</Label>
+                <Input required value={formData.modelKey} onChange={e => setFormData({...formData, modelKey: e.target.value})} className="mt-1 bg-white/5 border-white/10 text-white text-sm font-mono" />
               </div>
 
-              <div className="grid grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label>Type</Label>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <Label className="text-white/40 text-xs">種別</Label>
                   <Select value={formData.modelType} onValueChange={v => setFormData({...formData, modelType: v})}>
-                    <SelectTrigger className="bg-background"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="mt-1 bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="text">Text</SelectItem>
-                      <SelectItem value="image">Image</SelectItem>
-                      <SelectItem value="video">Video</SelectItem>
+                      <SelectItem value="text">テキスト</SelectItem>
+                      <SelectItem value="image">画像</SelectItem>
+                      <SelectItem value="video">動画</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2">
-                  <Label>Provider</Label>
+                <div>
+                  <Label className="text-white/40 text-xs">プロバイダー</Label>
                   <Select value={formData.providerId} onValueChange={v => setFormData({...formData, providerId: v})}>
-                    <SelectTrigger className="bg-background"><SelectValue placeholder="Select" /></SelectTrigger>
+                    <SelectTrigger className="mt-1 bg-white/5 border-white/10 text-white text-sm"><SelectValue placeholder="選択" /></SelectTrigger>
                     <SelectContent>
                       {providers?.map(p => <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2">
-                  <Label>Category</Label>
+                <div>
+                  <Label className="text-white/40 text-xs">カテゴリー</Label>
                   <Select value={formData.categoryId} onValueChange={v => setFormData({...formData, categoryId: v})}>
-                    <SelectTrigger className="bg-background"><SelectValue placeholder="Select" /></SelectTrigger>
+                    <SelectTrigger className="mt-1 bg-white/5 border-white/10 text-white text-sm"><SelectValue placeholder="選択" /></SelectTrigger>
                     <SelectContent>
                       {categories?.map(c => <SelectItem key={c.id} value={c.id.toString()}>{c.name}</SelectItem>)}
                     </SelectContent>
@@ -136,62 +142,66 @@ export default function AdminModels() {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label>Credit Cost</Label>
-                <Input type="number" required value={formData.creditCost} onChange={e => setFormData({...formData, creditCost: e.target.value})} className="bg-background" />
+              <div>
+                <Label className="text-white/40 text-xs">クレジットコスト</Label>
+                <Input type="number" required value={formData.creditCost} onChange={e => setFormData({...formData, creditCost: e.target.value})} className="mt-1 bg-white/5 border-white/10 text-white text-sm" />
               </div>
 
-              <Button type="submit" className="w-full" disabled={createMutation.isPending}>
-                {createMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Model"}
+              <Button type="submit" className="w-full bg-white text-black hover:bg-white/90 text-sm" disabled={createMutation.isPending}>
+                {createMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "モデルを保存"}
               </Button>
             </form>
           </DialogContent>
         </Dialog>
       </div>
 
-      <div className="bg-card/50 border border-white/5 rounded-xl shadow-lg overflow-hidden">
-        <Table>
-          <TableHeader className="bg-secondary/30">
-            <TableRow className="border-white/5">
-              <TableHead>Model</TableHead>
-              <TableHead>Provider</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Cost</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+      <div className="bg-card border border-white/8 rounded-2xl overflow-hidden">
+        <table className="w-full">
+          <thead className="border-b border-white/8">
+            <tr>
+              <th className="px-4 py-3 text-left text-xs font-medium text-white/30 uppercase tracking-wider">モデル</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-white/30 uppercase tracking-wider">プロバイダー</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-white/30 uppercase tracking-wider">種別</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-white/30 uppercase tracking-wider">コスト</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-white/30 uppercase tracking-wider">状態</th>
+              <th className="px-4 py-3 text-right text-xs font-medium text-white/30 uppercase tracking-wider">操作</th>
+            </tr>
+          </thead>
+          <tbody>
             {isLoading ? (
-              <TableRow><TableCell colSpan={6} className="text-center py-8">Loading...</TableCell></TableRow>
+              <tr><td colSpan={6} className="text-center py-8 text-white/30 text-sm">読み込み中...</td></tr>
             ) : models?.map((model) => (
-              <TableRow key={model.id} className="border-white/5 hover:bg-white/[0.02]">
-                <TableCell className="font-medium">
-                  <div>{model.name}</div>
-                  <div className="text-xs text-muted-foreground font-mono">{model.modelKey}</div>
-                </TableCell>
-                <TableCell>{model.provider.name}</TableCell>
-                <TableCell><Badge variant="outline" className="uppercase text-[10px]">{model.modelType}</Badge></TableCell>
-                <TableCell className="font-mono">{model.creditCost} cr</TableCell>
-                <TableCell>
-                  <Badge className={model.isActive ? "bg-green-500/20 text-green-400 border-0" : "bg-red-500/20 text-red-400 border-0"}>
-                    {model.isActive ? "Active" : "Disabled"}
+              <tr key={model.id} className="border-b border-white/5 last:border-0 hover:bg-white/2">
+                <td className="px-4 py-3">
+                  <div className="font-medium text-sm text-white">{model.name}</div>
+                  <div className="text-xs text-white/25 font-mono">{model.modelKey}</div>
+                </td>
+                <td className="px-4 py-3 text-sm text-white/50">{model.provider.name}</td>
+                <td className="px-4 py-3">
+                  <Badge variant="outline" className="text-xs border-white/15 text-white/40">
+                    {modelTypeLabel[model.modelType] ?? model.modelType}
                   </Badge>
-                </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex items-center justify-end gap-2">
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary">
-                      <Edit2 className="w-4 h-4" />
+                </td>
+                <td className="px-4 py-3 font-mono text-sm text-white/50">{model.creditCost}</td>
+                <td className="px-4 py-3">
+                  <span className={`text-xs px-2 py-1 rounded-full ${model.isActive ? "bg-white/8 text-white/60" : "bg-red-500/10 text-red-400"}`}>
+                    {model.isActive ? "有効" : "無効"}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-right">
+                  <div className="flex items-center justify-end gap-1">
+                    <Button variant="ghost" size="icon" className="h-7 w-7 text-white/25 hover:text-white hover:bg-white/5">
+                      <Edit2 className="w-3.5 h-3.5" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => handleDelete(model.id)} className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10">
-                      <Trash2 className="w-4 h-4" />
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(model.id)} className="h-7 w-7 text-red-400/40 hover:text-red-400 hover:bg-red-500/10">
+                      <Trash2 className="w-3.5 h-3.5" />
                     </Button>
                   </div>
-                </TableCell>
-              </TableRow>
+                </td>
+              </tr>
             ))}
-          </TableBody>
-        </Table>
+          </tbody>
+        </table>
       </div>
     </AdminLayout>
   );

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { format } from "date-fns";
+import { ja } from "date-fns/locale";
 import { useAuth } from "@/hooks/use-auth";
 import { useGetCreditWallet, useGetCurrentSubscription, useUpdateUserProfile } from "@workspace/api-client-react";
 import { AppLayout } from "@/components/layout";
@@ -9,8 +10,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Zap, Crown, User as UserIcon, Loader2, CreditCard } from "lucide-react";
+import { Zap, Crown, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
+const roleLabel: Record<string, string> = {
+  admin: "管理者",
+  user: "一般",
+};
 
 export default function Profile() {
   const { user } = useAuth();
@@ -28,9 +34,9 @@ export default function Profile() {
       await updateProfileMutation.mutateAsync({
         data: { name, avatarUrl: avatarUrl || null }
       });
-      toast({ title: "Profile updated" });
+      toast({ title: "プロフィールを更新しました" });
     } catch (err) {
-      toast({ title: "Failed to update profile", variant: "destructive" });
+      toast({ title: "更新に失敗しました", variant: "destructive" });
     }
   };
 
@@ -38,147 +44,142 @@ export default function Profile() {
 
   return (
     <AppLayout>
-      <div className="container mx-auto px-4 md:px-6 py-10 max-w-5xl">
-        <h1 className="text-3xl font-display font-bold mb-8">Your Account</h1>
+      <div className="container mx-auto px-4 md:px-6 py-10 max-w-4xl">
+        <h1 className="text-2xl font-bold mb-7 text-white">アカウント設定</h1>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           
-          {/* Main Info */}
-          <div className="md:col-span-2 space-y-8">
-            <Card className="bg-card/50 border-white/10 shadow-lg">
-              <CardHeader>
-                <CardTitle>Profile Details</CardTitle>
-                <CardDescription>Manage your personal information</CardDescription>
+          {/* プロフィール情報 */}
+          <div className="md:col-span-2 space-y-6">
+            <Card className="bg-card border-white/10">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base text-white">プロフィール</CardTitle>
+                <CardDescription className="text-white/40 text-sm">個人情報を管理</CardDescription>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handleUpdate} className="space-y-6">
-                  <div className="flex items-center gap-6">
-                    <Avatar className="w-20 h-20 border-2 border-primary/20 shadow-lg">
+                <form onSubmit={handleUpdate} className="space-y-5">
+                  <div className="flex items-center gap-5">
+                    <Avatar className="w-16 h-16 border border-white/15">
                       <AvatarImage src={avatarUrl} />
-                      <AvatarFallback className="bg-secondary text-2xl">{name.charAt(0) || "U"}</AvatarFallback>
+                      <AvatarFallback className="bg-white/10 text-white text-xl">{name.charAt(0) || "U"}</AvatarFallback>
                     </Avatar>
-                    <div className="space-y-1.5 flex-1">
-                      <Label>Avatar URL (Optional)</Label>
+                    <div className="space-y-1 flex-1">
+                      <Label className="text-white/50 text-xs">アバター URL（任意）</Label>
                       <Input 
                         value={avatarUrl} 
                         onChange={e => setAvatarUrl(e.target.value)} 
                         placeholder="https://..."
-                        className="bg-background border-white/10"
+                        className="bg-white/5 border-white/10 text-white placeholder:text-white/20 text-sm"
                       />
                     </div>
                   </div>
                   
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>Full Name</Label>
+                    <div className="space-y-1.5">
+                      <Label className="text-white/50 text-xs">お名前</Label>
                       <Input 
                         value={name} 
                         onChange={e => setName(e.target.value)} 
                         required
-                        className="bg-background border-white/10"
+                        className="bg-white/5 border-white/10 text-white text-sm"
                       />
                     </div>
-                    <div className="space-y-2">
-                      <Label>Email Address</Label>
+                    <div className="space-y-1.5">
+                      <Label className="text-white/50 text-xs">メールアドレス</Label>
                       <Input 
                         value={user.email} 
                         disabled 
-                        className="bg-muted border-transparent text-muted-foreground cursor-not-allowed"
+                        className="bg-white/3 border-transparent text-white/30 cursor-not-allowed text-sm"
                       />
                     </div>
                   </div>
                   
                   <Button 
                     type="submit" 
+                    className="bg-white text-black hover:bg-white/90 text-sm"
                     disabled={updateProfileMutation.isPending || (name === user.name && avatarUrl === (user.avatarUrl || ""))}
                   >
                     {updateProfileMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                    Save Changes
+                    変更を保存
                   </Button>
                 </form>
               </CardContent>
             </Card>
 
-            <Card className="bg-card/50 border-white/10 shadow-lg">
-              <CardHeader>
-                <CardTitle>Account Security</CardTitle>
+            <Card className="bg-card border-white/10">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base text-white">アカウント情報</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Account created on {format(new Date(user.createdAt), 'MMMM d, yyyy')}. 
-                  Role: <Badge variant="outline" className="uppercase ml-1">{user.role}</Badge>
+                <p className="text-sm text-white/40 mb-4">
+                  登録日：{format(new Date(user.createdAt), 'yyyy年M月d日', { locale: ja })} ／
+                  ロール：<Badge variant="outline" className="border-white/15 text-white/50 text-xs ml-1">{roleLabel[user.role] ?? user.role}</Badge>
                 </p>
-                <Button variant="outline" className="border-white/10 bg-background hover:bg-secondary">
-                  Change Password
+                <Button variant="outline" className="border-white/15 text-white/50 hover:text-white hover:bg-white/5 text-sm">
+                  パスワード変更
                 </Button>
               </CardContent>
             </Card>
           </div>
 
-          {/* Sidebar Info (Wallet & Sub) */}
-          <div className="space-y-6">
+          {/* サイドバー */}
+          <div className="space-y-5">
             
-            {/* Wallet Card */}
-            <Card className="bg-gradient-to-br from-primary/20 via-card to-card border-primary/20 shadow-xl overflow-hidden relative">
-              <div className="absolute top-0 right-0 p-4 opacity-10">
-                <Zap className="w-24 h-24 text-primary" />
-              </div>
-              <CardHeader className="relative z-10 pb-2">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Zap className="w-5 h-5 text-primary" />
-                  Credit Wallet
+            {/* クレジット */}
+            <Card className="bg-card border-white/10">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm flex items-center gap-2 text-white/70">
+                  <Zap className="w-4 h-4" />
+                  クレジット残高
                 </CardTitle>
               </CardHeader>
-              <CardContent className="relative z-10">
-                <div className="text-4xl font-display font-bold text-foreground mb-1">
+              <CardContent>
+                <div className="text-4xl font-bold text-white mb-1">
                   {wallet?.balance.toLocaleString() || "0"}
                 </div>
-                <p className="text-sm text-primary/80 mb-6 font-medium">Available Credits</p>
+                <p className="text-xs text-white/35 mb-5">利用可能クレジット</p>
                 
-                <div className="space-y-2 text-xs text-muted-foreground mb-6">
+                <div className="space-y-2 text-xs text-white/35 mb-5">
                   <div className="flex justify-between">
-                    <span>Lifetime Purchased:</span>
-                    <span className="font-mono text-foreground">{wallet?.lifetimePurchased.toLocaleString()}</span>
+                    <span>累計購入</span>
+                    <span className="font-mono text-white/60">{wallet?.lifetimePurchased.toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Lifetime Used:</span>
-                    <span className="font-mono text-foreground">{wallet?.lifetimeUsed.toLocaleString()}</span>
+                    <span>累計使用</span>
+                    <span className="font-mono text-white/60">{wallet?.lifetimeUsed.toLocaleString()}</span>
                   </div>
                 </div>
 
-                <Button className="w-full bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20">
-                  Buy Credits
+                <Button className="w-full bg-white text-black hover:bg-white/90 text-sm">
+                  クレジット購入
                 </Button>
               </CardContent>
             </Card>
 
-            {/* Sub Card */}
-            <Card className="bg-card/80 border-white/10 shadow-lg">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Crown className="w-5 h-5 text-amber-500" />
-                  Subscription
+            {/* サブスクリプション */}
+            <Card className="bg-card border-white/10">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm flex items-center gap-2 text-white/70">
+                  <Crown className="w-4 h-4" />
+                  プラン
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 {sub ? (
                   <>
-                    <div className="flex items-center justify-between mb-4">
-                      <span className="font-semibold text-lg">{sub.plan.name}</span>
-                      <Badge className={sub.status === 'active' ? 'bg-green-500/20 text-green-400 border-0' : ''}>
-                        {sub.status}
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="font-semibold text-white">{sub.plan.name}</span>
+                      <Badge className={`text-xs ${sub.status === 'active' ? 'bg-white/10 text-white/60 border-0' : ''}`}>
+                        {sub.status === 'active' ? '有効' : sub.status}
                       </Badge>
                     </div>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      Renews on {format(new Date(sub.startedAt), 'MMM d, yyyy')}
-                    </p>
-                    <Button variant="outline" className="w-full border-white/10">Manage Plan</Button>
+                    <Button variant="outline" className="w-full border-white/15 text-white/50 hover:text-white hover:bg-white/5 text-sm">プラン変更</Button>
                   </>
                 ) : (
-                  <div className="text-center py-4">
-                    <p className="text-sm text-muted-foreground mb-4">You are currently on the free tier.</p>
-                    <Button className="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0 shadow-lg shadow-amber-500/20">
-                      Upgrade Plan
+                  <div className="text-center py-2">
+                    <p className="text-xs text-white/35 mb-4">現在は無料プランです。</p>
+                    <Button className="w-full bg-white text-black hover:bg-white/90 text-sm">
+                      アップグレード
                     </Button>
                   </div>
                 )}

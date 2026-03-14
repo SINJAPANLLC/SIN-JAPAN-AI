@@ -10,6 +10,21 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, Video, Sparkles, Clock, Film } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
+import { ja } from "date-fns/locale";
+
+const statusLabel: Record<string, string> = {
+  pending: "待機中",
+  processing: "処理中",
+  completed: "完了",
+  failed: "失敗",
+};
+
+const statusColor: Record<string, string> = {
+  completed: "bg-white/10 text-white/70",
+  failed: "bg-red-500/10 text-red-400",
+  pending: "bg-white/8 text-white/40",
+  processing: "bg-white/8 text-white/50",
+};
 
 export default function VideoGen() {
   const { isAuthenticated } = useAuth();
@@ -34,8 +49,8 @@ export default function VideoGen() {
 
   const handleGenerate = async () => {
     if (!isAuthenticated) { navigate("/login"); return; }
-    if (!prompt.trim()) { toast({ title: "Please enter a prompt", variant: "destructive" }); return; }
-    if (!selectedModelId) { toast({ title: "Please select a model", variant: "destructive" }); return; }
+    if (!prompt.trim()) { toast({ title: "プロンプトを入力してください", variant: "destructive" }); return; }
+    if (!selectedModelId) { toast({ title: "モデルを選択してください", variant: "destructive" }); return; }
 
     setIsGenerating(true);
     try {
@@ -47,11 +62,11 @@ export default function VideoGen() {
           params: { duration: parseInt(duration), ratio, resolution },
         }
       });
-      toast({ title: "Video generation started!" });
+      toast({ title: "動画生成を開始しました" });
       refetchJobs();
       setPrompt("");
     } catch (e: any) {
-      toast({ title: "Generation failed", description: e.message, variant: "destructive" });
+      toast({ title: "生成に失敗しました", description: e.message, variant: "destructive" });
     } finally {
       setIsGenerating(false);
     }
@@ -62,20 +77,18 @@ export default function VideoGen() {
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-4xl mx-auto px-4 py-12">
-        {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
-            <Video className="w-8 h-8 text-primary" />
-            Video Generation
+          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
+            <Video className="w-6 h-6 text-white/60" />
+            動画生成
           </h1>
-          <p className="text-muted-foreground mt-2">Transform your ideas into stunning AI videos</p>
+          <p className="text-white/35 mt-1 text-sm">アイデアを AI 動画に変換</p>
         </div>
 
-        {/* Generation Form */}
-        <div className="bg-card border border-border rounded-2xl p-6 mb-8 space-y-6">
-          {/* Model Selection */}
+        <div className="bg-card border border-white/8 rounded-2xl p-6 mb-8 space-y-6">
+          {/* モデル選択 */}
           <div>
-            <Label className="text-sm font-medium mb-2 block">Select Video Model</Label>
+            <Label className="text-xs font-medium mb-3 block text-white/50 uppercase tracking-wider">モデルを選択</Label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {videoModels.map(model => (
                 <button
@@ -83,62 +96,62 @@ export default function VideoGen() {
                   onClick={() => setSelectedModelId(String(model.id))}
                   className={`p-4 rounded-xl border text-left transition-all ${
                     selectedModelId === String(model.id)
-                      ? "border-primary bg-primary/10"
-                      : "border-border hover:border-primary/50"
+                      ? "border-white/40 bg-white/8"
+                      : "border-white/8 hover:border-white/20"
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="font-medium text-sm">{model.name}</span>
-                    {model.badge && <Badge variant="secondary" className="text-xs">{model.badge}</Badge>}
+                    <span className="font-medium text-sm text-white">{model.name}</span>
+                    {model.badge && <Badge variant="secondary" className="text-xs bg-white/8 text-white/50 border-0">{model.badge}</Badge>}
                   </div>
-                  <span className="text-xs text-muted-foreground">{model.provider?.name}</span>
-                  <div className="mt-2 text-xs text-primary font-medium">{model.creditCost} credits</div>
+                  <span className="text-xs text-white/35">{model.provider?.name}</span>
+                  <div className="mt-2 text-xs text-white/50 font-medium">{model.creditCost} クレジット</div>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Prompt */}
+          {/* プロンプト */}
           <div>
-            <Label htmlFor="video-prompt" className="text-sm font-medium mb-2 block">Describe your video</Label>
+            <Label htmlFor="video-prompt" className="text-xs font-medium mb-2 block text-white/50 uppercase tracking-wider">動画の説明</Label>
             <Textarea
               id="video-prompt"
-              placeholder="A cinematic shot of a futuristic city at sunset, drone perspective, 4K quality..."
+              placeholder="夕暮れの未来都市を空撮したシネマティックショット、4K クオリティ..."
               value={prompt}
               onChange={e => setPrompt(e.target.value)}
               rows={4}
-              className="resize-none"
+              className="resize-none bg-white/5 border-white/10 text-white placeholder:text-white/20 focus-visible:ring-white/20"
             />
           </div>
 
-          {/* Params Row */}
+          {/* パラメーター */}
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <Label className="text-sm font-medium mb-2 block">Duration</Label>
+              <Label className="text-xs font-medium mb-2 block text-white/50">長さ</Label>
               <Select value={duration} onValueChange={setDuration}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="3">3 seconds</SelectItem>
-                  <SelectItem value="5">5 seconds</SelectItem>
-                  <SelectItem value="10">10 seconds</SelectItem>
+                  <SelectItem value="3">3 秒</SelectItem>
+                  <SelectItem value="5">5 秒</SelectItem>
+                  <SelectItem value="10">10 秒</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label className="text-sm font-medium mb-2 block">Aspect Ratio</Label>
+              <Label className="text-xs font-medium mb-2 block text-white/50">アスペクト比</Label>
               <Select value={ratio} onValueChange={setRatio}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="16:9">16:9 Landscape</SelectItem>
-                  <SelectItem value="9:16">9:16 Portrait</SelectItem>
-                  <SelectItem value="1:1">1:1 Square</SelectItem>
+                  <SelectItem value="16:9">16:9 横長</SelectItem>
+                  <SelectItem value="9:16">9:16 縦長</SelectItem>
+                  <SelectItem value="1:1">1:1 正方形</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label className="text-sm font-medium mb-2 block">Resolution</Label>
+              <Label className="text-xs font-medium mb-2 block text-white/50">解像度</Label>
               <Select value={resolution} onValueChange={setResolution}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger className="bg-white/5 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="480p">480p</SelectItem>
                   <SelectItem value="720p">720p</SelectItem>
@@ -148,54 +161,52 @@ export default function VideoGen() {
             </div>
           </div>
 
-          {/* Generate Button */}
+          {/* 生成ボタン */}
           <Button
             onClick={handleGenerate}
             disabled={isGenerating || !prompt.trim() || !selectedModelId}
-            className="w-full h-12 text-base gap-2"
+            className="w-full h-11 text-sm gap-2 bg-white text-black hover:bg-white/90 disabled:bg-white/10 disabled:text-white/30"
           >
             {isGenerating ? (
-              <><Loader2 className="w-5 h-5 animate-spin" /> Generating Video...</>
+              <><Loader2 className="w-4 h-4 animate-spin" /> 生成中...</>
             ) : (
-              <><Sparkles className="w-5 h-5" /> Generate Video {selectedModel ? `(${selectedModel.creditCost} credits)` : ""}</>
+              <><Sparkles className="w-4 h-4" /> 動画を生成{selectedModel ? `（${selectedModel.creditCost} クレジット）` : ""}</>
             )}
           </Button>
         </div>
 
-        {/* Generation History */}
+        {/* 生成履歴 */}
         <div>
-          <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-            <Film className="w-5 h-5" /> History
+          <h2 className="text-base font-semibold mb-4 flex items-center gap-2 text-white/70">
+            <Film className="w-4 h-4" /> 生成履歴
           </h2>
           {!isAuthenticated ? (
-            <div className="text-center py-12 text-muted-foreground">
-              <p>Sign in to view your generation history</p>
+            <div className="text-center py-12 text-white/30 text-sm">
+              <p>ログインすると生成履歴が表示されます</p>
             </div>
           ) : !jobs?.length ? (
-            <div className="text-center py-12 text-muted-foreground border border-dashed border-border rounded-2xl">
-              <Video className="w-10 h-10 mx-auto mb-3 opacity-40" />
-              <p>No videos generated yet. Create your first video above!</p>
+            <div className="text-center py-12 text-white/25 border border-dashed border-white/8 rounded-2xl text-sm">
+              <Video className="w-9 h-9 mx-auto mb-3 opacity-30" />
+              <p>まだ動画を生成していません</p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2">
               {jobs.map(job => (
-                <div key={job.id} className="bg-card border border-border rounded-xl p-4 flex items-start gap-4">
-                  <div className="w-16 h-12 rounded-lg bg-muted/50 flex items-center justify-center flex-shrink-0">
-                    <Video className="w-6 h-6 text-muted-foreground" />
+                <div key={job.id} className="bg-card border border-white/8 rounded-xl p-4 flex items-start gap-4">
+                  <div className="w-14 h-10 rounded-lg bg-white/5 flex items-center justify-center flex-shrink-0">
+                    <Video className="w-5 h-5 text-white/25" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{job.prompt}</p>
+                    <p className="text-sm text-white truncate">{job.prompt}</p>
                     <div className="flex items-center gap-3 mt-1">
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${
-                        job.status === "completed" ? "bg-green-500/10 text-green-400" :
-                        job.status === "failed" ? "bg-red-500/10 text-red-400" :
-                        "bg-yellow-500/10 text-yellow-400"
-                      }`}>{job.status}</span>
-                      <span className="text-xs text-muted-foreground flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        {formatDistanceToNow(new Date(job.createdAt), { addSuffix: true })}
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${statusColor[job.status] ?? statusColor.pending}`}>
+                        {statusLabel[job.status] ?? job.status}
                       </span>
-                      <span className="text-xs text-muted-foreground">{job.creditUsed} credits</span>
+                      <span className="text-xs text-white/30 flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        {formatDistanceToNow(new Date(job.createdAt), { addSuffix: true, locale: ja })}
+                      </span>
+                      <span className="text-xs text-white/30">{job.creditUsed} クレジット</span>
                     </div>
                   </div>
                 </div>
