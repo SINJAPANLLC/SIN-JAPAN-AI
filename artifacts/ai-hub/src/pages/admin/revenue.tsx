@@ -723,29 +723,6 @@ export default function AdminRevenue() {
               </table>
             </div>
           </div>
-
-          {/* 推奨事項 */}
-          <div className="space-y-3">
-            {[
-              { icon: "🌐", color: "black", title: "Web決済を最大化する（最重要）",
-                body: "WebユーザーはApple/Google手数料が一切なし。3.25%のみ。Webの比率を45%→70%に上げるだけでプラットフォーム手数料が約30%減ります。Web版のUI・UXを磨き、WebからのSNS流入を最大化してください。" },
-              { icon: "⚠️", color: "amber", title: "プロプランはApple/Google展開で値上げ必須",
-                body: "Apple/Google 30%手数料 + API原価¥2,000 = ¥3,350コスト。¥4,500では粗利25.6%のみ。Apple/Google展開するなら¥7,000〜¥8,000が安全圏。Webのみなら現状¥4,500でも十分。" },
-              { icon: "💡", color: "blue", title: "サブスク継続率を上げると手数料が半減",
-                body: "Apple・Google ともにサブスク2年目以降は30%→15%に軽減されます。また年収$1M（約1.5億円）未満はSmall Business Programで最初から15%適用可能。ユーザー継続率を高めることが最も効率的な手数料削減策です。" },
-            ].map((item, i) => (
-              <div key={i} className={`flex gap-4 p-5 rounded-2xl border ${
-                item.color==="black" ? "bg-black text-white border-black" :
-                item.color==="amber" ? "bg-amber-50 border-amber-100" : "bg-blue-50 border-blue-100"
-              }`}>
-                <span className="text-2xl flex-shrink-0">{item.icon}</span>
-                <div>
-                  <div className={`font-semibold mb-1 ${item.color==="black" ? "text-white" : "text-black"}`}>{item.title}</div>
-                  <p className={`text-sm leading-relaxed ${item.color==="black" ? "text-white/60" : "text-black/55"}`}>{item.body}</p>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       )}
 
