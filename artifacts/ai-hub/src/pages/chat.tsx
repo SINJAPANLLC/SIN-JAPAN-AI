@@ -486,35 +486,32 @@ export default function Chat() {
                     </div>
                   )
                 ) : (
-                  /* 通常表示: LP と同じ横スクロール行 */
-                  <div className="space-y-8 pt-2">
-                    {/* 全モデルを横スクロールで表示 */}
-                    <div>
-                      <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-base font-semibold text-black">チャット</h3>
-                        <span className="text-xs text-black/30">{availableModels.length} モデル</span>
-                      </div>
-                      <div className="flex gap-5 overflow-x-auto pb-3 -mx-1 px-1" style={{ scrollbarWidth: "none" }}>
-                        {availableModels.map(model => {
-                          const isSelected = model.id.toString() === selectedModelId;
-                          return (
-                            <button
-                              key={model.id}
-                              onClick={() => { setSelectedModelId(model.id.toString()); setShowModelPanel(false); }}
-                              className="flex flex-col items-center gap-1.5 w-[68px] flex-shrink-0 cursor-pointer group"
-                            >
-                              <div className={`w-[68px] h-[68px] rounded-[16px] overflow-hidden border bg-white transition-all duration-200 shadow-sm ${
-                                isSelected ? "border-black/40 ring-2 ring-black/20 scale-105" : "border-black/8 group-hover:scale-105"
-                              }`}>
-                                <ModelIcon model={model} />
-                              </div>
-                              <span className={`text-[11px] text-center line-clamp-2 leading-tight w-full transition-colors ${
-                                isSelected ? "text-black font-semibold" : "text-black/55 group-hover:text-black"
-                              }`}>{model.name}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
+                  /* 通常表示: 縦スクロールグリッド */
+                  <div className="pt-2">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-base font-semibold text-black">チャット</h3>
+                      <span className="text-xs text-black/30">{availableModels.length} モデル</span>
+                    </div>
+                    <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-x-4 gap-y-6">
+                      {availableModels.map(model => {
+                        const isSelected = model.id.toString() === selectedModelId;
+                        return (
+                          <button
+                            key={model.id}
+                            onClick={() => { setSelectedModelId(model.id.toString()); setShowModelPanel(false); }}
+                            className="flex flex-col items-center gap-1.5 cursor-pointer group"
+                          >
+                            <div className={`w-[68px] h-[68px] rounded-[16px] overflow-hidden border bg-white transition-all duration-200 shadow-sm ${
+                              isSelected ? "border-black/40 ring-2 ring-black/20 scale-105" : "border-black/8 group-hover:scale-105"
+                            }`}>
+                              <ModelIcon model={model} />
+                            </div>
+                            <span className={`text-[11px] text-center line-clamp-2 leading-tight w-full transition-colors ${
+                              isSelected ? "text-black font-semibold" : "text-black/55 group-hover:text-black"
+                            }`}>{model.name}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
