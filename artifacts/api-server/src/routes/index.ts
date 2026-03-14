@@ -57,8 +57,8 @@ router.use(subscriptionsRouter);
 router.use(usageRouter);
 router.use(integrationsRouter);
 router.use(usersRouter);
-router.use(adminRouter);
 router.use(oauthRouter);
 router.use(passwordResetRouter);
+router.use(adminRouter);
 
 export default router;
