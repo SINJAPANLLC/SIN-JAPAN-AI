@@ -31,15 +31,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
     <div className="min-h-screen flex flex-col bg-background text-foreground overflow-x-hidden">
       <header className="glass-header h-16 flex items-center px-4 md:px-6 justify-between">
         <div className="flex items-center gap-6">
-          <Link href="/" className="flex items-center gap-2 group">
+          <Link href="/" className="flex items-center group">
             <img 
-              src={`${import.meta.env.BASE_URL}images/logo-mark.png`} 
-              alt="AI Hub Logo" 
-              className="w-8 h-8 group-hover:scale-110 transition-transform duration-300 brightness-0"
+              src={`${import.meta.env.BASE_URL}images/logo.jpg`} 
+              alt="8IN JAPAN AI Logo" 
+              className="h-8 w-auto group-hover:opacity-70 transition-opacity duration-300 mix-blend-multiply"
             />
-            <span className="font-bold text-xl tracking-tight hidden sm:block">
-              AIHub
-            </span>
           </Link>
           
           <nav className="hidden md:flex items-center gap-1 ml-4">

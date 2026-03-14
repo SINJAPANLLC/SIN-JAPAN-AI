@@ -28,13 +28,12 @@ export default function Register() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center relative overflow-hidden bg-background">
-      <Link href="/" className="absolute top-8 left-8 z-20 flex items-center gap-2 group">
+      <Link href="/" className="absolute top-8 left-8 z-20 group">
         <img 
-          src={`${import.meta.env.BASE_URL}images/logo-mark.png`} 
-          alt="AI Hub" 
-          className="w-7 h-7 brightness-0"
+          src={`${import.meta.env.BASE_URL}images/logo.jpg`} 
+          alt="8IN JAPAN AI" 
+          className="h-7 w-auto group-hover:opacity-70 transition-opacity duration-300 mix-blend-multiply"
         />
-        <span className="font-bold text-lg tracking-tight text-black">AIHub</span>
       </Link>
 
       <motion.div
