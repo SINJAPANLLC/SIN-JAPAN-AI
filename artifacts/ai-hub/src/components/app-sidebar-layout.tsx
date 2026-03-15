@@ -2,7 +2,7 @@ import { useState, ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  MessageSquare, Image, Video, Mic, FileText, Code2, Cpu,
+  MessageSquare, Image, Video, Mic, FileText, Code2, Bot,
   PenSquare, Search, Menu, User as UserIcon, Zap,
   LayoutDashboard, LogOut, CreditCard, Settings, HelpCircle,
   ChevronDown
@@ -19,7 +19,7 @@ const NAV_ITEMS = [
   { label: "音声",         icon: Mic,           href: "/audio" },
   { label: "文章",         icon: FileText,      href: "/writing" },
   { label: "コード",       icon: Code2,         href: "/code" },
-  { label: "エージェント", icon: Cpu,           href: "/agents" },
+  { label: "エージェント", icon: Bot,           href: "/agents" },
 ];
 
 
@@ -127,12 +127,12 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
               <div className="px-2 pt-3 pb-1 flex-shrink-0">
                 <button
                   onClick={toggleMenu}
-                  className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-black/8 active:bg-black/12 transition-colors mb-0.5"
+                  className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-black/8 active:bg-black/12 transition-colors mb-0.5 cursor-pointer"
                 >
-                  <span className="text-[10px] font-bold text-black/40 uppercase tracking-wider">メニュー</span>
+                  <span className="text-[10px] font-bold text-black/50 uppercase tracking-wider">メニュー</span>
                   <ChevronDown
-                    className="w-3.5 h-3.5 text-black/35 transition-transform duration-200"
-                    style={{ transform: menuOpen ? "rotate(0deg)" : "rotate(-90deg)" }}
+                    className="w-4 h-4 text-black/50"
+                    style={{ transform: menuOpen ? "rotate(0deg)" : "rotate(-90deg)", transition: "transform 0.2s" }}
                   />
                 </button>
                 {menuOpen && (
@@ -159,12 +159,12 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
               <div className={`${historyOpen ? "flex-1 min-h-0" : "flex-none"} overflow-hidden flex flex-col pt-3 px-2`}>
                 <button
                   onClick={toggleHistory}
-                  className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-black/8 active:bg-black/12 transition-colors mb-0.5 flex-shrink-0"
+                  className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-black/8 active:bg-black/12 transition-colors mb-0.5 flex-shrink-0 cursor-pointer"
                 >
-                  <span className="text-[10px] font-bold text-black/40 uppercase tracking-wider">あなたのチャット</span>
+                  <span className="text-[10px] font-bold text-black/50 uppercase tracking-wider">あなたのチャット</span>
                   <ChevronDown
-                    className="w-3.5 h-3.5 text-black/35 transition-transform duration-200"
-                    style={{ transform: historyOpen ? "rotate(0deg)" : "rotate(-90deg)" }}
+                    className="w-4 h-4 text-black/50"
+                    style={{ transform: historyOpen ? "rotate(0deg)" : "rotate(-90deg)", transition: "transform 0.2s" }}
                   />
                 </button>
                 {historyOpen && (
