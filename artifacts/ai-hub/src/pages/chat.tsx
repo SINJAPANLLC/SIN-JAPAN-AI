@@ -223,6 +223,7 @@ export default function Chat() {
 
     const currentInput = input;
     setInput("");
+    if (inputRef.current) inputRef.current.style.height = "24px";
 
     try {
       await sendMessageMutation.mutateAsync({
@@ -236,7 +237,7 @@ export default function Chat() {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && e.shiftKey) {
       e.preventDefault();
       handleSend();
     }
