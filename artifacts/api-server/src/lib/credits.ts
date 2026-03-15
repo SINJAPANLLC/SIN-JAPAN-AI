@@ -25,15 +25,17 @@ export async function addCredits(userId: number, amount: number, type: "grant" |
   const [wallet] = await db.select().from(creditWalletsTable).where(eq(creditWalletsTable.userId, userId));
   if (!wallet) return;
 
-  const newBalance = wallet.balance + amount;
+  // Clamp balance to 0 — never allow negative credit balance
+  const newBalance = Math.max(0, wallet.balance + amount);
+  const actualChange = newBalance - wallet.balance; // may differ from amount if clamped
   await db.update(creditWalletsTable)
-    .set({ balance: newBalance, lifetimePurchased: wallet.lifetimePurchased + (type === "purchase" || type === "grant" ? amount : 0) })
+    .set({ balance: newBalance, lifetimePurchased: wallet.lifetimePurchased + (type === "purchase" || type === "grant" ? Math.max(0, amount) : 0) })
     .where(eq(creditWalletsTable.userId, userId));
 
   await db.insert(creditTransactionsTable).values({
     userId,
     type,
-    amount,
+    amount: actualChange,
     balanceAfter: newBalance,
     note: note || null,
   });
