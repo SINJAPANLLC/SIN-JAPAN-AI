@@ -1,8 +1,12 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
 import { ja } from "date-fns/locale";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import { oneLight } from "react-syntax-highlighter/dist/esm/styles/prism";
 import {
   useListConversations,
   useGetConversation,
@@ -20,11 +24,108 @@ import {
   Search, Image, Video, Mic, FileText, Code2,
   User as UserIcon, Zap,
   LayoutDashboard, LogOut, CreditCard, Settings, HelpCircle, Menu,
-  ChevronDown, X, ArrowUp, Paperclip, Download
+  ChevronDown, X, ArrowUp, Paperclip, Copy, Check
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useQueryClient } from "@tanstack/react-query";
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = useCallback(() => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  }, [text]);
+  return (
+    <button
+      onClick={handleCopy}
+      className="flex items-center gap-1 text-xs text-black/30 hover:text-black/60 px-1.5 py-1 rounded-lg hover:bg-black/5 transition-colors"
+    >
+      {copied ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
+      <span>{copied ? "コピー済み" : "コピー"}</span>
+    </button>
+  );
+}
+
+function CodeBlock({ language, value }: { language: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = useCallback(() => {
+    navigator.clipboard.writeText(value).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  }, [value]);
+  return (
+    <div className="my-3 rounded-xl overflow-hidden border border-black/10">
+      <div className="flex items-center justify-between px-4 py-2 bg-black/5 border-b border-black/8">
+        <span className="text-xs font-mono text-black/40">{language || "code"}</span>
+        <button
+          onClick={handleCopy}
+          className="flex items-center gap-1 text-xs text-black/40 hover:text-black/70 transition-colors"
+        >
+          {copied ? <Check className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3" />}
+          {copied ? "コピー済み" : "コピー"}
+        </button>
+      </div>
+      <SyntaxHighlighter
+        language={language || "text"}
+        style={oneLight}
+        customStyle={{ margin: 0, borderRadius: 0, fontSize: "0.8rem", background: "#fafafa", padding: "1rem" }}
+        showLineNumbers={value.split("\n").length > 5}
+      >
+        {value}
+      </SyntaxHighlighter>
+    </div>
+  );
+}
+
+function MarkdownMessage({ content }: { content: string }) {
+  return (
+    <div className="prose prose-sm max-w-none text-black/85 leading-relaxed select-text
+      [&_p]:mb-2 [&_p:last-child]:mb-0
+      [&_ul]:my-2 [&_ul]:pl-5 [&_ul]:space-y-1 [&_li]:text-black/80
+      [&_ol]:my-2 [&_ol]:pl-5 [&_ol]:space-y-1
+      [&_h1]:text-base [&_h1]:font-bold [&_h1]:mt-3 [&_h1]:mb-1
+      [&_h2]:text-sm [&_h2]:font-bold [&_h2]:mt-3 [&_h2]:mb-1
+      [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:mt-2 [&_h3]:mb-1
+      [&_strong]:font-semibold [&_strong]:text-black
+      [&_em]:italic [&_em]:text-black/70
+      [&_blockquote]:border-l-2 [&_blockquote]:border-black/20 [&_blockquote]:pl-3 [&_blockquote]:text-black/50 [&_blockquote]:my-2
+      [&_hr]:border-black/10 [&_hr]:my-3
+      [&_a]:text-blue-600 [&_a]:underline [&_a]:hover:text-blue-800
+      [&_table]:w-full [&_table]:text-xs [&_table]:border-collapse [&_table]:my-2
+      [&_th]:border [&_th]:border-black/15 [&_th]:px-2 [&_th]:py-1 [&_th]:bg-black/5 [&_th]:font-semibold [&_th]:text-left
+      [&_td]:border [&_td]:border-black/10 [&_td]:px-2 [&_td]:py-1
+      [&_code]:bg-black/8 [&_code]:rounded [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-xs [&_code]:font-mono [&_code]:text-black/80
+    ">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          code({ className, children, ...props }: any) {
+            const match = /language-(\w+)/.exec(className || "");
+            const isBlock = !props.inline;
+            if (isBlock) {
+              return (
+                <CodeBlock
+                  language={match ? match[1] : ""}
+                  value={String(children).replace(/\n$/, "")}
+                />
+              );
+            }
+            return <code className={className} {...props}>{children}</code>;
+          },
+          pre({ children }: any) {
+            return <>{children}</>;
+          },
+        }}
+      >
+        {content}
+      </ReactMarkdown>
+    </div>
+  );
+}
 
 const providerBrand: Record<string, { bg: string; label: string }> = {
   "openai":           { bg: "#000000", label: "OAI" },
@@ -605,24 +706,57 @@ export default function Chat() {
         <div ref={scrollRef} className="flex-1 overflow-y-auto">
           {!activeConversationId ? (
             /* ── Welcome screen ── */
-            <div className="h-full flex flex-col items-center justify-center px-4">
-              <motion.h1
+            <div className="h-full flex flex-col items-center justify-center px-4 pb-8">
+              <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35 }}
-                className="text-xl sm:text-3xl font-semibold text-black mb-10 text-center break-keep"
+                className="mb-8 text-center"
               >
-                お手伝いできることはありますか？
-              </motion.h1>
+                <div className="w-12 h-12 rounded-2xl bg-black flex items-center justify-center mx-auto mb-4">
+                  <Bot className="w-6 h-6 text-white" />
+                </div>
+                <h1 className="text-xl sm:text-2xl font-semibold text-black mb-2 break-keep">
+                  お手伝いできることはありますか？
+                </h1>
+                <p className="text-sm text-black/40 break-keep">
+                  {currentModel ? `${currentModel.name} と話しています` : "モデルを選んで始めましょう"}
+                </p>
+              </motion.div>
+
+              {/* Suggestion chips */}
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: 0.08 }}
+                className="flex flex-wrap gap-2 justify-center mb-6 max-w-xl"
+              >
+                {[
+                  "旅行プランを立てて",
+                  "コードのレビューをして",
+                  "メールの文章を書いて",
+                  "アイデアをブレインストームして",
+                  "データを分析して",
+                  "英語を日本語に翻訳して",
+                ].map(chip => (
+                  <button
+                    key={chip}
+                    onClick={() => setInput(chip)}
+                    className="px-3 py-1.5 rounded-full border border-black/12 text-sm text-black/60 hover:text-black hover:border-black/25 hover:bg-black/3 transition-all"
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </motion.div>
 
               {/* Input */}
               <motion.div
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: 0.1 }}
+                transition={{ duration: 0.35, delay: 0.14 }}
                 className="w-full max-w-2xl"
               >
-                <div className="border border-black/12 rounded-2xl bg-white shadow-sm focus-within:border-black/25 focus-within:shadow-md transition-all overflow-hidden">
+                <div className="border border-black/15 rounded-2xl bg-white shadow-md focus-within:border-black/30 focus-within:shadow-lg transition-all overflow-hidden">
                   {/* File chips */}
                   {attachedFiles.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 px-4 pt-3 pb-1">
@@ -695,55 +829,55 @@ export default function Chat() {
               <Loader2 className="w-6 h-6 animate-spin text-black/20" />
             </div>
           ) : (
-            <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
+            <div className="max-w-3xl mx-auto px-4 py-8 space-y-8">
               {messages?.map((msg) => (
                 <motion.div
                   key={msg.id}
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className={`flex gap-3 ${msg.role === "user" ? "flex-row-reverse" : ""}`}
+                  className={`flex gap-3 ${msg.role === "user" ? "flex-row-reverse" : "flex-row"}`}
                 >
-                  <Avatar className="w-7 h-7 mt-0.5 border border-black/10 flex-shrink-0">
+                  {/* Avatar */}
+                  <div className="flex-shrink-0 mt-1">
                     {msg.role === "user" ? (
-                      <>
+                      <Avatar className="w-8 h-8 border border-black/10">
                         <AvatarImage src={user?.avatarUrl || undefined} />
-                        <AvatarFallback className="bg-black/10 text-black text-xs font-bold">
-                          {user?.name?.charAt(0) || "U"}
+                        <AvatarFallback className="bg-black text-white text-xs font-bold">
+                          {user?.name?.charAt(0)?.toUpperCase() || "U"}
                         </AvatarFallback>
-                      </>
+                      </Avatar>
                     ) : (
-                      <AvatarFallback className="bg-black/6">
-                        <Bot className="w-4 h-4 text-black/40" />
-                      </AvatarFallback>
+                      <div className="w-8 h-8 rounded-full bg-black flex items-center justify-center">
+                        <Bot className="w-4 h-4 text-white" />
+                      </div>
                     )}
-                  </Avatar>
-                  <div className={`flex flex-col gap-1 min-w-0 ${msg.role === "user" ? "items-end" : "items-start"}`}>
-                    <div className="flex items-baseline gap-2 mx-1">
-                      <span className="text-xs font-medium text-black/50">
-                        {msg.role === "user" ? "あなた" : activeConversation?.model?.name || "AI"}
+                  </div>
+
+                  {/* Bubble */}
+                  <div className={`flex flex-col gap-1.5 min-w-0 max-w-[80%] ${msg.role === "user" ? "items-end" : "items-start"}`}>
+                    <div className="flex items-center gap-2 px-1">
+                      <span className="text-xs font-semibold text-black/60">
+                        {msg.role === "user" ? (user?.name || "あなた") : (activeConversation?.model?.name || "AI")}
                       </span>
                       <span className="text-xs text-black/25">
                         {format(new Date(msg.createdAt), "H:mm", { locale: ja })}
                       </span>
                     </div>
-                    <div
-                      className={`rounded-2xl px-4 py-3 text-sm leading-relaxed select-text ${
-                        msg.role === "user"
-                          ? "bg-black text-white rounded-tr-sm"
-                          : "bg-black/5 border border-black/8 text-black/80 rounded-tl-sm"
-                      }`}
-                    >
-                      {msg.content.split("\n").map((line, i) => (
-                        <p key={i} className="mb-1 last:mb-0">{line || "\u00A0"}</p>
-                      ))}
-                    </div>
+
+                    {msg.role === "user" ? (
+                      <div className="bg-black text-white rounded-2xl rounded-tr-md px-4 py-3 text-sm leading-relaxed select-text whitespace-pre-wrap">
+                        {msg.content}
+                      </div>
+                    ) : (
+                      <div className="bg-white border border-black/10 rounded-2xl rounded-tl-md px-4 py-3 shadow-sm w-full">
+                        <MarkdownMessage content={msg.content} />
+                      </div>
+                    )}
+
                     {msg.role === "assistant" && (
-                      <button
-                        onClick={() => downloadText(msg.content, `チャット_${msg.id}.txt`)}
-                        className="self-start flex items-center gap-1 text-xs text-black/30 hover:text-black/60 px-1 mt-0.5 transition-colors"
-                      >
-                        <Download className="w-3 h-3" /> .txtで保存
-                      </button>
+                      <div className="flex items-center gap-0.5 px-1">
+                        <CopyButton text={msg.content} />
+                      </div>
                     )}
                   </div>
                 </motion.div>
@@ -751,15 +885,18 @@ export default function Chat() {
 
               {sendMessageMutation.isPending && (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-3">
-                  <Avatar className="w-7 h-7 border border-black/10">
-                    <AvatarFallback className="bg-black/6">
-                      <Bot className="w-4 h-4 text-black/40" />
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="bg-black/5 border border-black/8 rounded-2xl rounded-tl-sm px-4 py-4 flex items-center gap-1.5">
-                    {[0, 150, 300].map(d => (
-                      <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/25 animate-bounce" style={{ animationDelay: `${d}ms` }} />
-                    ))}
+                  <div className="w-8 h-8 rounded-full bg-black flex items-center justify-center flex-shrink-0 mt-1">
+                    <Bot className="w-4 h-4 text-white" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-black/60 px-1">
+                      {activeConversation?.model?.name || "AI"}
+                    </span>
+                    <div className="bg-white border border-black/10 rounded-2xl rounded-tl-md px-5 py-4 shadow-sm flex items-center gap-1.5">
+                      {[0, 150, 300].map(d => (
+                        <div key={d} className="w-2 h-2 rounded-full bg-black/25 animate-bounce" style={{ animationDelay: `${d}ms` }} />
+                      ))}
+                    </div>
                   </div>
                 </motion.div>
               )}
