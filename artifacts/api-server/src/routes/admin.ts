@@ -128,27 +128,36 @@ router.get("/admin/models", async (_req, res): Promise<void> => {
 
 router.post("/admin/models", async (req, res): Promise<void> => {
   const { categoryId, providerId, slug, name, modelKey, modelType, tags, creditCost, inputCostPerUnit, outputCostPerUnit, costUnitType, isActive, isFeatured, isPopular, isNew, sortOrder, description, thumbnailUrl, badge, maxTokens, maxRequestsPerMinute } = req.body;
-  if (!categoryId || !providerId || !slug || !name || !modelKey) { res.status(400).json({ error: "Required fields missing" }); return; }
-  const [model] = await db.insert(aiModelsTable).values({
-    categoryId, providerId, slug, name, modelKey,
-    modelType: modelType || "text",
-    tags: tags || [],
-    creditCost: creditCost ?? 1,
-    inputCostPerUnit: inputCostPerUnit ?? 0,
-    outputCostPerUnit: outputCostPerUnit ?? 0,
-    costUnitType: costUnitType || "token",
-    isActive: isActive ?? true,
-    isFeatured: isFeatured ?? false,
-    isPopular: isPopular ?? false,
-    isNew: isNew ?? false,
-    sortOrder: sortOrder ?? 0,
-    description, thumbnailUrl, badge, maxTokens, maxRequestsPerMinute,
-  }).returning();
-  const rows = await db.select({ model: aiModelsTable, category: categoriesTable, provider: providersTable })
-    .from(aiModelsTable).leftJoin(categoriesTable, eq(aiModelsTable.categoryId, categoriesTable.id))
-    .leftJoin(providersTable, eq(aiModelsTable.providerId, providersTable.id))
-    .where(eq(aiModelsTable.id, model.id));
-  res.status(201).json({ ...rows[0].model, category: rows[0].category!, provider: rows[0].provider! });
+  if (!categoryId || !providerId || !slug || !name || !modelKey) { res.status(400).json({ error: "categoryId・providerId・slug・name・modelKey は必須です" }); return; }
+  try {
+    const [model] = await db.insert(aiModelsTable).values({
+      categoryId, providerId, slug, name, modelKey,
+      modelType: modelType || "text",
+      tags: tags || [],
+      creditCost: creditCost ?? 1,
+      inputCostPerUnit: inputCostPerUnit ?? 0,
+      outputCostPerUnit: outputCostPerUnit ?? 0,
+      costUnitType: costUnitType || "token",
+      isActive: isActive ?? true,
+      isFeatured: isFeatured ?? false,
+      isPopular: isPopular ?? false,
+      isNew: isNew ?? false,
+      sortOrder: sortOrder ?? 0,
+      description, thumbnailUrl, badge, maxTokens, maxRequestsPerMinute,
+    }).returning();
+    const rows = await db.select({ model: aiModelsTable, category: categoriesTable, provider: providersTable })
+      .from(aiModelsTable).leftJoin(categoriesTable, eq(aiModelsTable.categoryId, categoriesTable.id))
+      .leftJoin(providersTable, eq(aiModelsTable.providerId, providersTable.id))
+      .where(eq(aiModelsTable.id, model.id));
+    res.status(201).json({ ...rows[0].model, category: rows[0].category!, provider: rows[0].provider! });
+  } catch (err: any) {
+    if (err?.code === "23505") {
+      res.status(409).json({ error: `スラッグ「${slug}」は既に使用されています。別のスラッグを入力してください。` });
+    } else {
+      console.error("[POST /admin/models]", err);
+      res.status(500).json({ error: err?.message ?? "モデルの作成に失敗しました" });
+    }
+  }
 });
 
 router.patch("/admin/models/:id", async (req, res): Promise<void> => {

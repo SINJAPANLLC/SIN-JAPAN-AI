@@ -81,28 +81,61 @@ export default function AdminModels() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // フロントエンドバリデーション
+    if (!formData.providerId) {
+      toast({ title: "プロバイダーを選択してください", variant: "destructive" });
+      return;
+    }
+    if (!formData.categoryId) {
+      toast({ title: "カテゴリーを選択してください", variant: "destructive" });
+      return;
+    }
+    if (!formData.name.trim() || !formData.slug.trim() || !formData.modelKey.trim()) {
+      toast({ title: "モデル名・スラッグ・モデルキーは必須です", variant: "destructive" });
+      return;
+    }
+
     try {
+      const creditCostNum = parseInt(formData.creditCost, 10);
+      if (isNaN(creditCostNum) || creditCostNum < 1) {
+        toast({ title: "クレジットコストは1以上の整数を入力してください", variant: "destructive" });
+        return;
+      }
       const payload: any = {
-        name: formData.name,
-        slug: formData.slug,
-        modelKey: formData.modelKey,
+        name: formData.name.trim(),
+        slug: formData.slug.trim(),
+        modelKey: formData.modelKey.trim(),
         modelType: formData.modelType as "text" | "image" | "video" | "agent",
         categoryId: parseInt(formData.categoryId, 10),
         providerId: parseInt(formData.providerId, 10),
-        creditCost: parseInt(formData.creditCost, 10),
+        creditCost: creditCostNum,
         isActive: formData.isActive,
       };
       if (editingId !== null) {
         await updateMutation.mutateAsync({ id: editingId, data: payload });
         toast({ title: "モデルを更新しました" });
       } else {
-        await createMutation.mutateAsync({ data: { ...payload, inputCostPerUnit: 0, outputCostPerUnit: 0, costUnitType: "request", isFeatured: false, isNew: true, isPopular: false, sortOrder: 0, tags: [] } });
+        await createMutation.mutateAsync({
+          data: {
+            ...payload,
+            inputCostPerUnit: 0,
+            outputCostPerUnit: 0,
+            costUnitType: "request",
+            isFeatured: false,
+            isNew: true,
+            isPopular: false,
+            sortOrder: 0,
+            tags: [],
+          },
+        });
         toast({ title: "モデルを作成しました" });
       }
       setIsDialogOpen(false);
       queryClient.invalidateQueries({ queryKey: getAdminListModelsQueryKey() });
-    } catch (e: any) {
-      toast({ title: "失敗しました", description: e.message, variant: "destructive" });
+    } catch (err: any) {
+      const msg = err?.data?.error ?? err?.data?.message ?? err?.message ?? "不明なエラーが発生しました";
+      toast({ title: "保存に失敗しました", description: msg, variant: "destructive" });
     }
   };
 
@@ -406,18 +439,26 @@ export default function AdminModels() {
                 </Select>
               </div>
               <div>
-                <Label className="text-black/40 text-xs">プロバイダー</Label>
+                <Label className="text-black/40 text-xs">
+                  プロバイダー <span className="text-red-400">*</span>
+                </Label>
                 <Select value={formData.providerId} onValueChange={v => setFormData({...formData, providerId: v})}>
-                  <SelectTrigger className="mt-1 bg-black/5 border-black/10 text-foreground text-sm"><SelectValue placeholder="選択" /></SelectTrigger>
+                  <SelectTrigger className={`mt-1 bg-black/5 text-foreground text-sm ${!formData.providerId ? "border-red-300" : "border-black/10"}`}>
+                    <SelectValue placeholder="必須" />
+                  </SelectTrigger>
                   <SelectContent>
                     {providers?.map(p => <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label className="text-black/40 text-xs">カテゴリー</Label>
+                <Label className="text-black/40 text-xs">
+                  カテゴリー <span className="text-red-400">*</span>
+                </Label>
                 <Select value={formData.categoryId} onValueChange={v => setFormData({...formData, categoryId: v})}>
-                  <SelectTrigger className="mt-1 bg-black/5 border-black/10 text-foreground text-sm"><SelectValue placeholder="選択" /></SelectTrigger>
+                  <SelectTrigger className={`mt-1 bg-black/5 text-foreground text-sm ${!formData.categoryId ? "border-red-300" : "border-black/10"}`}>
+                    <SelectValue placeholder="必須" />
+                  </SelectTrigger>
                   <SelectContent>
                     {categories?.map(c => <SelectItem key={c.id} value={c.id.toString()}>{c.name}</SelectItem>)}
                   </SelectContent>
