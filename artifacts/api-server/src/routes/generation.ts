@@ -76,7 +76,7 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
 
     const systemPrompt = systemPrompts[type] ?? systemPrompts["image"];
     const completion = await openrouter.chat.completions.create({
-      model: DEFAULT_MODEL,
+      model: modelKey,
       max_tokens: 2048,
       messages: [
         { role: "system", content: systemPrompt },
