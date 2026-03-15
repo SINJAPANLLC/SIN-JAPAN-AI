@@ -22,9 +22,10 @@ import {
   announcementsTable,
   supportTicketsTable,
 } from "@workspace/db";
-import { eq, desc, asc, count, sum, ilike, and, sql } from "drizzle-orm";
+import { eq, desc, asc, count, sum, ilike, and, sql, gte, or } from "drizzle-orm";
 import { requireAdmin } from "../lib/auth.js";
 import { addCredits } from "../lib/credits.js";
+import { openrouter, DEFAULT_MODEL } from "../lib/ai-client.js";
 
 const router: IRouter = Router();
 
@@ -704,6 +705,197 @@ router.get("/admin/audit-log", async (req, res): Promise<void> => {
 
   const [{ total }] = await db.select({ total: count() }).from(auditLogsTable);
   res.json({ logs, total: Number(total) });
+});
+
+// ---- User Analytics ----
+router.get("/admin/user-analytics", async (_req, res): Promise<void> => {
+  const now = new Date();
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  const [[{ total: totalUsers }], [{ active: activeUsers }], [{ newThisMonth }], planDist, topUsers] = await Promise.all([
+    db.select({ total: count() }).from(usersTable),
+    db.select({ active: count() }).from(usersTable).where(eq(usersTable.isActive, true)),
+    db.select({ newThisMonth: count() }).from(usersTable).where(gte(usersTable.createdAt, startOfMonth)),
+    db.select({
+      plan: subscriptionPlansTable.name,
+      value: count(),
+    }).from(userSubscriptionsTable)
+      .leftJoin(subscriptionPlansTable, eq(userSubscriptionsTable.planId, subscriptionPlansTable.id))
+      .where(eq(userSubscriptionsTable.status, "active"))
+      .groupBy(subscriptionPlansTable.name),
+    db.select({
+      id: usersTable.id,
+      name: usersTable.name,
+      email: usersTable.email,
+      role: usersTable.role,
+      balance: creditWalletsTable.balance,
+      lifetimeUsed: creditWalletsTable.lifetimeUsed,
+      createdAt: usersTable.createdAt,
+    }).from(usersTable)
+      .leftJoin(creditWalletsTable, eq(creditWalletsTable.userId, usersTable.id))
+      .orderBy(desc(creditWalletsTable.lifetimeUsed))
+      .limit(10),
+  ]);
+
+  // Daily signups for last 14 days
+  const dailySignups = await db.select({
+    day: sql<string>`DATE(${usersTable.createdAt})`,
+    signups: count(),
+  }).from(usersTable)
+    .where(gte(usersTable.createdAt, new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000)))
+    .groupBy(sql`DATE(${usersTable.createdAt})`)
+    .orderBy(sql`DATE(${usersTable.createdAt})`);
+
+  res.json({ totalUsers: Number(totalUsers), activeUsers: Number(activeUsers), newThisMonth: Number(newThisMonth), planDist, topUsers, dailySignups });
+});
+
+// ---- Generation Job Admin ----
+router.get("/admin/gen-jobs", async (req, res): Promise<void> => {
+  const { type, page = "1" } = req.query;
+  const pageNum = parseInt(String(page), 10);
+  const conditions: any[] = [];
+  if (type && type !== "all") conditions.push(eq(generationJobsTable.type, String(type) as any));
+
+  const jobs = await db.select({
+    job: generationJobsTable,
+    user: { id: usersTable.id, name: usersTable.name, email: usersTable.email },
+    model: { id: aiModelsTable.id, name: aiModelsTable.name },
+  }).from(generationJobsTable)
+    .leftJoin(usersTable, eq(generationJobsTable.userId, usersTable.id))
+    .leftJoin(aiModelsTable, eq(generationJobsTable.aiModelId, aiModelsTable.id))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(desc(generationJobsTable.createdAt))
+    .limit(50)
+    .offset((pageNum - 1) * 50);
+
+  const [{ total }] = await db.select({ total: count() }).from(generationJobsTable)
+    .where(conditions.length > 0 ? and(...conditions) : undefined);
+
+  const stats = await db.select({
+    status: generationJobsTable.status,
+    cnt: count(),
+  }).from(generationJobsTable)
+    .where(type && type !== "all" ? eq(generationJobsTable.type, String(type) as any) : undefined)
+    .groupBy(generationJobsTable.status);
+
+  const modelUsage = await db.select({
+    name: aiModelsTable.name,
+    value: count(),
+  }).from(generationJobsTable)
+    .leftJoin(aiModelsTable, eq(generationJobsTable.aiModelId, aiModelsTable.id))
+    .where(type && type !== "all" ? eq(generationJobsTable.type, String(type) as any) : undefined)
+    .groupBy(aiModelsTable.name)
+    .orderBy(desc(count()))
+    .limit(5);
+
+  res.json({ jobs: jobs.map(j => ({ ...j.job, user: j.user, model: j.model })), total: Number(total), stats, modelUsage });
+});
+
+// ---- User Audit ----
+router.get("/admin/user-audit", async (req, res): Promise<void> => {
+  const { search = "", page = "1" } = req.query;
+  const pageNum = parseInt(String(page), 10);
+
+  const userConditions: any[] = [];
+  if (search) userConditions.push(or(ilike(usersTable.email, `%${search}%`), ilike(usersTable.name, `%${search}%`)));
+
+  const users = await db.select({
+    id: usersTable.id,
+    name: usersTable.name,
+    email: usersTable.email,
+    role: usersTable.role,
+    isActive: usersTable.isActive,
+    createdAt: usersTable.createdAt,
+    balance: creditWalletsTable.balance,
+    lifetimeUsed: creditWalletsTable.lifetimeUsed,
+  }).from(usersTable)
+    .leftJoin(creditWalletsTable, eq(creditWalletsTable.userId, usersTable.id))
+    .where(userConditions.length > 0 ? and(...userConditions) : undefined)
+    .orderBy(desc(usersTable.createdAt))
+    .limit(20)
+    .offset((pageNum - 1) * 20);
+
+  const [{ total }] = await db.select({ total: count() }).from(usersTable)
+    .where(userConditions.length > 0 ? and(...userConditions) : undefined);
+
+  // Recent activity per user
+  const recentLogs = await db.select({
+    userId: usageLogsTable.userId,
+    type: usageLogsTable.type,
+    status: usageLogsTable.status,
+    createdAt: usageLogsTable.createdAt,
+  }).from(usageLogsTable)
+    .orderBy(desc(usageLogsTable.createdAt))
+    .limit(100);
+
+  res.json({ users, total: Number(total), recentLogs });
+});
+
+// ---- Agent Prompt Update ----
+router.patch("/admin/agents/:id/prompt", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const { systemPrompt, temperature, maxTokens } = req.body;
+  const [agent] = await db.update(agentsTable)
+    .set({ systemPrompt, ...(temperature !== undefined ? {} : {}), updatedAt: new Date() })
+    .where(eq(agentsTable.id, id))
+    .returning();
+  res.json(agent);
+});
+
+// ---- AI Content Generation ----
+async function callAI(systemPrompt: string, userPrompt: string): Promise<string> {
+  const completion = await openrouter.chat.completions.create({
+    model: DEFAULT_MODEL,
+    messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }],
+    max_tokens: 2000,
+  });
+  return completion.choices[0]?.message?.content ?? "";
+}
+
+router.post("/admin/generate/sns", async (req, res): Promise<void> => {
+  const { platform = "X", topic, tone = "プロフェッショナル", hashtagCount = 5, charLimit = 280 } = req.body;
+  const result = await callAI(
+    `あなたは${platform}のSNSマーケター専門家です。${charLimit}文字以内で投稿文を作成してください。`,
+    `トピック: ${topic}\nトーン: ${tone}\nハッシュタグ数: ${hashtagCount}個\n\n投稿文とハッシュタグを含めて生成してください。JSONで返してください: { "post": "...", "hashtags": ["#..."], "engagement_tips": ["..."] }`
+  );
+  try { res.json(JSON.parse(result)); } catch { res.json({ post: result, hashtags: [], engagement_tips: [] }); }
+});
+
+router.post("/admin/generate/youtube", async (req, res): Promise<void> => {
+  const { topic, audience, duration = "10分", style = "解説系" } = req.body;
+  const result = await callAI(
+    "あなたはYouTubeチャンネル運営の専門家です。",
+    `動画テーマ: ${topic}\n対象視聴者: ${audience}\n動画の長さ: ${duration}\nスタイル: ${style}\n\n以下をJSONで生成してください: { "titles": ["タイトル案1", "タイトル案2", "タイトル案3"], "description": "説明文...", "thumbnail_text": "サムネイル文字", "script_outline": ["導入...", "本編1...", "本編2...", "まとめ..."], "tags": ["タグ1", "タグ2"] }`
+  );
+  try { res.json(JSON.parse(result)); } catch { res.json({ titles: [], description: result, thumbnail_text: "", script_outline: [], tags: [] }); }
+});
+
+router.post("/admin/generate/email", async (req, res): Promise<void> => {
+  const { emailType = "新規営業", targetCompany, targetPerson, product, goal } = req.body;
+  const result = await callAI(
+    "あなたはセールスライティングの専門家です。効果的なビジネスメールを作成してください。",
+    `メール種別: ${emailType}\n送付先企業: ${targetCompany || "（未指定）"}\n担当者名: ${targetPerson || "ご担当者"}\n提案内容: ${product}\n目的: ${goal}\n\nJSONで返してください: { "subject": "件名...", "body": "本文（\\n改行）...", "ps": "追伸..." }`
+  );
+  try { res.json(JSON.parse(result)); } catch { res.json({ subject: "", body: result, ps: "" }); }
+});
+
+router.post("/admin/generate/seo", async (req, res): Promise<void> => {
+  const { keyword, secondaryKeywords = [], siteType = "ブログ", wordCount = 2000 } = req.body;
+  const result = await callAI(
+    "あなたはSEOライティングの専門家です。検索上位を狙う記事を生成してください。",
+    `メインキーワード: ${keyword}\nサブキーワード: ${secondaryKeywords.join(", ")}\nサイト種別: ${siteType}\n目標文字数: ${wordCount}文字\n\nJSONで返してください: { "metaTitle": "...", "metaDescription": "...", "h1": "...", "outline": [{"h2": "...", "h3s": ["..."]}], "article": "本文..." }`
+  );
+  try { res.json(JSON.parse(result)); } catch { res.json({ metaTitle: keyword, metaDescription: "", h1: keyword, outline: [], article: result }); }
+});
+
+router.post("/admin/generate/lp", async (req, res): Promise<void> => {
+  const { product, targetCustomer, usp, price, cta } = req.body;
+  const result = await callAI(
+    "あなたはランディングページのコピーライター専門家です。高CVのLPコピーを作成してください。",
+    `商品・サービス名: ${product}\nターゲット顧客: ${targetCustomer}\nUSP: ${usp}\n価格: ${price || "要問合せ"}\nCTAボタン文言: ${cta || "今すぐ始める"}\n\nJSONで返してください: { "hero": { "headline": "...", "subheadline": "...", "cta": "..." }, "features": [{"title": "...", "desc": "..."}], "testimonials": [{"name": "...", "text": "..."}], "faq": [{"q": "...", "a": "..."}], "finalCta": { "headline": "...", "cta": "..." } }`
+  );
+  try { res.json(JSON.parse(result)); } catch { res.json({ hero: { headline: product, subheadline: "", cta }, features: [], testimonials: [], faq: [], finalCta: { headline: "", cta } }); }
 });
 
 export default router;
