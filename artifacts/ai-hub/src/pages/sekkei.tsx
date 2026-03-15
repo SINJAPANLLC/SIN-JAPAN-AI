@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { AppSidebarLayout } from "@/components/app-sidebar-layout";
+import { AdminLayout } from "@/components/layout";
 import {
   Target, TrendingUp, BarChart2, CheckSquare, FileText, Lightbulb,
   ChevronDown, ChevronRight, Plus, Trash2, Check, GripVertical,
@@ -431,7 +431,7 @@ export default function SekkeiPage() {
   const filledSections = SECTIONS.filter(s => data.sections[s.id]?.trim()).length;
 
   return (
-    <AppSidebarLayout>
+    <AdminLayout>
       <div className="min-h-screen bg-white">
         {/* ── Header ── */}
         <div className="border-b border-black/6 bg-white sticky top-0 z-10">
@@ -522,6 +522,6 @@ export default function SekkeiPage() {
           )}
         </div>
       </div>
-    </AppSidebarLayout>
+    </AdminLayout>
   );
 }
