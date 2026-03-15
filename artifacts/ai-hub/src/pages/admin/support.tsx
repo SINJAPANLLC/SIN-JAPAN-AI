@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { AdminLayout } from "@/components/layout";
-import { MessageSquare, Search, InboxIcon, CheckCircle2 } from "lucide-react";
+import { MessageSquare, Search, InboxIcon, Send, Mail } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { ja } from "date-fns/locale";
@@ -20,6 +20,8 @@ export default function AdminSupport() {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<any>(null);
   const [adminNote, setAdminNote] = useState("");
+  const [replyContent, setReplyContent] = useState("");
+  const [sendReply, setSendReply] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const load = () => {
@@ -39,13 +41,19 @@ export default function AdminSupport() {
   const handleUpdateStatus = async (id: number, status: string) => {
     setSaving(true);
     try {
-      await fetch(`/api/admin/support/${id}`, {
+      const body: any = { status, ...(adminNote ? { adminNote } : {}) };
+      if (sendReply && replyContent.trim()) {
+        body.replyEmail = selected.email;
+        body.replyContent = replyContent.trim();
+      }
+      const res = await fetch(`/api/admin/support/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}` },
-        body: JSON.stringify({ status, ...(adminNote ? { adminNote } : {}) }),
+        body: JSON.stringify(body),
       });
-      toast({ title: "更新しました" });
-      setSelected(null); setAdminNote(""); load();
+      if (!res.ok) throw new Error("更新に失敗しました");
+      toast({ title: "更新しました", description: sendReply && replyContent.trim() ? "返信メールを送信しました" : undefined });
+      setSelected(null); setAdminNote(""); setReplyContent(""); setSendReply(false); load();
     } catch { toast({ title: "エラー", variant: "destructive" }); }
     finally { setSaving(false); }
   };
@@ -97,7 +105,7 @@ export default function AdminSupport() {
         ) : (
           <div className="divide-y divide-black/5">
             {tickets.map((t: any) => (
-              <div key={t.id} onClick={() => { setSelected(t); setAdminNote(t.adminNote || ""); }} className="p-4 hover:bg-black/2 transition-colors cursor-pointer">
+              <div key={t.id} onClick={() => { setSelected(t); setAdminNote(t.adminNote || ""); setReplyContent(""); setSendReply(false); }} className="p-4 hover:bg-black/2 transition-colors cursor-pointer">
                 <div className="flex items-start gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
@@ -127,17 +135,40 @@ export default function AdminSupport() {
                   <span className="text-xs text-black/40">#{selected.id} · {selected.category}</span>
                 </div>
                 <h2 className="text-base font-bold text-black">{selected.subject}</h2>
-                <p className="text-xs text-black/40">{selected.email} · {selected.createdAt ? format(new Date(selected.createdAt), "yyyy/MM/dd HH:mm", { locale: ja }) : ""}</p>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <Mail className="w-3 h-3 text-black/30" />
+                  <p className="text-xs text-black/40">{selected.email} · {selected.createdAt ? format(new Date(selected.createdAt), "yyyy/MM/dd HH:mm", { locale: ja }) : ""}</p>
+                </div>
               </div>
               <button onClick={() => setSelected(null)} className="text-black/30 hover:text-black transition-colors text-lg leading-none p-1">×</button>
             </div>
-            <div className="bg-black/3 rounded-lg p-4 mb-4">
+
+            <div className="bg-black/3 rounded-xl p-4 mb-4">
               <p className="text-sm text-black/70 whitespace-pre-wrap">{selected.body}</p>
             </div>
+
             <div className="mb-4">
-              <label className="text-xs font-medium text-black/50 mb-1 block">管理者メモ</label>
-              <textarea value={adminNote} onChange={e => setAdminNote(e.target.value)} rows={3} placeholder="内部メモ（ユーザーには表示されません）" className="w-full px-3 py-2 text-sm border border-black/10 rounded-lg focus:outline-none focus:border-black/30 resize-none" />
+              <label className="text-xs font-medium text-black/50 mb-1 block">管理者メモ（内部用・ユーザーには表示されません）</label>
+              <textarea value={adminNote} onChange={e => setAdminNote(e.target.value)} rows={2} placeholder="内部メモ" className="w-full px-3 py-2 text-sm border border-black/10 rounded-lg focus:outline-none focus:border-black/30 resize-none" />
             </div>
+
+            <div className="mb-4">
+              <label className="flex items-center gap-2 cursor-pointer mb-2">
+                <input type="checkbox" checked={sendReply} onChange={e => setSendReply(e.target.checked)} className="rounded" />
+                <span className="text-xs font-medium text-black/60">返信メールをユーザーに送信する</span>
+                <Send className="w-3.5 h-3.5 text-black/40" />
+              </label>
+              {sendReply && (
+                <textarea
+                  value={replyContent}
+                  onChange={e => setReplyContent(e.target.value)}
+                  rows={4}
+                  placeholder={`${selected.email} への返信内容を入力...`}
+                  className="w-full px-3 py-2 text-sm border border-black rounded-lg focus:outline-none resize-none"
+                />
+              )}
+            </div>
+
             <div className="grid grid-cols-2 gap-2">
               {["in_progress", "resolved", "closed"].map(s => (
                 <button key={s} onClick={() => handleUpdateStatus(selected.id, s)} disabled={saving || selected.status === s}

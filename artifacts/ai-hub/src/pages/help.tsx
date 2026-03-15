@@ -118,17 +118,16 @@ export default function Help() {
           <section>
             <h2 className="text-sm font-semibold text-black/60 uppercase tracking-wider mb-4">お問い合わせ</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <a
-                href="mailto:info@sinjapan.jp"
-                className="rounded-2xl border border-black/8 p-6 hover:bg-black/2 transition-colors flex items-start gap-4"
-              >
-                <Mail className="w-5 h-5 text-black/40 flex-shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-sm font-medium text-black mb-1">メールでのお問い合わせ</p>
-                  <p className="text-xs text-black/40">info@sinjapan.jp</p>
-                  <p className="text-xs text-black/30 mt-1">営業日2〜3日以内にご返信します</p>
+              <Link href="/contact">
+                <div className="rounded-2xl border border-black/8 p-6 hover:bg-black/2 transition-colors flex items-start gap-4 cursor-pointer">
+                  <Mail className="w-5 h-5 text-black/40 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium text-black mb-1">お問い合わせフォーム</p>
+                    <p className="text-xs text-black/40">info@sinjapanai.com</p>
+                    <p className="text-xs text-black/30 mt-1 flex items-center gap-0.5">フォームで送信 <ChevronRight className="w-3 h-3" /></p>
+                  </div>
                 </div>
-              </a>
+              </Link>
               <Link href="/developer">
                 <div className="rounded-2xl border border-black/8 p-6 hover:bg-black/2 transition-colors flex items-start gap-4 cursor-pointer h-full">
                   <MessageCircle className="w-5 h-5 text-black/40 flex-shrink-0 mt-0.5" />

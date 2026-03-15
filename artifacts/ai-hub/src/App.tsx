@@ -58,6 +58,7 @@ import Company from "./pages/company";
 import Settings from "./pages/settings";
 import Developer from "./pages/developer";
 import Help from "./pages/help";
+import Contact from "./pages/contact";
 import Terms from "./pages/terms";
 import Privacy from "./pages/privacy";
 import ForgotPassword from "./pages/forgot-password";
@@ -65,6 +66,7 @@ import OAuthCallback from "./pages/oauth-callback";
 import ResetPassword from "./pages/reset-password";
 import SekkeiPage from "./pages/sekkei";
 import NotFound from "./pages/not-found";
+import { AnnouncementBanners } from "./components/announcement-banner";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -152,6 +154,7 @@ function Router() {
       <Route path="/help">
         <ProtectedRoute component={Help} />
       </Route>
+      <Route path="/contact" component={Contact} />
       <Route path="/sekkei">
         <ProtectedRoute component={SekkeiPage} />
       </Route>
@@ -263,6 +266,7 @@ function App() {
         <TooltipProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
             <AuthProvider>
+              <AnnouncementBanners />
               <Router />
             </AuthProvider>
           </WouterRouter>

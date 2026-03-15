@@ -16,8 +16,9 @@ import adminRouter from "./admin.js";
 import oauthRouter from "./oauth.js";
 import passwordResetRouter from "./password-reset.js";
 import paymentsRouter from "./payments.js";
-import { db, systemSettingsTable } from "@workspace/db";
-import { inArray } from "drizzle-orm";
+import contactRouter from "./contact.js";
+import { db, systemSettingsTable, announcementsTable } from "@workspace/db";
+import { inArray, eq, and, or, isNull, lte, gte } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -61,6 +62,28 @@ router.use(usersRouter);
 router.use(oauthRouter);
 router.use(passwordResetRouter);
 router.use(paymentsRouter);
+router.use(contactRouter);
+
+router.get("/announcements", async (_req, res): Promise<void> => {
+  const now = new Date();
+  const active = await db
+    .select()
+    .from(announcementsTable)
+    .where(
+      and(
+        eq(announcementsTable.isActive, true),
+        or(
+          isNull(announcementsTable.type),
+          eq(announcementsTable.type, "banner"),
+          eq(announcementsTable.type, "popup")
+        ),
+        or(isNull(announcementsTable.startsAt), lte(announcementsTable.startsAt, now)),
+        or(isNull(announcementsTable.endsAt), gte(announcementsTable.endsAt, now))
+      )
+    );
+  res.json(active);
+});
+
 router.use(adminRouter);
 
 export default router;

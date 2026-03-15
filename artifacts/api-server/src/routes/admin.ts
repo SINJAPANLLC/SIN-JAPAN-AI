@@ -22,6 +22,7 @@ import {
   announcementsTable,
   supportTicketsTable,
 } from "@workspace/db";
+import { sendAnnouncementEmail, sendSupportReply } from "../lib/mailer.js";
 import { eq, desc, asc, count, sum, ilike, and, sql, gte, or } from "drizzle-orm";
 import { requireAdmin } from "../lib/auth.js";
 import { addCredits } from "../lib/credits.js";
@@ -598,7 +599,7 @@ router.get("/admin/announcements", async (_req, res): Promise<void> => {
 });
 
 router.post("/admin/announcements", async (req, res): Promise<void> => {
-  const { title, body, type, targetPlan, startsAt, endsAt } = req.body;
+  const { title, body, type, targetPlan, startsAt, endsAt, ctaUrl, ctaText } = req.body;
   if (!title || !body) { res.status(400).json({ error: "title and body required" }); return; }
   const [ann] = await db.insert(announcementsTable).values({
     title,
@@ -608,7 +609,32 @@ router.post("/admin/announcements", async (req, res): Promise<void> => {
     startsAt: startsAt ? new Date(startsAt) : null,
     endsAt: endsAt ? new Date(endsAt) : null,
   }).returning();
-  res.status(201).json(ann);
+
+  if (type === "email") {
+    setImmediate(async () => {
+      try {
+        let usersQuery = db.select({ email: usersTable.email }).from(usersTable);
+        let users: { email: string }[];
+        if (targetPlan) {
+          users = await db.select({ email: usersTable.email })
+            .from(usersTable)
+            .innerJoin(userSubscriptionsTable, eq(usersTable.id, userSubscriptionsTable.userId))
+            .innerJoin(subscriptionPlansTable, eq(userSubscriptionsTable.planId, subscriptionPlansTable.id))
+            .where(eq(subscriptionPlansTable.slug, targetPlan));
+        } else {
+          users = await usersQuery;
+        }
+        const emails = users.map(u => u.email).filter(Boolean);
+        const result = await sendAnnouncementEmail(emails, title, body, ctaUrl, ctaText);
+        console.log(`[mailer] announcement email sent: ${result.sent} ok, ${result.failed} failed`);
+      } catch (err) {
+        console.warn("[mailer] announcement email error:", err);
+      }
+    });
+    res.status(201).json({ ...ann, emailQueued: true });
+  } else {
+    res.status(201).json(ann);
+  }
 });
 
 router.patch("/admin/announcements/:id", async (req, res): Promise<void> => {
@@ -690,9 +716,21 @@ router.post("/admin/support", async (req, res): Promise<void> => {
 
 router.patch("/admin/support/:id", async (req, res): Promise<void> => {
   const id = parseInt(req.params.id, 10);
-  const [updated] = await db.update(supportTicketsTable).set(req.body).where(eq(supportTicketsTable.id, id)).returning();
+  const { replyEmail, replyContent, ...fields } = req.body;
+  const [updated] = await db.update(supportTicketsTable).set(fields).where(eq(supportTicketsTable.id, id)).returning();
   if (!updated) { res.status(404).json({ error: "Not found" }); return; }
   res.json(updated);
+
+  if (replyEmail && replyContent) {
+    setImmediate(async () => {
+      try {
+        await sendSupportReply(replyEmail, id, updated.subject, replyContent);
+        console.log(`[mailer] support reply sent to ${replyEmail}`);
+      } catch (err) {
+        console.warn("[mailer] support reply failed:", err);
+      }
+    });
+  }
 });
 
 // ---- Feature Flags (create + delete) ----
