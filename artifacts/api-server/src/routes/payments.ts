@@ -3,11 +3,10 @@ import { randomUUID } from "crypto";
 import {
   db,
   paymentsTable,
-  creditWalletsTable,
-  creditTransactionsTable,
   subscriptionPlansTable,
   userSubscriptionsTable,
 } from "@workspace/db";
+import { addCredits } from "../lib/credits.js";
 import { eq, and } from "drizzle-orm";
 import { requireAuth } from "../lib/auth.js";
 import { createPayment, SQUARE_JS_URL, SQUARE_ENV } from "../lib/square-client.js";
@@ -111,24 +110,8 @@ router.post("/payments/process", requireAuth, async (req, res): Promise<void> =>
       status: "completed",
     }).where(eq(paymentsTable.id, payment.id));
 
-    // Update wallet / subscription
-    const [wallet] = await db.select().from(creditWalletsTable).where(eq(creditWalletsTable.userId, user.id));
-    const newBalance = (wallet?.balance ?? 0) + creditAmount;
-
-    await db.update(creditWalletsTable).set({
-      balance: newBalance,
-      lifetimePurchased: (wallet?.lifetimePurchased ?? 0) + creditAmount,
-    }).where(eq(creditWalletsTable.userId, user.id));
-
-    await db.insert(creditTransactionsTable).values({
-      userId: user.id,
-      type: "purchase",
-      amount: creditAmount,
-      balanceAfter: newBalance,
-      sourceType: "square_payment",
-      sourceId: result.paymentId,
-      note,
-    });
+    // Add credits to wallet (handles missing wallet by creating it)
+    await addCredits(user.id, creditAmount, "purchase", note);
 
     if (type === "subscription" && resolvedPlanId) {
       // Expire old subscription
@@ -155,7 +138,6 @@ router.post("/payments/process", requireAuth, async (req, res): Promise<void> =>
       success: true,
       paymentId: result.paymentId,
       creditsAdded: creditAmount,
-      newBalance,
     });
   } catch (err: any) {
     // Mark payment failed

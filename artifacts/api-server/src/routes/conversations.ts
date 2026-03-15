@@ -200,7 +200,10 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req, 
     rawCost: creditCost * 0.001,
   }).returning();
 
-  await deductCredits(user.id, creditCost, `Chat with ${modelName}`);
+  const deducted = await deductCredits(user.id, creditCost, `Chat with ${modelName}`);
+  if (!deducted) {
+    console.warn(`[credits] deduction failed for user ${user.id} (creditCost=${creditCost}) — possible concurrent request`);
+  }
 
   await db.insert(usageLogsTable).values({
     userId: user.id,
@@ -210,7 +213,7 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req, 
     inputUnits: content.split(" ").length,
     outputUnits: aiResponse.split(" ").length,
     rawCost: creditCost * 0.001,
-    creditUsed: creditCost,
+    creditUsed: deducted ? creditCost : 0,
     latencyMs,
     status: "success",
   });

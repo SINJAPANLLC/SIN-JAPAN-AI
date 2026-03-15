@@ -105,7 +105,10 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
     rawCost: creditCost * 0.01,
   }).returning();
 
-  await deductCredits(user.id, creditCost, `${type} generation`);
+  const deducted = await deductCredits(user.id, creditCost, `${type} generation`);
+  if (!deducted) {
+    console.warn(`[credits] deduction failed for user ${user.id} (creditCost=${creditCost}) — possible concurrent request`);
+  }
   await db.insert(usageLogsTable).values({
     userId: user.id,
     aiModelId: aiModelId || null,
