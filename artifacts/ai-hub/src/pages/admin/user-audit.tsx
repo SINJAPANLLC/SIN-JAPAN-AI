@@ -329,7 +329,13 @@ export default function AdminUserAudit() {
     const q = new URLSearchParams({ search, page: String(page), status: statusFilter });
     fetch(`/api/admin/user-audit?${q}`, {
       headers: { Authorization: `Bearer ${tk()}` }
-    }).then(r => r.json()).then(setData).finally(() => setLoading(false));
+    }).then(async r => {
+      const ct = r.headers.get("content-type") ?? "";
+      if (!ct.includes("application/json")) {
+        throw new Error(`Server error: ${r.status}`);
+      }
+      return r.json();
+    }).then(setData).catch(e => console.error("user-audit fetch error:", e)).finally(() => setLoading(false));
   }, [search, page, statusFilter]);
 
   useEffect(() => { load(); }, [load]);
