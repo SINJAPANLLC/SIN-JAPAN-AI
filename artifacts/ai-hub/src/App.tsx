@@ -51,6 +51,7 @@ import Privacy from "./pages/privacy";
 import ForgotPassword from "./pages/forgot-password";
 import OAuthCallback from "./pages/oauth-callback";
 import ResetPassword from "./pages/reset-password";
+import SekkeiPage from "./pages/sekkei";
 import NotFound from "./pages/not-found";
 
 const queryClient = new QueryClient({
@@ -138,6 +139,9 @@ function Router() {
       </Route>
       <Route path="/help">
         <ProtectedRoute component={Help} />
+      </Route>
+      <Route path="/sekkei">
+        <ProtectedRoute component={SekkeiPage} />
       </Route>
 
       {/* Protected Admin Routes */}

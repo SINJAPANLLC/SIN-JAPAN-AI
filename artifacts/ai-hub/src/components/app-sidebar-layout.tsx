@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   MessageSquare, Image, Video, Mic, FileText, Code2, Cpu,
   PenSquare, Search, Menu, User as UserIcon, Zap,
-  LayoutDashboard, LogOut, CreditCard, Settings, HelpCircle
+  LayoutDashboard, LogOut, CreditCard, Settings, HelpCircle, Compass
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
@@ -19,6 +19,10 @@ const NAV_ITEMS = [
   { label: "文章",         icon: FileText,      href: "/writing" },
   { label: "コード",       icon: Code2,         href: "/code" },
   { label: "エージェント", icon: Cpu,           href: "/agents" },
+];
+
+const TOOL_ITEMS = [
+  { label: "設計",         icon: Compass,       href: "/sekkei" },
 ];
 
 function roleBadge(role?: string) {
@@ -108,6 +112,22 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
               <div className="px-2 pt-3 pb-1 flex-shrink-0">
                 <p className="px-3 text-[10px] font-semibold text-black/25 uppercase tracking-wider mb-1">メニュー</p>
                 {NAV_ITEMS.map(item => {
+                  const isActive = location === item.href || location.startsWith(item.href + "/");
+                  return (
+                    <Link key={item.href + item.label} href={item.href}>
+                      <button className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-colors ${
+                        isActive
+                          ? "bg-black/10 text-black font-medium"
+                          : "text-black/60 hover:text-black hover:bg-black/6"
+                      }`}>
+                        <item.icon className="w-4 h-4 flex-shrink-0" />
+                        {item.label}
+                      </button>
+                    </Link>
+                  );
+                })}
+                <p className="px-3 text-[10px] font-semibold text-black/25 uppercase tracking-wider mb-1 mt-3">ツール</p>
+                {TOOL_ITEMS.map(item => {
                   const isActive = location === item.href || location.startsWith(item.href + "/");
                   return (
                     <Link key={item.href + item.label} href={item.href}>
