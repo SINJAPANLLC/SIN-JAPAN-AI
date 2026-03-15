@@ -643,7 +643,7 @@ export default function ImageGen() {
                                 生成に失敗しました。
                               </div>
                             ) : job.resultUrls?.[0] ? (
-                              job.resultUrls[0].startsWith("http") ? (
+                              (job.resultUrls[0].startsWith("http") || job.resultUrls[0].startsWith("data:image")) ? (
                                 <div className="space-y-2">
                                   <div
                                     className="relative group cursor-pointer rounded-2xl overflow-hidden border border-black/8 inline-block"
@@ -746,7 +746,7 @@ export default function ImageGen() {
                         </button>
                       </div>
                       <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
-                        {job.resultUrls![0].startsWith("http") ? (
+                        {(job.resultUrls![0].startsWith("http") || job.resultUrls![0].startsWith("data:image")) ? (
                           <>
                             <img
                               src={job.resultUrls![0]}

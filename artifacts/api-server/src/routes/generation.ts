@@ -46,6 +46,7 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
   let creditCost = 5;
   let modelName = "AI";
   let modelKey = DEFAULT_MODEL;
+  let modelType = "text";
 
   if (aiModelId) {
     const [model] = await db.select().from(aiModelsTable).where(eq(aiModelsTable.id, aiModelId));
@@ -53,6 +54,7 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
       creditCost = model.creditCost;
       modelName = model.name;
       modelKey = model.modelKey || DEFAULT_MODEL;
+      modelType = model.modelType;
     }
   }
 
@@ -68,25 +70,87 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
   let status = "completed";
 
   try {
-    const systemPrompts: Record<string, string> = {
-      image: "あなたはプロのアートディレクターです。ユーザーの要望に基づいて、生成AIで画像を作成するための詳細なプロンプト（英語）と、その画像の日本語による視覚的な説明（構図・色彩・雰囲気・スタイルなど）を提供してください。",
-      video: "あなたはプロの動画ディレクターです。ユーザーのプロンプトに基づいて、詳細な動画シナリオ（シーン構成・ナレーション・演出の指示）を日本語で作成してください。",
-      audio: "あなたはプロのナレーターです。ユーザーのプロンプトに基づいて、読み上げ用の自然な日本語テキスト（ナレーション原稿）を作成してください。",
-    };
+    if (type === "image") {
+      // 画像生成: OpenRouterの画像出力対応モデルを使用
+      const imageSystemPrompt = `You are an AI image generator. Generate an image based on the user's description. 
+Additional context: negative prompt = ${negativePrompt || "none"}, params = ${JSON.stringify(params || {})}.
+Respond with the generated image only.`;
 
-    const systemPrompt = systemPrompts[type] ?? systemPrompts["image"];
-    const completion = await openrouter.chat.completions.create({
-      model: modelKey,
-      max_tokens: 2048,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: prompt },
-      ],
-    });
-    const content = completion.choices[0]?.message?.content ?? "";
-    resultData = [content];
+      const completion = await openrouter.chat.completions.create({
+        model: modelKey,
+        max_tokens: 4096,
+        messages: [
+          { role: "system", content: imageSystemPrompt },
+          { role: "user", content: prompt },
+        ],
+      });
+
+      const message = completion.choices[0]?.message;
+      const content = message?.content;
+
+      if (Array.isArray(content)) {
+        // 配列形式の応答 (image_url type items)
+        const imageItems = content.filter((c: any) => c.type === "image_url");
+        if (imageItems.length > 0) {
+          resultData = imageItems.map((c: any) => c.image_url?.url ?? "").filter(Boolean);
+        } else {
+          // テキスト内容をフォールバックとして使用
+          const textItems = content.filter((c: any) => c.type === "text");
+          resultData = textItems.map((c: any) => c.text ?? "").filter(Boolean);
+        }
+      } else if (typeof content === "string") {
+        // 文字列応答の場合、data:image または http URL かどうか確認
+        if (content.startsWith("data:image") || content.startsWith("http")) {
+          resultData = [content];
+        } else {
+          resultData = [content];
+        }
+      }
+
+    } else if (type === "audio") {
+      // 音声生成: OpenRouterのGPT-Audioモデルを使用
+      const audioCompletion = await (openrouter.chat.completions.create as any)({
+        model: modelKey,
+        modalities: ["text", "audio"],
+        audio: { voice: "alloy", format: "mp3" },
+        max_tokens: 2048,
+        messages: [
+          { role: "user", content: prompt },
+        ],
+      });
+
+      const audioData = audioCompletion.choices[0]?.message?.audio;
+      if (audioData?.data) {
+        // Base64 MP3データをdata URLとして返す
+        resultData = [`data:audio/mp3;base64,${audioData.data}`];
+      } else {
+        const textContent = audioCompletion.choices[0]?.message?.content ?? "";
+        resultData = [textContent];
+      }
+
+    } else {
+      // テキスト (writing, code, agent等)
+      const systemPrompts: Record<string, string> = {
+        text: "あなたはプロのライターです。ユーザーのリクエストに基づいて高品質なコンテンツを作成してください。",
+        writing: "あなたはプロのライターです。ユーザーのリクエストに基づいて高品質なコンテンツを作成してください。",
+        code: "あなたはプロのソフトウェアエンジニアです。クリーンで効率的なコードを書いてください。",
+        video: "あなたはプロの動画ディレクターです。詳細な動画シナリオを日本語で作成してください。",
+      };
+      const systemPrompt = systemPrompts[type] ?? systemPrompts["text"];
+
+      const completion = await openrouter.chat.completions.create({
+        model: modelKey,
+        max_tokens: 4096,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: prompt },
+        ],
+      });
+      const content = completion.choices[0]?.message?.content ?? "";
+      resultData = [content];
+    }
   } catch (err: any) {
-    console.error("Generation error:", err?.message);
+    console.error(`[generation] ${type} error with model ${modelKey}:`, err?.message);
     status = "failed";
     resultData = [];
   }
@@ -107,7 +171,7 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
 
   const deducted = await deductCredits(user.id, creditCost, `${type} generation`);
   if (!deducted) {
-    console.warn(`[credits] deduction failed for user ${user.id} (creditCost=${creditCost}) — possible concurrent request`);
+    console.warn(`[credits] deduction failed for user ${user.id} (creditCost=${creditCost})`);
   }
   await db.insert(usageLogsTable).values({
     userId: user.id,
