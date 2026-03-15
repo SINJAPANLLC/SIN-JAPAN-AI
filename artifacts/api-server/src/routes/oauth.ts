@@ -58,7 +58,9 @@ router.get("/auth/oauth/google/callback", async (req, res): Promise<void> => {
       headers: { Authorization: `Bearer ${tokens.access_token}` },
     });
     const gu = await userInfoRes.json() as any;
-    const jwt = await findOrCreateOAuthUser("google", gu.sub, gu.email, gu.name || gu.email?.split("@")[0], gu.picture || null);
+    const ip = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip || "";
+    const ua = (req.headers["user-agent"] || "").slice(0, 255);
+    const jwt = await findOrCreateOAuthUser("google", gu.sub, gu.email, gu.name || gu.email?.split("@")[0], gu.picture || null, ip, ua);
     res.redirect(`${baseUrl}/oauth-callback?token=${jwt}`);
   } catch (e) {
     console.error("Google OAuth error:", e);
@@ -113,7 +115,9 @@ router.get("/auth/oauth/microsoft/callback", async (req, res): Promise<void> => 
     const mu = await userInfoRes.json() as any;
     const email = mu.mail || mu.userPrincipalName;
     const name = mu.displayName || email?.split("@")[0] || "User";
-    const jwt = await findOrCreateOAuthUser("microsoft", mu.id, email, name, null);
+    const ip2 = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip || "";
+    const ua2 = (req.headers["user-agent"] || "").slice(0, 255);
+    const jwt = await findOrCreateOAuthUser("microsoft", mu.id, email, name, null, ip2, ua2);
     res.redirect(`${baseUrl}/oauth-callback?token=${jwt}`);
   } catch (e) {
     console.error("Microsoft OAuth error:", e);
@@ -180,7 +184,9 @@ router.post("/auth/oauth/apple/callback", async (req, res): Promise<void> => {
       } catch {}
     }
 
-    const jwt = await findOrCreateOAuthUser("apple", appleUserId, email, name, null);
+    const ip3 = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip || "";
+    const ua3 = (req.headers["user-agent"] || "").slice(0, 255);
+    const jwt = await findOrCreateOAuthUser("apple", appleUserId, email, name, null, ip3, ua3);
     res.redirect(`${baseUrl}/oauth-callback?token=${jwt}`);
   } catch (e) {
     console.error("Apple OAuth error:", e);
@@ -207,7 +213,9 @@ async function findOrCreateOAuthUser(
   providerId: string,
   email: string,
   name: string,
-  avatarUrl: string | null
+  avatarUrl: string | null,
+  ip = "",
+  ua = ""
 ): Promise<string> {
   let [user] = await db.select().from(usersTable)
     .where(and(eq(usersTable.oauthProvider, provider), eq(usersTable.oauthId, providerId)));
@@ -225,6 +233,17 @@ async function findOrCreateOAuthUser(
   if (!user) {
     user = await createOAuthUserWithWallet(name, email, provider, providerId, avatarUrl);
   }
+
+  setImmediate(async () => {
+    try {
+      await db.update(usersTable).set({
+        lastLoginAt: new Date(),
+        lastLoginIp: ip || null,
+        lastLoginDevice: ua || null,
+        loginCount: (user.loginCount ?? 0) + 1,
+      }).where(eq(usersTable.id, user.id));
+    } catch {}
+  });
 
   return generateToken(user.id, user.role);
 }

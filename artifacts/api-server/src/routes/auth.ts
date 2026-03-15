@@ -55,6 +55,20 @@ router.post("/auth/login", async (req, res): Promise<void> => {
     return;
   }
 
+  const ip = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip || "";
+  const ua = (req.headers["user-agent"] || "").slice(0, 255);
+
+  setImmediate(async () => {
+    try {
+      await db.update(usersTable).set({
+        lastLoginAt: new Date(),
+        lastLoginIp: ip,
+        lastLoginDevice: ua,
+        loginCount: (user.loginCount ?? 0) + 1,
+      }).where(eq(usersTable.id, user.id));
+    } catch {}
+  });
+
   const token = generateToken(user.id, user.role);
   res.json({
     user: {

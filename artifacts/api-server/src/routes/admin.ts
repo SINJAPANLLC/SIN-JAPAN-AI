@@ -23,7 +23,7 @@ import {
   supportTicketsTable,
 } from "@workspace/db";
 import { sendAnnouncementEmail, sendSupportReply } from "../lib/mailer.js";
-import { eq, desc, asc, count, sum, ilike, and, sql, gte, or } from "drizzle-orm";
+import { eq, desc, asc, count, sum, ilike, and, sql, gte, or, inArray } from "drizzle-orm";
 import { requireAdmin } from "../lib/auth.js";
 import { addCredits } from "../lib/credits.js";
 import { openrouter, DEFAULT_MODEL } from "../lib/ai-client.js";
@@ -851,11 +851,14 @@ router.get("/admin/gen-jobs", async (req, res): Promise<void> => {
 
 // ---- User Audit ----
 router.get("/admin/user-audit", async (req, res): Promise<void> => {
-  const { search = "", page = "1" } = req.query;
+  const { search = "", page = "1", status = "all" } = req.query;
   const pageNum = parseInt(String(page), 10);
 
   const userConditions: any[] = [];
   if (search) userConditions.push(or(ilike(usersTable.email, `%${search}%`), ilike(usersTable.name, `%${search}%`)));
+  if (status === "active") userConditions.push(eq(usersTable.isActive, true));
+  if (status === "inactive") userConditions.push(eq(usersTable.isActive, false));
+  if (status === "admin") userConditions.push(eq(usersTable.role, "admin"));
 
   const users = await db.select({
     id: usersTable.id,
@@ -863,9 +866,16 @@ router.get("/admin/user-audit", async (req, res): Promise<void> => {
     email: usersTable.email,
     role: usersTable.role,
     isActive: usersTable.isActive,
+    oauthProvider: usersTable.oauthProvider,
+    lastLoginAt: usersTable.lastLoginAt,
+    lastLoginIp: usersTable.lastLoginIp,
+    lastLoginDevice: usersTable.lastLoginDevice,
+    loginCount: usersTable.loginCount,
     createdAt: usersTable.createdAt,
+    updatedAt: usersTable.updatedAt,
     balance: creditWalletsTable.balance,
     lifetimeUsed: creditWalletsTable.lifetimeUsed,
+    lifetimePurchased: creditWalletsTable.lifetimePurchased,
   }).from(usersTable)
     .leftJoin(creditWalletsTable, eq(creditWalletsTable.userId, usersTable.id))
     .where(userConditions.length > 0 ? and(...userConditions) : undefined)
@@ -876,17 +886,44 @@ router.get("/admin/user-audit", async (req, res): Promise<void> => {
   const [{ total }] = await db.select({ total: count() }).from(usersTable)
     .where(userConditions.length > 0 ? and(...userConditions) : undefined);
 
-  // Recent activity per user
-  const recentLogs = await db.select({
-    userId: usageLogsTable.userId,
-    type: usageLogsTable.type,
-    status: usageLogsTable.status,
-    createdAt: usageLogsTable.createdAt,
-  }).from(usageLogsTable)
-    .orderBy(desc(usageLogsTable.createdAt))
-    .limit(100);
+  const [{ activeCount }] = await db.select({ activeCount: count() }).from(usersTable).where(eq(usersTable.isActive, true));
+  const [{ adminCount }] = await db.select({ adminCount: count() }).from(usersTable).where(eq(usersTable.role, "admin"));
 
-  res.json({ users, total: Number(total), recentLogs });
+  const userIds = users.map(u => u.id);
+
+  let usageStats: any[] = [];
+  let recentLogs: any[] = [];
+
+  if (userIds.length > 0) {
+    usageStats = await db.select({
+      userId: usageLogsTable.userId,
+      requestType: usageLogsTable.requestType,
+      totalCount: count(),
+      totalCredits: sum(usageLogsTable.creditUsed),
+    }).from(usageLogsTable)
+      .where(inArray(usageLogsTable.userId, userIds))
+      .groupBy(usageLogsTable.userId, usageLogsTable.requestType);
+
+    recentLogs = await db.select({
+      userId: usageLogsTable.userId,
+      requestType: usageLogsTable.requestType,
+      status: usageLogsTable.status,
+      creditUsed: usageLogsTable.creditUsed,
+      createdAt: usageLogsTable.createdAt,
+    }).from(usageLogsTable)
+      .where(inArray(usageLogsTable.userId, userIds))
+      .orderBy(desc(usageLogsTable.createdAt))
+      .limit(200);
+  }
+
+  res.json({
+    users,
+    total: Number(total),
+    activeCount: Number(activeCount),
+    adminCount: Number(adminCount),
+    usageStats,
+    recentLogs,
+  });
 });
 
 // ---- Agent Prompt Update ----
