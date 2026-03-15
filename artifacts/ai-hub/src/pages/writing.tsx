@@ -210,7 +210,7 @@ export default function WritingPage() {
                   }
                 </div>
               </div>
-              <div className="flex-shrink-0 px-2 pb-3 pt-2 border-t border-black/6 mt-1 relative">
+              <div className="flex-shrink-0 px-2 pb-3 pt-2 border-t border-black/6 mt-auto relative">
                 <button onClick={() => setShowUserMenu(!showUserMenu)} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-black/6 transition-colors">
                   <Avatar className="w-7 h-7 border border-black/10"><AvatarFallback className="bg-black/10 text-xs font-bold">{user?.name?.charAt(0).toUpperCase() || "U"}</AvatarFallback></Avatar>
                   <div className="flex-1 min-w-0 text-left"><p className="text-sm font-medium text-black truncate">{user?.name || "ユーザー"}</p></div>

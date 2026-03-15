@@ -375,7 +375,7 @@ export default function Chat() {
               </div>
 
               {/* User profile */}
-              <div className="flex-shrink-0 px-2 pb-3 pt-2 border-t border-black/6 mt-1">
+              <div className="flex-shrink-0 px-2 pb-3 pt-2 border-t border-black/6 mt-auto">
                 <div className="relative">
                   <button
                     onClick={() => setShowUserMenu(!showUserMenu)}
