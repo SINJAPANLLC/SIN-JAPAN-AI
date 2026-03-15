@@ -4,8 +4,18 @@ import { eq, and, desc } from "drizzle-orm";
 import { requireAuth } from "../lib/auth.js";
 import { deductCredits } from "../lib/credits.js";
 import { openrouter, DEFAULT_MODEL } from "../lib/ai-client.js";
+import { createFalClient } from "@fal-ai/client";
+import { ElevenLabsClient } from "elevenlabs";
 
 const router: IRouter = Router();
+
+const falClient = createFalClient({ credentials: process.env.FAL_KEY || "" });
+
+const elClient = new ElevenLabsClient({ apiKey: process.env.ELEVENLABS_API_KEY || "" });
+
+// ElevenLabs日本語向けデフォルトvoice ID
+const EL_DEFAULT_VOICE = "21m00Tcm4TlvDq8ikWAM"; // Rachel - neutral English voice
+const EL_JP_VOICE = "pNInz6obpgDQGcFmaJgB"; // Adam - works for Japanese
 
 async function jobWithModel(job: any) {
   let model = null;
@@ -23,6 +33,147 @@ async function jobWithModel(job: any) {
     resultUrls: JSON.parse(job.resultJson || "[]"),
     model,
   };
+}
+
+// Fal.ai 画像生成
+async function generateImageWithFal(modelEndpoint: string, prompt: string, negativePrompt?: string, params?: any): Promise<string[]> {
+  let input: any = { prompt, num_images: 1 };
+
+  // DALL-E 3の場合
+  if (modelEndpoint.includes("dall-e")) {
+    const sizeMap: Record<string, string> = {
+      "portrait_4_3": "1024x1792",
+      "landscape_4_3": "1792x1024",
+      "square_hd": "1024x1024",
+    };
+    input.image_size = sizeMap[params?.imageSize] || "1024x1024";
+
+  // Recraft v3の場合
+  } else if (modelEndpoint.includes("recraft")) {
+    input.image_size = params?.imageSize || "landscape_4_3";
+    input.style = "realistic_image";
+
+  // Ideogram v2の場合
+  } else if (modelEndpoint.includes("ideogram")) {
+    input.image_size = params?.imageSize || "landscape_4_3";
+    if (negativePrompt) input.negative_prompt = negativePrompt;
+
+  // FLUX系 (schnell, dev, pro)
+  } else if (modelEndpoint.includes("flux")) {
+    input.image_size = params?.imageSize || "landscape_4_3";
+    // schnellはステップ指定不可、dev/proのみ
+    if (modelEndpoint.includes("/dev") || modelEndpoint.includes("/pro")) {
+      input.num_inference_steps = params?.steps || 28;
+      input.guidance_scale = params?.guidance || 3.5;
+      if (negativePrompt) input.negative_prompt = negativePrompt;
+    }
+
+  // Stable Diffusion 3.5の場合
+  } else if (modelEndpoint.includes("stable-diffusion")) {
+    input.image_size = params?.imageSize || "landscape_4_3";
+    input.num_inference_steps = params?.steps || 28;
+    if (negativePrompt) input.negative_prompt = negativePrompt;
+
+  // その他はデフォルト
+  } else {
+    input.image_size = params?.imageSize || "landscape_4_3";
+    if (negativePrompt) input.negative_prompt = negativePrompt;
+  }
+
+  const result = await falClient.run(modelEndpoint as any, { input }) as any;
+  // falClientはresult.data にデータが入る
+  const data = result.data || result;
+  const images = data.images || result.output?.images || [];
+  return images.map((img: any) => img.url || img).filter(Boolean);
+}
+
+// Fal.ai 動画生成
+async function generateVideoWithFal(modelEndpoint: string, prompt: string, params?: any): Promise<string[]> {
+  const input: any = {
+    prompt,
+    duration: params?.duration || 5,
+    aspect_ratio: params?.aspectRatio || "16:9",
+  };
+
+  // Klingの場合
+  if (modelEndpoint.includes("kling")) {
+    input.duration = params?.duration || "5";
+    input.aspect_ratio = params?.aspectRatio || "16:9";
+    input.cfg_scale = 0.5;
+  }
+
+  // LTX Videoの場合
+  if (modelEndpoint.includes("ltx-video")) {
+    input.width = 704;
+    input.height = 480;
+    input.num_frames = 97;
+    delete input.duration;
+    delete input.aspect_ratio;
+  }
+
+  // Wan T2Vの場合
+  if (modelEndpoint.includes("wan")) {
+    delete input.duration;
+    delete input.aspect_ratio;
+    input.num_frames = 81;
+  }
+
+  // 動画生成は時間がかかるのでqueueモードで実行（最大300秒待機）
+  const result = await falClient.run(modelEndpoint as any, { input }) as any;
+  const data = result.data || result;
+  const video = data.video?.url || data.videos?.[0]?.url || result.output?.video?.url || data.video || "";
+  return video ? [video] : [];
+}
+
+// ElevenLabs 音声生成
+async function generateAudioWithElevenLabs(modelId: string, text: string): Promise<string> {
+  const audioStream = await elClient.textToSpeech.convert(EL_JP_VOICE, {
+    text,
+    model_id: modelId,
+    voice_settings: {
+      stability: 0.5,
+      similarity_boost: 0.75,
+    },
+  });
+
+  // StreamをBufferに変換
+  const chunks: Buffer[] = [];
+  for await (const chunk of audioStream) {
+    chunks.push(Buffer.from(chunk));
+  }
+  const audioBuffer = Buffer.concat(chunks);
+  return `data:audio/mp3;base64,${audioBuffer.toString("base64")}`;
+}
+
+// OpenRouter 画像生成（GPT-5 Image / Gemini Image対応）
+async function generateImageWithOpenRouter(modelKey: string, prompt: string, negativePrompt?: string): Promise<string[]> {
+  const completion = await openrouter.chat.completions.create({
+    model: modelKey,
+    max_tokens: 4096,
+    messages: [
+      {
+        role: "user",
+        content: negativePrompt
+          ? `${prompt}\n\n[Negative prompt: ${negativePrompt}]`
+          : prompt,
+      },
+    ],
+  } as any);
+
+  const message = (completion as any).choices[0]?.message;
+  const content = message?.content;
+
+  if (Array.isArray(content)) {
+    const imageItems = content.filter((c: any) => c.type === "image_url");
+    if (imageItems.length > 0) {
+      return imageItems.map((c: any) => c.image_url?.url ?? "").filter(Boolean);
+    }
+    const textItems = content.filter((c: any) => c.type === "text");
+    return textItems.map((c: any) => c.text ?? "").filter(Boolean);
+  } else if (typeof content === "string") {
+    return [content];
+  }
+  return [];
 }
 
 router.get("/generation", requireAuth, async (req, res): Promise<void> => {
@@ -46,7 +197,6 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
   let creditCost = 5;
   let modelName = "AI";
   let modelKey = DEFAULT_MODEL;
-  let modelType = "text";
 
   if (aiModelId) {
     const [model] = await db.select().from(aiModelsTable).where(eq(aiModelsTable.id, aiModelId));
@@ -54,7 +204,6 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
       creditCost = model.creditCost;
       modelName = model.name;
       modelKey = model.modelKey || DEFAULT_MODEL;
-      modelType = model.modelType;
     }
   }
 
@@ -71,70 +220,54 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
 
   try {
     if (type === "image") {
-      // 画像生成: OpenRouterの画像出力対応モデルを使用
-      const imageSystemPrompt = `You are an AI image generator. Generate an image based on the user's description. 
-Additional context: negative prompt = ${negativePrompt || "none"}, params = ${JSON.stringify(params || {})}.
-Respond with the generated image only.`;
-
-      const completion = await openrouter.chat.completions.create({
-        model: modelKey,
-        max_tokens: 4096,
-        messages: [
-          { role: "system", content: imageSystemPrompt },
-          { role: "user", content: prompt },
-        ],
-      });
-
-      const message = completion.choices[0]?.message;
-      const content = message?.content;
-
-      if (Array.isArray(content)) {
-        // 配列形式の応答 (image_url type items)
-        const imageItems = content.filter((c: any) => c.type === "image_url");
-        if (imageItems.length > 0) {
-          resultData = imageItems.map((c: any) => c.image_url?.url ?? "").filter(Boolean);
-        } else {
-          // テキスト内容をフォールバックとして使用
-          const textItems = content.filter((c: any) => c.type === "text");
-          resultData = textItems.map((c: any) => c.text ?? "").filter(Boolean);
-        }
-      } else if (typeof content === "string") {
-        // 文字列応答の場合、data:image または http URL かどうか確認
-        if (content.startsWith("data:image") || content.startsWith("http")) {
-          resultData = [content];
-        } else {
-          resultData = [content];
-        }
+      // fal: prefix → Fal.ai, それ以外 → OpenRouter
+      if (modelKey.startsWith("fal:")) {
+        const endpoint = modelKey.slice(4); // "fal:" を除いた部分
+        resultData = await generateImageWithFal(endpoint, prompt, negativePrompt, params);
+      } else {
+        resultData = await generateImageWithOpenRouter(modelKey, prompt, negativePrompt);
       }
 
     } else if (type === "audio") {
-      // 音声生成: OpenRouterのGPT-Audioモデルを使用
-      const audioCompletion = await (openrouter.chat.completions.create as any)({
-        model: modelKey,
-        modalities: ["text", "audio"],
-        audio: { voice: "alloy", format: "mp3" },
-        max_tokens: 2048,
-        messages: [
-          { role: "user", content: prompt },
-        ],
-      });
-
-      const audioData = audioCompletion.choices[0]?.message?.audio;
-      if (audioData?.data) {
-        // Base64 MP3データをdata URLとして返す
-        resultData = [`data:audio/mp3;base64,${audioData.data}`];
+      // el: prefix → ElevenLabs, それ以外 → OpenRouter GPT-Audio
+      if (modelKey.startsWith("el:")) {
+        const elModelId = modelKey.slice(3); // "el:" を除いた部分
+        const audioDataUrl = await generateAudioWithElevenLabs(elModelId, prompt);
+        resultData = [audioDataUrl];
       } else {
-        const textContent = audioCompletion.choices[0]?.message?.content ?? "";
-        resultData = [textContent];
+        // OpenRouter GPT-Audio
+        const audioCompletion = await (openrouter.chat.completions.create as any)({
+          model: modelKey,
+          modalities: ["text", "audio"],
+          audio: { voice: "alloy", format: "mp3" },
+          max_tokens: 2048,
+          messages: [{ role: "user", content: prompt }],
+        });
+        const audioData = audioCompletion.choices[0]?.message?.audio;
+        if (audioData?.data) {
+          resultData = [`data:audio/mp3;base64,${audioData.data}`];
+        } else {
+          const textContent = audioCompletion.choices[0]?.message?.content ?? "";
+          resultData = [textContent];
+        }
+      }
+
+    } else if (type === "video") {
+      // fal: prefix → Fal.ai
+      if (modelKey.startsWith("fal:")) {
+        const endpoint = modelKey.slice(4);
+        resultData = await generateVideoWithFal(endpoint, prompt, params);
+      } else {
+        // OpenRouterは動画未対応 → エラー
+        throw new Error("動画生成にはFal.ai対応モデルが必要です");
       }
 
     } else {
-      // テキスト (writing, code, agent等)
+      // text / writing / code / agent
       const systemPrompts: Record<string, string> = {
-        text: "あなたはプロのライターです。ユーザーのリクエストに基づいて高品質なコンテンツを作成してください。",
-        writing: "あなたはプロのライターです。ユーザーのリクエストに基づいて高品質なコンテンツを作成してください。",
-        code: "あなたはプロのソフトウェアエンジニアです。クリーンで効率的なコードを書いてください。",
-        video: "あなたはプロの動画ディレクターです。詳細な動画シナリオを日本語で作成してください。",
+        text: "あなたはプロのアシスタントです。ユーザーのリクエストに高品質に回答してください。",
+        writing: "あなたはプロのライターです。ユーザーのリクエストに基づいて高品質なコンテンツを日本語で作成してください。",
+        code: "あなたはプロのソフトウェアエンジニアです。クリーンで効率的なコードを書いてください。コードブロックを使用してください。",
       };
       const systemPrompt = systemPrompts[type] ?? systemPrompts["text"];
 

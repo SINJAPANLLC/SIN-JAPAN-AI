@@ -285,26 +285,7 @@ export default function VideoGen() {
 
         <div className="flex flex-1 min-h-0">
           <div className="flex-1 flex flex-col min-w-0">
-            {videoModels.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center px-4 gap-6">
-                <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center gap-5 max-w-sm text-center">
-                  <div className="w-16 h-16 rounded-2xl bg-black/5 flex items-center justify-center">
-                    <Video className="w-8 h-8 text-black/25" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-semibold text-black mb-2">動画生成は準備中です</h2>
-                    <p className="text-sm text-black/45 leading-relaxed">
-                      動画生成モデル（Sora、Runway、Kling など）は現在統合作業中です。<br />
-                      もうしばらくお待ちください。
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 px-4 py-2 bg-black/5 rounded-full">
-                    <div className="w-1.5 h-1.5 rounded-full bg-black/30 animate-pulse" />
-                    <span className="text-xs text-black/40 font-medium">Coming Soon</span>
-                  </div>
-                </motion.div>
-              </div>
-            ) : showWelcome ? (
+            {showWelcome ? (
               <div className="flex-1 flex flex-col items-center justify-center px-4">
                 <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-xl sm:text-3xl font-semibold text-black mb-10 text-center break-keep">どんな動画をつくりますか？</motion.h1>
                 <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="w-full max-w-2xl">
