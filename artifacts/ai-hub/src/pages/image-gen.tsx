@@ -13,7 +13,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Bot, Plus, Loader2, PenSquare,
-  Search, Image, Video, Mic, FileText, Code2, Cpu,
+  Search, Image, Video, Mic, FileText, Code2,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
   Settings, HelpCircle, Menu, ChevronDown, X, ArrowUp,
   Download, ZoomIn, User as UserIcon,
@@ -73,7 +73,7 @@ const NAV_ITEMS = [
   { label: "音声",         icon: Mic,           href: "/audio" },
   { label: "文章",         icon: FileText,       href: "/writing" },
   { label: "コード",       icon: Code2,         href: "/code" },
-  { label: "エージェント", icon: Cpu,           href: "/agents" },
+  { label: "エージェント", icon: Bot,           href: "/agents" },
 ];
 
 
@@ -86,6 +86,10 @@ export default function ImageGen() {
   const [showModelPanel, setShowModelPanel] = useState(false);
   const [modelSearch, setModelSearch]     = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== "undefined" ? window.innerWidth >= 768 : true);
+  const [menuOpen, setMenuOpen] = useState(() => { try { return localStorage.getItem("sb_menu") !== "0"; } catch { return true; } });
+  const [historyOpen, setHistoryOpen] = useState(() => { try { return localStorage.getItem("sb_history") !== "0"; } catch { return true; } });
+  const toggleMenu = () => setMenuOpen(v => { const n = !v; try { localStorage.setItem("sb_menu", n ? "1" : "0"); } catch {} return n; });
+  const toggleHistory = () => setHistoryOpen(v => { const n = !v; try { localStorage.setItem("sb_history", n ? "1" : "0"); } catch {} return n; });
   const [showUserMenu, setShowUserMenu]   = useState(false);
   const [histSearch, setHistSearch]       = useState("");
   const [previewJob, setPreviewJob]       = useState<number | null>(null);
@@ -313,8 +317,17 @@ export default function ImageGen() {
 
               {/* ナビ */}
               <div className="px-2 pt-3 pb-1">
-                <p className="px-3 text-[10px] font-semibold text-black/25 uppercase tracking-wider mb-1">メニュー</p>
-                {NAV_ITEMS.map(item => (
+                <button
+                  onClick={toggleMenu}
+                  className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-black/8 transition-colors mb-0.5"
+                >
+                  <span className="text-[10px] font-bold text-black/50 uppercase tracking-wider">メニュー</span>
+                  <ChevronDown
+                    className="w-4 h-4 text-black/50"
+                    style={{ transform: menuOpen ? "rotate(0deg)" : "rotate(-90deg)", transition: "transform 0.2s" }}
+                  />
+                </button>
+                {menuOpen && NAV_ITEMS.map(item => (
                   <Link key={item.href + item.label} href={item.href}>
                     <button className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-black/60 hover:text-black hover:bg-black/6 transition-colors">
                       <item.icon className="w-4 h-4 flex-shrink-0" />
@@ -325,9 +338,18 @@ export default function ImageGen() {
               </div>
 
               {/* 履歴 */}
-              <div className="flex-1 min-h-0 overflow-hidden flex flex-col pt-3 px-2">
-                <p className="px-3 text-[10px] font-semibold text-black/25 uppercase tracking-wider mb-1">生成履歴</p>
-                <div className="flex-1 min-h-0 overflow-y-auto">
+              <div className={`${historyOpen ? "flex-1 min-h-0" : "flex-none"} overflow-hidden flex flex-col pt-3 px-2`}>
+                <button
+                  onClick={toggleHistory}
+                  className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-black/8 transition-colors mb-0.5 flex-shrink-0"
+                >
+                  <span className="text-[10px] font-bold text-black/50 uppercase tracking-wider">生成履歴</span>
+                  <ChevronDown
+                    className="w-4 h-4 text-black/50"
+                    style={{ transform: historyOpen ? "rotate(0deg)" : "rotate(-90deg)", transition: "transform 0.2s" }}
+                  />
+                </button>
+                <div className={`flex-1 min-h-0 overflow-y-auto ${!historyOpen ? 'hidden' : ''}`}>
                   <div className="space-y-0.5 pr-1">
                     {filteredHistory.length === 0 ? (
                       <div className="px-3 py-2 text-xs text-black/30">
