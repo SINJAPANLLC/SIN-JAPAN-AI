@@ -247,9 +247,19 @@ router.patch("/admin/users/:id", async (req, res): Promise<void> => {
 
 // ---- Credits Admin ----
 router.post("/admin/credits/adjust", async (req, res): Promise<void> => {
-  const { userId, amount, note } = req.body;
-  if (!userId || amount === undefined) { res.status(400).json({ error: "userId and amount required" }); return; }
-  await addCredits(userId, amount, "adjustment", note);
+  let { userId, email, amount, note } = req.body;
+  if (amount === undefined) { res.status(400).json({ error: "amount required" }); return; }
+
+  // Look up user by email if userId not provided
+  if (!userId && email) {
+    const [found] = await db.select({ id: usersTable.id }).from(usersTable).where(ilike(usersTable.email, email.trim()));
+    if (!found) { res.status(404).json({ error: `ユーザーが見つかりません: ${email}` }); return; }
+    userId = found.id;
+  }
+
+  if (!userId) { res.status(400).json({ error: "userId または email が必要です" }); return; }
+
+  await addCredits(userId, amount, "adjustment", note ?? "管理者による手動付与");
   const [wallet] = await db.select().from(creditWalletsTable).where(eq(creditWalletsTable.userId, userId));
   res.json(wallet);
 });
