@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Bot, Box, User, Settings, LogOut, LayoutDashboard, Zap, Activity, CreditCard, Code2, HelpCircle, TrendingUp, Receipt, Package, Users, RefreshCw, PieChart, Tag, Bell, Share2, Shield, MessageSquare, Key, ToggleLeft, FileText, Menu, ExternalLink, Compass } from "lucide-react";
+import { Bot, Box, User, Settings, LogOut, LayoutDashboard, Zap, Activity, CreditCard, Code2, HelpCircle, TrendingUp, Receipt, Package, Users, RefreshCw, PieChart, Tag, Bell, Share2, Shield, MessageSquare, Key, ToggleLeft, FileText, Menu, ExternalLink, Compass, LineChart, GraduationCap, BookOpen, Hash, Play, Mail, Search, LayoutTemplate, ImageIcon, Video, UserCheck, BellRing } from "lucide-react";
 import { useGetCreditWallet } from "@workspace/api-client-react";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 
@@ -234,56 +234,64 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     {
       label: null,
       items: [
-        { href: "/admin", label: "概要", icon: LayoutDashboard, exact: true },
-        { href: "/sekkei", label: "設計", icon: Compass },
+        { href: "/admin",   label: "概要", icon: LayoutDashboard, exact: true },
+        { href: "/sekkei",  label: "設計", icon: Compass },
       ],
     },
     {
-      label: "財務・課金",
+      label: "収益・課金",
       items: [
-        { href: "/admin/billing", label: "課金・取引履歴", icon: Receipt },
-        { href: "/admin/credits-mgmt", label: "クレジット管理", icon: Zap },
-        { href: "/admin/plans-admin", label: "プラン管理", icon: Package },
+        { href: "/admin/revenue",       label: "収益分析",       icon: TrendingUp },
+        { href: "/admin/billing",       label: "課金・取引履歴", icon: Receipt },
+        { href: "/admin/credits-mgmt",  label: "クレジット管理", icon: Zap },
+        { href: "/admin/plans-admin",   label: "料金プラン管理", icon: Package },
       ],
     },
     {
       label: "ユーザー",
       items: [
-        { href: "/admin/users", label: "ユーザー一覧", icon: Users },
-        { href: "/admin/subscriptions-admin", label: "サブスク管理", icon: RefreshCw },
-        { href: "/admin/segments", label: "セグメント分析", icon: PieChart },
+        { href: "/admin/users",               label: "ユーザー管理",   icon: Users },
+        { href: "/admin/subscriptions-admin", label: "サブスク管理",   icon: RefreshCw },
+        { href: "/admin/user-analytics",      label: "ユーザー分析",   icon: LineChart },
+        { href: "/admin/segments",            label: "セグメント分析", icon: PieChart },
       ],
     },
     {
       label: "モデル・AI",
       items: [
-        { href: "/admin/models", label: "モデル", icon: Box },
-        { href: "/admin/agents", label: "エージェント", icon: Bot },
+        { href: "/admin/models",         label: "モデル",             icon: Box },
+        { href: "/admin/model-training", label: "モデル学習管理",     icon: GraduationCap },
+        { href: "/admin/agents",         label: "エージェント",       icon: Bot },
+        { href: "/admin/agent-training", label: "エージェント学習管理", icon: BookOpen },
       ],
     },
     {
-      label: "マーケティング",
+      label: "コンテンツ生成",
       items: [
-        { href: "/admin/coupons", label: "クーポン管理", icon: Tag },
-        { href: "/admin/announcements", label: "お知らせ配信", icon: Bell },
-        { href: "/admin/referrals", label: "紹介プログラム", icon: Share2 },
+        { href: "/admin/sns",             label: "SNS生成・管理",      icon: Hash },
+        { href: "/admin/youtube",         label: "Youtube生成・管理",  icon: Play },
+        { href: "/admin/email-gen",       label: "メール生成・営業",   icon: Mail },
+        { href: "/admin/seo",             label: "SEO記事生成・投稿",  icon: Search },
+        { href: "/admin/lp",              label: "LP生成・投稿",       icon: LayoutTemplate },
+        { href: "/admin/image-gen-admin", label: "画像生成",           icon: ImageIcon },
+        { href: "/admin/video-gen-admin", label: "動画生成",           icon: Video },
       ],
     },
     {
-      label: "コンテンツ",
+      label: "サポート・通知",
       items: [
-        { href: "/admin/moderation", label: "コンテンツ監査", icon: Shield },
-        { href: "/admin/support", label: "サポート管理", icon: MessageSquare },
+        { href: "/admin/support",        label: "お問い合わせ", icon: MessageSquare },
+        { href: "/admin/notifications",  label: "通知管理",     icon: BellRing },
+        { href: "/admin/announcements",  label: "お知らせ",     icon: Bell },
       ],
     },
     {
-      label: "システム",
+      label: "監査・システム",
       items: [
-        { href: "/admin/revenue", label: "収益分析", icon: TrendingUp },
-        { href: "/admin/api-keys", label: "APIキー管理", icon: Key },
-        { href: "/admin/feature-flags", label: "機能フラグ", icon: ToggleLeft },
-        { href: "/admin/audit-log", label: "監査ログ", icon: FileText },
-        { href: "/admin/settings", label: "設定", icon: Settings },
+        { href: "/admin/user-audit",  label: "ユーザー監査",   icon: UserCheck },
+        { href: "/admin/moderation",  label: "コンテンツ監査", icon: Shield },
+        { href: "/admin/audit-log",   label: "監査ログ",       icon: FileText },
+        { href: "/admin/settings",    label: "設定",           icon: Settings },
       ],
     },
   ];

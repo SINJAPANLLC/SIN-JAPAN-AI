@@ -42,6 +42,18 @@ import AdminSupport from "./pages/admin/support";
 import AdminApiKeys from "./pages/admin/api-keys";
 import AdminFeatureFlags from "./pages/admin/feature-flags";
 import AdminAuditLog from "./pages/admin/audit-log";
+import AdminUserAnalytics from "./pages/admin/user-analytics";
+import AdminModelTraining from "./pages/admin/model-training";
+import AdminAgentTraining from "./pages/admin/agent-training";
+import AdminSns from "./pages/admin/sns";
+import AdminYoutube from "./pages/admin/youtube";
+import AdminEmailGen from "./pages/admin/email-gen";
+import AdminSeo from "./pages/admin/seo";
+import AdminLp from "./pages/admin/lp";
+import AdminImageGenAdmin from "./pages/admin/image-gen-admin";
+import AdminVideoGenAdmin from "./pages/admin/video-gen-admin";
+import AdminNotifications from "./pages/admin/notifications";
+import AdminUserAudit from "./pages/admin/user-audit";
 import Company from "./pages/company";
 import Settings from "./pages/settings";
 import Developer from "./pages/developer";
@@ -201,6 +213,42 @@ function Router() {
       </Route>
       <Route path="/admin/audit-log">
         <ProtectedRoute component={AdminAuditLog} />
+      </Route>
+      <Route path="/admin/user-analytics">
+        <ProtectedRoute component={AdminUserAnalytics} />
+      </Route>
+      <Route path="/admin/model-training">
+        <ProtectedRoute component={AdminModelTraining} />
+      </Route>
+      <Route path="/admin/agent-training">
+        <ProtectedRoute component={AdminAgentTraining} />
+      </Route>
+      <Route path="/admin/sns">
+        <ProtectedRoute component={AdminSns} />
+      </Route>
+      <Route path="/admin/youtube">
+        <ProtectedRoute component={AdminYoutube} />
+      </Route>
+      <Route path="/admin/email-gen">
+        <ProtectedRoute component={AdminEmailGen} />
+      </Route>
+      <Route path="/admin/seo">
+        <ProtectedRoute component={AdminSeo} />
+      </Route>
+      <Route path="/admin/lp">
+        <ProtectedRoute component={AdminLp} />
+      </Route>
+      <Route path="/admin/image-gen-admin">
+        <ProtectedRoute component={AdminImageGenAdmin} />
+      </Route>
+      <Route path="/admin/video-gen-admin">
+        <ProtectedRoute component={AdminVideoGenAdmin} />
+      </Route>
+      <Route path="/admin/notifications">
+        <ProtectedRoute component={AdminNotifications} />
+      </Route>
+      <Route path="/admin/user-audit">
+        <ProtectedRoute component={AdminUserAudit} />
       </Route>
 
       <Route component={NotFound} />
