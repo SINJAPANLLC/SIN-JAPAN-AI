@@ -205,10 +205,10 @@ export default function CodePage() {
 
       <AnimatePresence initial={false}>
         {sidebarOpen && (
-          <motion.aside initial={isMobile ? { x: -260 } : { width: 0 }} animate={isMobile ? { x: 0 } : { width: 240 }} exit={isMobile ? { x: -260 } : { width: 0 }} transition={{ duration: 0.2 }}
+          <motion.aside initial={isMobile ? { x: -260 } : { width: 0 }} animate={isMobile ? { x: 0 } : { width: 260 }} exit={isMobile ? { x: -260 } : { width: 0 }} transition={{ duration: 0.2 }}
             style={!isMobile ? { minWidth: 0 } : undefined}
             className={`flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden ${isMobile ? "fixed left-0 top-0 z-50 w-[260px]" : ""}`}>
-            <div className="flex flex-col flex-1 min-w-[240px] overflow-hidden">
+            <div className="flex flex-col flex-1 min-w-[260px] overflow-hidden">
               <div className="flex items-center justify-between px-3 pt-4 pb-2">
                 <Link href="/"><img src={`${import.meta.env.BASE_URL}images/logo-icon.png`} alt="SIN JAPAN AI" className="h-8 w-auto hover:opacity-70 transition-opacity mix-blend-multiply" /></Link>
                 <button onClick={() => setSidebarOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"><Menu className="w-4 h-4" /></button>
