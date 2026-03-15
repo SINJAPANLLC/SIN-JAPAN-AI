@@ -4,7 +4,7 @@ import {
   Search, UserCheck, ShieldOff, ShieldCheck, ChevronDown, ChevronUp,
   Monitor, Smartphone, Globe, LogIn, Clock, Activity, CreditCard,
   Users, UserX, Shield, Wifi, RefreshCw, MessageSquare, Image, Video,
-  Music, Code, Zap, FileText
+  Music, Code, Zap, FileText, MapPin
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format, formatDistanceToNow } from "date-fns";
@@ -184,10 +184,17 @@ function UserRow({ u, recentLogs, usageStats, onBan }: { u: any; recentLogs: any
                   </div>
                 </div>
                 <div className="flex items-start gap-2">
+                  <MapPin className="w-3.5 h-3.5 text-black/25 mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-[11px] text-black/30">アクセス地域</p>
+                    <p className="text-xs text-black/70 font-medium">{u.lastLoginLocation || "—"}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
                   <Wifi className="w-3.5 h-3.5 text-black/25 mt-0.5 shrink-0" />
                   <div>
                     <p className="text-[11px] text-black/30">IPアドレス</p>
-                    <p className="text-xs font-mono text-black/60">{u.lastLoginIp || "—"}</p>
+                    <p className="text-xs font-mono text-black/50">{u.lastLoginIp || "—"}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-2">

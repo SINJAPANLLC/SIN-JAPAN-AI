@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { db, usersTable, creditWalletsTable, userSubscriptionsTable, subscriptionPlansTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { generateToken } from "../lib/auth.js";
+import { resolveGeoLocation } from "../lib/geoip.js";
 
 const router = Router();
 
@@ -236,10 +237,12 @@ async function findOrCreateOAuthUser(
 
   setImmediate(async () => {
     try {
+      const geo = ip ? await resolveGeoLocation(ip) : null;
       await db.update(usersTable).set({
         lastLoginAt: new Date(),
         lastLoginIp: ip || null,
         lastLoginDevice: ua || null,
+        lastLoginLocation: geo?.display ?? null,
         loginCount: (user.loginCount ?? 0) + 1,
       }).where(eq(usersTable.id, user.id));
     } catch {}

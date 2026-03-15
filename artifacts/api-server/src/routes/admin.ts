@@ -870,6 +870,7 @@ router.get("/admin/user-audit", async (req, res): Promise<void> => {
     lastLoginAt: usersTable.lastLoginAt,
     lastLoginIp: usersTable.lastLoginIp,
     lastLoginDevice: usersTable.lastLoginDevice,
+    lastLoginLocation: usersTable.lastLoginLocation,
     loginCount: usersTable.loginCount,
     createdAt: usersTable.createdAt,
     updatedAt: usersTable.updatedAt,

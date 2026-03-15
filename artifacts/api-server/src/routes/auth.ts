@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { db, usersTable, creditWalletsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { hashPassword, generateToken, requireAuth, createUserWithWallet } from "../lib/auth.js";
+import { resolveGeoLocation } from "../lib/geoip.js";
 
 const router: IRouter = Router();
 
@@ -60,10 +61,12 @@ router.post("/auth/login", async (req, res): Promise<void> => {
 
   setImmediate(async () => {
     try {
+      const geo = await resolveGeoLocation(ip);
       await db.update(usersTable).set({
         lastLoginAt: new Date(),
         lastLoginIp: ip,
         lastLoginDevice: ua,
+        lastLoginLocation: geo?.display ?? null,
         loginCount: (user.loginCount ?? 0) + 1,
       }).where(eq(usersTable.id, user.id));
     } catch {}

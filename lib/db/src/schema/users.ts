@@ -15,6 +15,7 @@ export const usersTable = pgTable("users", {
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   lastLoginIp: text("last_login_ip"),
   lastLoginDevice: text("last_login_device"),
+  lastLoginLocation: text("last_login_location"),
   loginCount: integer("login_count").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
