@@ -30,10 +30,17 @@ export default function AdminModelTraining() {
   const [form, setForm] = useState({ modelId: "", objective: "", epochs: "3", dataset: "" });
 
   useEffect(() => {
-    fetch("/api/models", { headers: { Authorization: `Bearer ${tk()}` } })
-      .then(r => r.json()).then(d => setModels(Array.isArray(d) ? d : d.models ?? []));
-    const saved = localStorage.getItem(LS_KEY);
-    if (saved) setJobs(JSON.parse(saved));
+    fetch("/api/admin/models", { headers: { Authorization: `Bearer ${tk()}` } })
+      .then(r => {
+        if (!r.ok) throw new Error(`${r.status}`);
+        return r.json();
+      })
+      .then(d => setModels(Array.isArray(d) ? d : d.models ?? []))
+      .catch(() => toast({ title: "モデル一覧の取得に失敗しました", variant: "destructive" }));
+    try {
+      const saved = localStorage.getItem(LS_KEY);
+      if (saved) setJobs(JSON.parse(saved));
+    } catch { /* ignore */ }
   }, []);
 
   const saveJobs = (j: TrainingJob[]) => { setJobs(j); localStorage.setItem(LS_KEY, JSON.stringify(j)); };
