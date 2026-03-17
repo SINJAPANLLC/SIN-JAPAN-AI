@@ -119,6 +119,7 @@ export default function Chat() {
   const [isRecording, setIsRecording] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [pendingUserMsg, setPendingUserMsg] = useState<string | null>(null);
 
   const handleCopy = (content: string, id: number) => {
     navigator.clipboard.writeText(content).then(() => {
@@ -265,7 +266,10 @@ export default function Chat() {
 
     const currentInput = input;
     setInput("");
-    if (inputRef.current) inputRef.current.style.height = "24px";
+    setPendingUserMsg(currentInput);
+    if (inputRef.current) {
+      inputRef.current.style.height = "24px";
+    }
 
     try {
       await sendMessageMutation.mutateAsync({
@@ -275,6 +279,8 @@ export default function Chat() {
       queryClient.invalidateQueries({ queryKey: getListMessagesQueryKey(cid) });
     } catch {
       setInput(currentInput);
+    } finally {
+      setPendingUserMsg(null);
     }
   };
 
@@ -713,6 +719,30 @@ export default function Chat() {
                 </motion.div>
               ))}
 
+              {pendingUserMsg && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex justify-end"
+                >
+                  <div className="flex flex-col items-end gap-1 max-w-[80%]">
+                    <div className="flex items-center gap-1.5">
+                      <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0">
+                        <AvatarImage src={user?.avatarUrl || undefined} />
+                        <AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">
+                          {user?.name?.charAt(0) || "U"}
+                        </AvatarFallback>
+                      </Avatar>
+                    </div>
+                    <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm bg-black/8 text-black/80 leading-relaxed">
+                      {pendingUserMsg.split("\n").map((line, i) => (
+                        <p key={i} className="mb-0.5 last:mb-0">{line || "\u00A0"}</p>
+                      ))}
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
               {sendMessageMutation.isPending && (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full">
                   <div className="flex items-center gap-1.5 mb-2">
@@ -772,6 +802,7 @@ export default function Chat() {
                     <Plus className="w-5 h-5" />
                   </button>
                   <textarea
+                    ref={inputRef}
                     rows={1}
                     value={input}
                     onChange={e => {
