@@ -101,6 +101,24 @@ function downloadText(text: string, filename: string) {
   URL.revokeObjectURL(url);
 }
 
+function preprocessAIContent(text: string): string {
+  const lines = text.split("\n");
+  const result: string[] = [];
+  for (const line of lines) {
+    const trimmed = line.trimEnd();
+    if (trimmed.startsWith("```") || trimmed.startsWith("    ") || trimmed.startsWith("\t")) {
+      result.push(line);
+    } else {
+      // 日本語の文末（。！？）や英語の文末(. ! ?)の後で改行を挿入
+      const split = trimmed
+        .replace(/(。|！|？)(?=[^」』\)）\n])/g, "$1\n\n")
+        .replace(/([.!?])(?=\s+[A-Z])/g, "$1\n\n");
+      result.push(split);
+    }
+  }
+  return result.join("\n");
+}
+
 const mdComponents: Components = {
   p: ({ children }) => <p className="mb-3 last:mb-0 leading-7 text-black/85">{children}</p>,
   h1: ({ children }) => <h1 className="text-lg font-bold mt-6 mb-3 text-black border-b border-black/10 pb-1">{children}</h1>,
@@ -841,8 +859,8 @@ export default function Chat() {
                         <span className="text-xs text-black/25">{format(new Date(msg.createdAt), "H:mm", { locale: ja })}</span>
                       </div>
                       <div className="select-text min-w-0 w-full">
-                        <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} components={mdComponents}>
-                          {msg.content}
+                        <ReactMarkdown remarkPlugins={[remarkGfm]} components={mdComponents}>
+                          {preprocessAIContent(msg.content)}
                         </ReactMarkdown>
                       </div>
                       <div className="flex items-center gap-3 mt-0.5">
