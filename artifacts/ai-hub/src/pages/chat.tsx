@@ -104,17 +104,47 @@ function downloadText(text: string, filename: string) {
 function preprocessAIContent(text: string): string {
   const lines = text.split("\n");
   const result: string[] = [];
+  let inCodeBlock = false;
+
   for (const line of lines) {
     const trimmed = line.trimEnd();
-    if (trimmed.startsWith("```") || trimmed.startsWith("    ") || trimmed.startsWith("\t")) {
+
+    if (trimmed.startsWith("```")) {
+      inCodeBlock = !inCodeBlock;
       result.push(line);
-    } else {
-      // 日本語の文末（。！？）や英語の文末(. ! ?)の後で改行を挿入
-      const split = trimmed
-        .replace(/(。|！|？)(?=[^」』\)）\n])/g, "$1\n\n")
-        .replace(/([.!?])(?=\s+[A-Z])/g, "$1\n\n");
-      result.push(split);
+      continue;
     }
+    if (inCodeBlock || trimmed.startsWith("    ") || trimmed.startsWith("\t")) {
+      result.push(line);
+      continue;
+    }
+
+    // 文字ごとに処理し、**bold** の内側では改行しない
+    let out = "";
+    let i = 0;
+    let boldOpen = 0;
+
+    while (i < trimmed.length) {
+      if (trimmed[i] === "*" && trimmed[i + 1] === "*") {
+        boldOpen++;
+        out += "**";
+        i += 2;
+        continue;
+      }
+      const ch = trimmed[i];
+      if ((ch === "。" || ch === "！" || ch === "？") && boldOpen % 2 === 0) {
+        out += ch;
+        const next = trimmed[i + 1];
+        if (next && !"」』)）".includes(next)) {
+          out += "\n\n";
+        }
+      } else {
+        out += ch;
+      }
+      i++;
+    }
+
+    result.push(out);
   }
   return result.join("\n");
 }
