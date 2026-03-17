@@ -353,31 +353,40 @@ export default function CodePage() {
                     {msgList.map((msg: any) => {
                       const blocks = msg.role === "assistant" ? extractCodeBlocks(msg.content) : [];
                       return (
-                        <motion.div key={msg.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
-                          className={`flex gap-2.5 ${msg.role === "user" ? "flex-row-reverse" : ""}`}>
-                          <Avatar className="w-6 h-6 mt-0.5 border border-black/10 flex-shrink-0">
-                            {msg.role === "user"
-                              ? <AvatarFallback className="bg-black/10 text-xs font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback>
-                              : <AvatarFallback className="bg-black/6"><Bot className="w-3.5 h-3.5 text-black/40" /></AvatarFallback>}
-                          </Avatar>
-                          <div className={`flex flex-col gap-1 ${msg.role === "user" ? "items-end" : "items-start"} max-w-[88%]`}>
-                            <div className="flex items-baseline gap-2 mx-1">
-                              <span className="text-xs font-medium text-black/50">{msg.role === "user" ? "あなた" : selectedModel?.name || "AI"}</span>
-                              <span className="text-xs text-black/25">{format(new Date(msg.createdAt), "H:mm", { locale: ja })}</span>
+                        <motion.div key={msg.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
+                          {msg.role === "user" ? (
+                            <div className="flex justify-end">
+                              <div className="flex flex-col items-end gap-1 max-w-[85%]">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-xs text-black/25">{format(new Date(msg.createdAt), "H:mm", { locale: ja })}</span>
+                                  <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0">
+                                    <AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback>
+                                  </Avatar>
+                                </div>
+                                <div className="rounded-2xl rounded-tr-sm px-3 py-2.5 text-sm bg-black/8 text-black/80 leading-relaxed">
+                                  {msg.content.split("\n").map((line: string, i: number) => (
+                                    <p key={i} className="mb-0.5 last:mb-0">{line || "\u00A0"}</p>
+                                  ))}
+                                </div>
+                              </div>
                             </div>
-                            {msg.role === "user" ? (
-                              <div className="rounded-2xl rounded-tr-sm px-3 py-2 text-sm bg-black text-white leading-relaxed">{msg.content}</div>
-                            ) : (
+                          ) : (
+                            <div className="flex flex-col gap-2 w-full">
+                              <div className="flex items-center gap-1.5">
+                                {selectedModel?.thumbnailUrl && (
+                                  <img src={selectedModel.thumbnailUrl.startsWith("http") ? selectedModel.thumbnailUrl : `/${selectedModel.thumbnailUrl}`} alt="" className="w-4 h-4 rounded object-cover" />
+                                )}
+                                <span className="text-xs font-medium text-black/40">{selectedModel?.name || "AI"}</span>
+                                <span className="text-xs text-black/25">{format(new Date(msg.createdAt), "H:mm", { locale: ja })}</span>
+                              </div>
                               <div className="flex flex-col gap-2 w-full">
                                 {blocks.length > 0 ? (
                                   <>
-                                    {/* テキスト部分（コードブロック外） */}
                                     {msg.content.replace(/```[\s\S]*?```/g, "").trim() && (
                                       <div className="select-text min-w-0 w-full">
                                         <ReactMarkdown remarkPlugins={[remarkGfm]} components={mdComponents}>{preprocessAIContent(msg.content.replace(/```[\s\S]*?```/g, "").trim())}</ReactMarkdown>
                                       </div>
                                     )}
-                                    {/* コードブロック一覧 */}
                                     {blocks.map((b, i) => (
                                       <button key={i} onClick={() => { setPreviewBlocks(blocks); setActiveBlockIdx(i); setDevTab("code"); }}
                                         className="w-full text-left rounded-xl border border-black/10 overflow-hidden hover:border-black/25 transition-colors group">
@@ -398,20 +407,34 @@ export default function CodePage() {
                                   </div>
                                 )}
                               </div>
-                            )}
-                          </div>
+                              <div className="flex items-center gap-3 mt-0.5">
+                                <button onClick={() => navigator.clipboard.writeText(msg.content)}
+                                  className="flex items-center gap-1 text-xs text-black/25 hover:text-black/60 transition-colors">
+                                  <Copy className="w-3 h-3" /> コピー
+                                </button>
+                              </div>
+                            </div>
+                          )}
                         </motion.div>
                       );
                     })}
                     {pendingMsg && (
-                      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
-                        <div className="flex gap-2.5 flex-row-reverse">
-                          <Avatar className="w-6 h-6 mt-0.5 border border-black/10 flex-shrink-0"><AvatarFallback className="bg-black/10 text-xs font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback></Avatar>
-                          <div className="rounded-2xl rounded-tr-sm px-3 py-2 text-sm bg-black text-white">{pendingMsg}</div>
+                      <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex justify-end">
+                        <div className="rounded-2xl rounded-tr-sm px-3 py-2.5 text-sm bg-black/8 text-black/80 leading-relaxed max-w-[85%]">
+                          {pendingMsg.split("\n").map((line: string, i: number) => <p key={i} className="mb-0.5 last:mb-0">{line || "\u00A0"}</p>)}
                         </div>
-                        <div className="flex gap-2.5">
-                          <Avatar className="w-6 h-6 border border-black/10"><AvatarFallback className="bg-black/6"><Bot className="w-3.5 h-3.5 text-black/40" /></AvatarFallback></Avatar>
-                          <div className="bg-black/5 border border-black/8 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-1.5">{[0,150,300].map(d => <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/25 animate-bounce" style={{ animationDelay: `${d}ms` }} />)}</div>
+                      </motion.div>
+                    )}
+                    {pendingMsg && (
+                      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full">
+                        <div className="flex items-center gap-1.5 mb-2">
+                          {selectedModel?.thumbnailUrl && (
+                            <img src={selectedModel.thumbnailUrl.startsWith("http") ? selectedModel.thumbnailUrl : `/${selectedModel.thumbnailUrl}`} alt="" className="w-4 h-4 rounded object-cover" />
+                          )}
+                          <span className="text-xs font-medium text-black/40">{selectedModel?.name || "AI"}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 py-1">
+                          {[0, 150, 300].map(d => <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/30 animate-bounce" style={{ animationDelay: `${d}ms` }} />)}
                         </div>
                       </motion.div>
                     )}

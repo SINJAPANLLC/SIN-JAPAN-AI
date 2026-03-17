@@ -534,36 +534,29 @@ export default function ImageGen() {
                     {imageJobs.slice().reverse().map(job => (
                       <motion.div key={job.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
                         {/* ユーザーバブル（右） */}
-                        <div className="flex gap-3 flex-row-reverse">
-                          <Avatar className="w-7 h-7 mt-0.5 border border-black/10 flex-shrink-0">
-                            <AvatarFallback className="bg-black/10 text-black text-xs font-bold">
-                              {user?.name?.charAt(0) || "U"}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="flex flex-col gap-1 min-w-0 items-end">
-                            <div className="flex items-baseline gap-2 mx-1">
-                              <span className="text-xs font-medium text-black/50">あなた</span>
-                              <span className="text-xs text-black/25">
-                                {format(new Date(job.createdAt), "H:mm", { locale: ja })}
-                              </span>
+                        <div className="flex justify-end">
+                          <div className="flex flex-col items-end gap-1 max-w-[80%]">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs text-black/25">{format(new Date(job.createdAt), "H:mm", { locale: ja })}</span>
+                              <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0">
+                                <AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback>
+                              </Avatar>
                             </div>
-                            <div className="rounded-2xl rounded-tr-sm px-4 py-3 text-sm leading-relaxed bg-black text-white">
+                            <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm leading-relaxed bg-black/8 text-black/80">
                               {job.prompt}
                             </div>
                           </div>
                         </div>
 
-                        {/* AIバブル（左） */}
-                        <div className="flex gap-3">
-                          <Avatar className="w-7 h-7 mt-0.5 border border-black/10 flex-shrink-0">
-                            <AvatarFallback className="bg-black/6">
-                              <Bot className="w-4 h-4 text-black/40" />
-                            </AvatarFallback>
-                          </Avatar>
+                        {/* AI応答（左） */}
+                        <div className="flex flex-col gap-2 w-full">
+                          <div className="flex items-center gap-1.5">
+                            {selectedModel?.thumbnailUrl && (
+                              <img src={selectedModel.thumbnailUrl.startsWith("http") ? selectedModel.thumbnailUrl : `/${selectedModel.thumbnailUrl}`} alt="" className="w-4 h-4 rounded object-cover" />
+                            )}
+                            <span className="text-xs font-medium text-black/40">{selectedModel?.name || "AI"}</span>
+                          </div>
                           <div className="flex flex-col gap-1 min-w-0 items-start">
-                            <div className="flex items-baseline gap-2 mx-1">
-                              <span className="text-xs font-medium text-black/50">{selectedModel?.name || "AI"}</span>
-                            </div>
                             {job.status === "pending" || job.status === "processing" ? (
                               <div className="bg-black/5 border border-black/8 rounded-2xl rounded-tl-sm px-4 py-4 flex items-center gap-1.5">
                                 {[0, 150, 300].map(d => (
@@ -614,25 +607,21 @@ export default function ImageGen() {
 
                     {generateMutation.isPending && (
                       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
-                        <div className="flex gap-3 flex-row-reverse">
-                          <Avatar className="w-7 h-7 mt-0.5 border border-black/10 flex-shrink-0">
-                            <AvatarFallback className="bg-black/10 text-black text-xs font-bold">
-                              {user?.name?.charAt(0) || "U"}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="rounded-2xl rounded-tr-sm px-4 py-3 text-sm leading-relaxed bg-black text-white opacity-60">
+                        <div className="flex justify-end">
+                          <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm leading-relaxed bg-black/8 text-black/50 max-w-[80%]">
                             生成中...
                           </div>
                         </div>
-                        <div className="flex gap-3">
-                          <Avatar className="w-7 h-7 border border-black/10">
-                            <AvatarFallback className="bg-black/6">
-                              <Bot className="w-4 h-4 text-black/40" />
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="bg-black/5 border border-black/8 rounded-2xl rounded-tl-sm px-4 py-4 flex items-center gap-1.5">
+                        <div className="flex flex-col gap-2 w-full">
+                          <div className="flex items-center gap-1.5">
+                            {selectedModel?.thumbnailUrl && (
+                              <img src={selectedModel.thumbnailUrl.startsWith("http") ? selectedModel.thumbnailUrl : `/${selectedModel.thumbnailUrl}`} alt="" className="w-4 h-4 rounded object-cover" />
+                            )}
+                            <span className="text-xs font-medium text-black/40">{selectedModel?.name || "AI"}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 py-1">
                             {[0, 150, 300].map(d => (
-                              <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/25 animate-bounce" style={{ animationDelay: `${d}ms` }} />
+                              <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/30 animate-bounce" style={{ animationDelay: `${d}ms` }} />
                             ))}
                           </div>
                         </div>

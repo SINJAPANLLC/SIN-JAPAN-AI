@@ -10,7 +10,7 @@ import {
 } from "@workspace/api-client-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
-  Bot, Plus, Loader2, PenSquare, Search,
+  Plus, Loader2, PenSquare, Search,
   Image, Video, Mic, FileText, Code2,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
   Settings, HelpCircle, Menu, ChevronDown, X, ArrowUp, Download,
@@ -279,40 +279,54 @@ export default function VideoGen() {
                   <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
                     {videoJobs.slice().reverse().map((job: any) => (
                       <motion.div key={job.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
-                        <div className="flex gap-3 flex-row-reverse">
-                          <Avatar className="w-7 h-7 mt-0.5 border border-black/10 flex-shrink-0"><AvatarFallback className="bg-black/10 text-xs font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback></Avatar>
-                          <div className="flex flex-col gap-1 items-end">
-                            <div className="flex items-baseline gap-2 mx-1"><span className="text-xs font-medium text-black/50">あなた</span><span className="text-xs text-black/25">{format(new Date(job.createdAt), "H:mm", { locale: ja })}</span></div>
-                            <div className="rounded-2xl rounded-tr-sm px-4 py-3 text-sm bg-black text-white">{job.prompt}</div>
+                        <div className="flex justify-end">
+                          <div className="flex flex-col items-end gap-1 max-w-[80%]">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs text-black/25">{format(new Date(job.createdAt), "H:mm", { locale: ja })}</span>
+                              <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0"><AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback></Avatar>
+                            </div>
+                            <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm bg-black/8 text-black/80 leading-relaxed">{job.prompt}</div>
                           </div>
                         </div>
-                        <div className="flex gap-3">
-                          <Avatar className="w-7 h-7 mt-0.5 border border-black/10 flex-shrink-0"><AvatarFallback className="bg-black/6"><Bot className="w-4 h-4 text-black/40" /></AvatarFallback></Avatar>
-                          <div className="flex flex-col gap-1">
-                            <span className="text-xs font-medium text-black/50 mx-1">{selectedModel?.name || "AI"}</span>
-                            {job.status === "pending" || job.status === "processing"
-                              ? <div className="bg-black/5 border border-black/8 rounded-2xl rounded-tl-sm px-4 py-4 flex items-center gap-1.5">{[0,150,300].map(d => <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/25 animate-bounce" style={{ animationDelay: `${d}ms` }} />)}</div>
-                              : job.status === "failed"
-                              ? <div className="bg-red-50 border border-red-100 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-red-400">生成に失敗しました。</div>
-                              : job.resultUrls?.[0]
-                              ? job.resultUrls[0].startsWith("http")
-                                ? <div className="space-y-2"><video src={job.resultUrls[0]} controls className="max-w-sm rounded-2xl border border-black/8" /><a href={job.resultUrls[0]} download className="flex items-center gap-1 text-xs text-black/30 hover:text-black/60 px-1"><Download className="w-3 h-3" />保存</a></div>
-                                : <div className="flex flex-col gap-2">
-                                    <div className="bg-black/4 border border-black/8 rounded-2xl rounded-tl-sm px-5 py-4 text-sm text-black/80 whitespace-pre-wrap leading-relaxed max-w-2xl">{job.resultUrls[0]}</div>
-                                    <button onClick={() => downloadText(job.resultUrls[0], `動画シナリオ_${job.id}.txt`)} className="self-start flex items-center gap-1 text-xs text-black/35 hover:text-black/70 px-1 transition-colors">
-                                      <Download className="w-3 h-3" /> スクリプトを保存
-                                    </button>
-                                  </div>
-                              : null
-                            }
+                        <div className="flex flex-col gap-2 w-full">
+                          <div className="flex items-center gap-1.5">
+                            {selectedModel?.thumbnailUrl && (
+                              <img src={selectedModel.thumbnailUrl.startsWith("http") ? selectedModel.thumbnailUrl : `/${selectedModel.thumbnailUrl}`} alt="" className="w-4 h-4 rounded object-cover" />
+                            )}
+                            <span className="text-xs font-medium text-black/40">{selectedModel?.name || "AI"}</span>
                           </div>
+                          {job.status === "pending" || job.status === "processing"
+                            ? <div className="flex items-center gap-1.5 py-1">{[0,150,300].map(d => <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/30 animate-bounce" style={{ animationDelay: `${d}ms` }} />)}</div>
+                            : job.status === "failed"
+                            ? <div className="text-sm text-red-400">生成に失敗しました。</div>
+                            : job.resultUrls?.[0]
+                            ? job.resultUrls[0].startsWith("http")
+                              ? <div className="space-y-2"><video src={job.resultUrls[0]} controls className="max-w-sm rounded-2xl border border-black/8" /><a href={job.resultUrls[0]} download className="flex items-center gap-1 text-xs text-black/30 hover:text-black/60"><Download className="w-3 h-3" />保存</a></div>
+                              : <div className="flex flex-col gap-2">
+                                  <div className="text-sm text-black/80 whitespace-pre-wrap leading-relaxed max-w-2xl">{job.resultUrls[0]}</div>
+                                  <button onClick={() => downloadText(job.resultUrls[0], `動画シナリオ_${job.id}.txt`)} className="self-start flex items-center gap-1 text-xs text-black/35 hover:text-black/70 transition-colors">
+                                    <Download className="w-3 h-3" /> スクリプトを保存
+                                  </button>
+                                </div>
+                            : null
+                          }
                         </div>
                       </motion.div>
                     ))}
                     {genMutation.isPending && (
-                      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-3">
-                        <Avatar className="w-7 h-7 border border-black/10"><AvatarFallback className="bg-black/6"><Bot className="w-4 h-4 text-black/40" /></AvatarFallback></Avatar>
-                        <div className="bg-black/5 border border-black/8 rounded-2xl rounded-tl-sm px-4 py-4 flex items-center gap-1.5">{[0,150,300].map(d => <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/25 animate-bounce" style={{ animationDelay: `${d}ms` }} />)}</div>
+                      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+                        <div className="flex justify-end">
+                          <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm bg-black/8 text-black/50 max-w-[80%]">生成中...</div>
+                        </div>
+                        <div className="flex flex-col gap-2 w-full">
+                          <div className="flex items-center gap-1.5">
+                            {selectedModel?.thumbnailUrl && (
+                              <img src={selectedModel.thumbnailUrl.startsWith("http") ? selectedModel.thumbnailUrl : `/${selectedModel.thumbnailUrl}`} alt="" className="w-4 h-4 rounded object-cover" />
+                            )}
+                            <span className="text-xs font-medium text-black/40">{selectedModel?.name || "AI"}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 py-1">{[0,150,300].map(d => <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/30 animate-bounce" style={{ animationDelay: `${d}ms` }} />)}</div>
+                        </div>
                       </motion.div>
                     )}
                   </div>
