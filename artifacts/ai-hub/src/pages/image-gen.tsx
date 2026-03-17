@@ -110,10 +110,10 @@ export default function ImageGen() {
   /* 現在のセッションID（chat.tsxのconversationIdに相当） */
   const [currentSessionId, setCurrentSessionId] = useState<string>(() => String(Date.now()));
   const hasSubmittedRef = useRef(false);
-  /* チャットモード（true=画像生成 / false=AIテキスト会話） */
-  const [isImageMode, setIsImageMode]     = useState(true);
   const [isChatPending, setIsChatPending] = useState(false);
   const [chatMessages, setChatMessages]   = useState<{id: string; role: "user"|"assistant"; content: string; timestamp: number}[]>([]);
+  /* 自動コメント済みjobId */
+  const [commentedIds, setCommentedIds]   = useState<Set<number>>(new Set());
 
   /* ── Refs ── */
   const scrollRef    = useRef<HTMLDivElement>(null);
@@ -230,6 +230,18 @@ export default function ImageGen() {
     }
   }, [chatMessages.length, isChatPending]);
 
+  /* 現セッションの完了ジョブを検出してAI自動コメントを発火 */
+  useEffect(() => {
+    const completedInSession = sessionJobs.filter(j =>
+      j.status === "completed" && j.resultUrls?.[0] && !commentedIds.has(j.id)
+    );
+    if (completedInSession.length === 0) return;
+    // 最新1件だけコメント（複数完了しても1件ずつ処理）
+    const job = completedInSession[completedInSession.length - 1];
+    getAiComment(job.prompt, job.id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionJobs.map(j => `${j.id}:${j.status}`).join(",")]);
+
   /* ── Handlers ── */
   const handleMicClick = () => {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -266,7 +278,6 @@ export default function ImageGen() {
           prompt: p,
         } as any,
       }) as any;
-      /* jobとセッションIDを紐付けて保存 */
       if (job?.id) {
         try { localStorage.setItem(`imgJob_ses_${job.id}`, currentSessionId); } catch {}
       }
@@ -276,36 +287,20 @@ export default function ImageGen() {
     }
   };
 
-  /* AIテキストチャット送信 */
+  /* AI自動コメント取得 */
   const saveChatMessages = (msgs: typeof chatMessages) => {
     try { localStorage.setItem(`imgChat_${currentSessionId}`, JSON.stringify(msgs)); } catch {}
   };
 
-  const handleChatSubmit = async () => {
-    const text = prompt.trim();
-    if (!text || isChatPending) return;
-    setPrompt("");
-    hasSubmittedRef.current = true;
-    setShowWelcome(false);
-    if (textareaRef.current) textareaRef.current.style.height = "24px";
-
-    const userMsg = { id: crypto.randomUUID(), role: "user" as const, content: text, timestamp: Date.now() };
-    const next = [...chatMessages, userMsg];
-    setChatMessages(next);
-    saveChatMessages(next);
+  const getAiComment = async (imagePrompt: string, jobId: number) => {
     setIsChatPending(true);
-
+    setCommentedIds(prev => new Set([...prev, jobId]));
     try {
       const token = localStorage.getItem("token");
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (token) headers["authorization"] = `Bearer ${token}`;
       const apiMessages = [
-        /* 現セッションの画像生成プロンプトをコンテキストとして付与 */
-        ...sessionJobs.slice().reverse().map(j => ({
-          role: "user" as const,
-          content: `（画像生成: "${j.prompt}"）`,
-        })),
-        ...next.map(m => ({ role: m.role, content: m.content })),
+        { role: "user" as const, content: `「${imagePrompt}」という画像を生成しました。一言コメントし、バリエーションや改善のアイデアを2〜3個提案してください。` },
       ];
       const res = await fetch("/api/generation/ai-chat", {
         method: "POST", headers,
@@ -313,9 +308,11 @@ export default function ImageGen() {
       });
       const data = await res.json();
       const aiMsg = { id: crypto.randomUUID(), role: "assistant" as const, content: data.content || "応答を取得できませんでした", timestamp: Date.now() };
-      const updated = [...next, aiMsg];
-      setChatMessages(updated);
-      saveChatMessages(updated);
+      setChatMessages(prev => {
+        const updated = [...prev, aiMsg];
+        saveChatMessages(updated);
+        return updated;
+      });
     } catch (err) {
       console.error(err);
     } finally {
@@ -326,7 +323,7 @@ export default function ImageGen() {
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && e.shiftKey) {
       e.preventDefault();
-      if (isImageMode) handleSubmit(); else handleChatSubmit();
+      handleSubmit();
     }
   };
 
@@ -386,35 +383,11 @@ export default function ImageGen() {
     } catch {}
   };
 
-  /* ── 共通インプットボックス（chat.tsx と同一構造） ── */
-  const canSendImage = isImageMode && !!prompt.trim() && !!selectedModelId && !generateMutation.isPending;
-  const canSendChat  = !isImageMode && !!prompt.trim() && !isChatPending;
-  const canSend = isImageMode ? canSendImage : canSendChat;
+  /* ── 共通インプットボックス ── */
+  const canSend = !!prompt.trim() && !!selectedModelId && !generateMutation.isPending;
 
   const inputBox = (
     <div className="w-full">
-      {/* モード切替タブ */}
-      <div className="flex items-center gap-1 mb-2">
-        <button
-          onClick={() => setIsImageMode(true)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-            isImageMode ? "bg-black text-white" : "text-black/40 hover:text-black hover:bg-black/6"
-          }`}
-        >
-          <Image className="w-3.5 h-3.5" />
-          画像生成
-        </button>
-        <button
-          onClick={() => setIsImageMode(false)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-            !isImageMode ? "bg-black text-white" : "text-black/40 hover:text-black hover:bg-black/6"
-          }`}
-        >
-          <MessageSquare className="w-3.5 h-3.5" />
-          AIと話す
-        </button>
-      </div>
-
       <div className="border border-black/12 rounded-2xl bg-white shadow-sm focus-within:border-black/25 focus-within:shadow-md transition-all overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-3">
           {/* + ボタン（ファイルアップロード） */}
@@ -429,7 +402,7 @@ export default function ImageGen() {
           <textarea
             ref={textareaRef}
             rows={1}
-            placeholder={isImageMode ? "どんな画像を作りますか？" : "AIに何でも聞いてください..."}
+            placeholder="どんな画像を作りますか？"
             value={prompt}
             onChange={handleTextareaChange}
             onKeyDown={handleKeyDown}
@@ -448,13 +421,13 @@ export default function ImageGen() {
               <Mic className="w-4 h-4" />
             </button>
             <button
-              onClick={isImageMode ? handleSubmit : handleChatSubmit}
+              onClick={handleSubmit}
               disabled={!canSend}
               className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${
                 canSend ? "bg-black text-white hover:bg-black/80" : "bg-black/8 text-black/25 cursor-not-allowed"
               }`}
             >
-              {(generateMutation.isPending || isChatPending)
+              {generateMutation.isPending
                 ? <Loader2 className="w-4 h-4 animate-spin" />
                 : <ArrowUp className="w-4 h-4" />
               }
