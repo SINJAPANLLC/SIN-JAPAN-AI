@@ -55,7 +55,7 @@ function speakText(text: string) {
   window.speechSynthesis.speak(u);
 }
 
-type ChatMsg = { role: string; content: string; ts: number };
+type ChatMsg = { role: string; content: string; ts: number; jobId?: number };
 
 export default function AudioGen() {
   const { user, logout, isAuthenticated } = useAuth();
@@ -208,6 +208,9 @@ export default function AudioGen() {
         const jobData: any = await genMutation.mutateAsync({ data: { type: "audio", aiModelId: parseInt(selectedModelId, 10), prompt: data.imagePrompt } as any });
         if (jobData?.id) {
           try { localStorage.setItem(`audJob_ses_${jobData.id}`, currentSessionId); } catch {}
+          const withJobId = withAi.map((m, idx) => idx === withAi.length - 1 ? { ...m, jobId: jobData.id } : m);
+          setChatMessages(withJobId);
+          saveChatMessages(currentSessionId, withJobId);
         }
         queryClient.invalidateQueries({ queryKey: getListGenerationJobsQueryKey({ type: "audio" }) });
       }
@@ -376,7 +379,6 @@ export default function AudioGen() {
                       );
                     }
                     /* AI メッセージ */
-                    const isLastAi = chatMessages.slice(i + 1).every(m => m.role !== "assistant");
                     return (
                       <motion.div key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
                         <div className="flex items-center gap-1.5">
@@ -387,8 +389,8 @@ export default function AudioGen() {
                           <span className="text-xs text-black/20">{format(new Date(msg.ts), "H:mm", { locale: ja })}</span>
                         </div>
                         {msg.content && <div className="text-sm text-black/80 leading-relaxed whitespace-pre-wrap max-w-2xl">{msg.content}</div>}
-                        {/* このAIメッセージの後のジョブを表示 */}
-                        {isLastAi && currentJobs.map((job: any) => (
+                        {/* このAIメッセージに紐付いたジョブを表示 */}
+                        {msg.jobId !== undefined && currentJobs.filter((j: any) => j.id === msg.jobId).map((job: any) => (
                           <motion.div key={job.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="space-y-2">
                             {job.status === "pending" || job.status === "processing"
                               ? <div className="flex items-center gap-1.5 py-1">{[0,150,300].map(d => <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/30 animate-bounce" style={{ animationDelay: `${d}ms` }} />)}</div>
