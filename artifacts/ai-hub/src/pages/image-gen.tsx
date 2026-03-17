@@ -270,7 +270,10 @@ export default function ImageGen() {
   const deleteJob = async (id: number) => {
     setJobMenuId(null);
     try {
-      await fetch(`${import.meta.env.BASE_URL}api/generation/${id}`, { method: "DELETE", credentials: "include" });
+      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+      const headers: Record<string, string> = {};
+      if (token) headers["authorization"] = `Bearer ${token}`;
+      await fetch(`/api/generation/${id}`, { method: "DELETE", credentials: "include", headers });
       queryClient.invalidateQueries({ queryKey: getListGenerationJobsQueryKey({ type: "image" }) });
     } catch (err) { console.error(err); }
   };
