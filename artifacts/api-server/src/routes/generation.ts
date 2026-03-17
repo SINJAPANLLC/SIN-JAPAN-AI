@@ -348,19 +348,14 @@ router.get("/generation/:id", requireAuth, async (req, res): Promise<void> => {
   res.json(result);
 });
 
-/* 画像生成ページ専用 AI テキストチャット */
+/* 生成ページ共通 AI テキストチャット（画像・動画・音声） */
 router.post("/generation/ai-chat", requireAuth, async (req, res): Promise<void> => {
-  const { messages } = req.body;
+  const { messages, type = "image" } = req.body;
   if (!messages || !Array.isArray(messages) || messages.length === 0) {
     res.status(400).json({ error: "messages required" }); return;
   }
-  try {
-    const completion = await openrouter.chat.completions.create({
-      model: DEFAULT_MODEL,
-      messages: [
-        {
-          role: "system",
-          content: `あなたは画像プロンプト専門家です。ユーザーが作りたい画像のイメージを聞き出し、最適な英語プロンプトを作成するのが仕事です。
+  const systemPrompts: Record<string, string> = {
+    image: `あなたは画像プロンプト専門家です。ユーザーが作りたい画像のイメージを聞き出し、最適な英語プロンプトを作成するのが仕事です。
 
 あなたは画像を生成しません。あなたの仕事は「PROMPT_READY:」というマーカーを使って、画像生成システムに渡す英語プロンプトを出力することです。
 
@@ -378,7 +373,53 @@ PROMPT_READY: photorealistic shiny sphere, glossy metallic ball, studio lighting
 5. ユーザーが修正を求めたら変更内容を確認してから PROMPT_READY: を出力してください
 
 【重要】PROMPT_READY: はユーザーが生成を求めたときだけ使ってください。それ以外では使わないでください。`,
-        },
+
+    video: `あなたは動画プロンプト専門家です。ユーザーが作りたい動画のイメージを聞き出し、最適な英語プロンプトを作成するのが仕事です。
+
+あなたは動画を生成しません。あなたの仕事は「PROMPT_READY:」というマーカーを使って、動画生成システムに渡す英語プロンプトを出力することです。
+
+【ルール】
+1. ユーザーが動画を作りたいと言ったら、シーン・動き・スタイル・雰囲気など詳細を確認する質問を1つしてください
+2. ユーザーが「作って」「生成して」「それで」「OK」「お願い」「いいね」などと言ったら、以下の形式で必ず応答してください：
+
+PROMPT_READY: <詳細な英語プロンプト>
+
+例: ユーザーが「夕日の海のシーン」と言って「作って」と言ったら:
+PROMPT_READY: sunset ocean scene, golden hour light, calm waves, cinematic camera movement, 4K, beautiful colors
+
+3. PROMPT_READY: の後に日本語で「〇〇の動画を生成します！」と一言添えてください
+4. 雑談・質問には1〜2文で日本語で答えてください
+5. ユーザーが修正を求めたら変更内容を確認してから PROMPT_READY: を出力してください
+
+【重要】PROMPT_READY: はユーザーが生成を求めたときだけ使ってください。それ以外では使わないでください。`,
+
+    audio: `あなたは音声・ナレーション専門家です。ユーザーが作りたい音声のイメージを聞き出し、最適な英語プロンプトまたは台本を作成するのが仕事です。
+
+あなたは音声を生成しません。あなたの仕事は「PROMPT_READY:」というマーカーを使って、音声生成システムに渡すプロンプトを出力することです。
+
+【ルール】
+1. ユーザーが音声を作りたいと言ったら、声のトーン・スタイル・用途・内容など詳細を確認する質問を1つしてください
+2. ユーザーが「作って」「生成して」「それで」「OK」「お願い」「いいね」などと言ったら、以下の形式で必ず応答してください：
+
+PROMPT_READY: <英語プロンプトまたは音声に読み上げさせるテキスト>
+
+例: ユーザーが「落ち着いた男性ナレーター」と言って「作って」と言ったら:
+PROMPT_READY: calm professional male narrator voice, clear enunciation, warm tone
+
+3. PROMPT_READY: の後に日本語で「〇〇の音声を生成します！」と一言添えてください
+4. 雑談・質問には1〜2文で日本語で答えてください
+5. ユーザーが修正を求めたら変更内容を確認してから PROMPT_READY: を出力してください
+
+【重要】PROMPT_READY: はユーザーが生成を求めたときだけ使ってください。それ以外では使わないでください。`,
+  };
+
+  const systemContent = systemPrompts[type] ?? systemPrompts.image;
+
+  try {
+    const completion = await openrouter.chat.completions.create({
+      model: DEFAULT_MODEL,
+      messages: [
+        { role: "system", content: systemContent },
         ...messages,
       ],
       max_tokens: 500,

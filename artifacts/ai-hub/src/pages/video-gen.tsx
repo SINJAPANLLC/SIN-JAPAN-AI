@@ -13,7 +13,7 @@ import {
   Bot, Plus, Loader2, PenSquare, Search,
   Image, Video, Mic, FileText, Code2,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
-  Settings, HelpCircle, Menu, ChevronDown, X, ArrowUp, Download,
+  Settings, HelpCircle, Menu, ChevronDown, ArrowUp, Download,
   User as UserIcon,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
@@ -50,34 +50,31 @@ const NAV_ITEMS = [
   { label: "エージェント", icon: Bot,           href: "/agents" },
 ];
 
-function downloadText(text: string, filename: string) {
-  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url; a.download = filename; a.click();
-  URL.revokeObjectURL(url);
-}
+type ChatMsg = { role: string; content: string; ts: number };
 
 export default function VideoGen() {
   const { user, logout, isAuthenticated } = useAuth();
-  const [prompt, setPrompt]           = useState("");
+  const [prompt, setPrompt]               = useState("");
   const [selectedModelId, setSelectedModelId] = useState<string>("");
   const [showModelPanel, setShowModelPanel]   = useState(false);
-  const [modelSearch, setModelSearch] = useState("");
-  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== "undefined" ? window.innerWidth >= 768 : true);
-  const [menuOpen, setMenuOpen] = useState(() => { try { return localStorage.getItem("sb_menu") !== "0"; } catch { return true; } });
-  const [historyOpen, setHistoryOpen] = useState(() => { try { return localStorage.getItem("sb_history") !== "0"; } catch { return true; } });
-  const toggleMenu = () => setMenuOpen(v => { const n = !v; try { localStorage.setItem("sb_menu", n ? "1" : "0"); } catch {} return n; });
+  const [modelSearch, setModelSearch]     = useState("");
+  const [sidebarOpen, setSidebarOpen]     = useState(() => typeof window !== "undefined" ? window.innerWidth >= 768 : true);
+  const [menuOpen, setMenuOpen]           = useState(() => { try { return localStorage.getItem("sb_menu") !== "0"; } catch { return true; } });
+  const [historyOpen, setHistoryOpen]     = useState(() => { try { return localStorage.getItem("sb_history") !== "0"; } catch { return true; } });
+  const toggleMenu    = () => setMenuOpen(v => { const n = !v; try { localStorage.setItem("sb_menu",    n ? "1" : "0"); } catch {} return n; });
   const toggleHistory = () => setHistoryOpen(v => { const n = !v; try { localStorage.setItem("sb_history", n ? "1" : "0"); } catch {} return n; });
-  const [showUserMenu, setShowUserMenu] = useState(false);
-  const [histSearch, setHistSearch]   = useState("");
-  const [showWelcome, setShowWelcome] = useState(true);
-  const [isRecording, setIsRecording] = useState(false);
-  const scrollRef   = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const fileRef     = useRef<HTMLInputElement>(null);
-  const recRef      = useRef<any>(null);
-  const queryClient = useQueryClient();
+  const [showUserMenu, setShowUserMenu]   = useState(false);
+  const [histSearch, setHistSearch]       = useState("");
+  const [showWelcome, setShowWelcome]     = useState(true);
+  const [isRecording, setIsRecording]     = useState(false);
+  const [chatMessages, setChatMessages]   = useState<ChatMsg[]>([]);
+  const [isChatPending, setIsChatPending] = useState(false);
+  const [currentSessionId, setCurrentSessionId] = useState<string>(() => crypto.randomUUID());
+  const scrollRef    = useRef<HTMLDivElement>(null);
+  const textareaRef  = useRef<HTMLTextAreaElement>(null);
+  const fileRef      = useRef<HTMLInputElement>(null);
+  const recRef       = useRef<any>(null);
+  const queryClient  = useQueryClient();
 
   const { data: models }  = useListModels({});
   const { data: wallet }  = useGetCreditWallet({ query: { enabled: isAuthenticated } });
@@ -85,22 +82,84 @@ export default function VideoGen() {
   const genMutation       = useCreateGenerationJob();
 
   const videoModels    = (models ?? []).filter((m: any) => m.modelType === "video");
-  const videoJobs      = history ?? [];
+  const videoJobs      = (history ?? []) as any[];
   const selectedModel  = videoModels.find((m: any) => m.id.toString() === selectedModelId);
   const filteredModels = modelSearch.trim() ? videoModels.filter((m: any) => m.name.toLowerCase().includes(modelSearch.toLowerCase())) : videoModels;
-  const filteredHist   = histSearch.trim() ? videoJobs.filter((j: any) => j.prompt.toLowerCase().includes(histSearch.toLowerCase())) : videoJobs;
   const badge = roleBadge(user?.role);
   const isMobile = useIsMobile();
 
+  /* localStorage helpers */
+  const getJobSession = (jobId: number): string => {
+    try { return localStorage.getItem(`vidJob_ses_${jobId}`) || `solo_${jobId}`; } catch { return `solo_${jobId}`; }
+  };
+  const saveChatMessages = (sid: string, msgs: ChatMsg[]) => {
+    try { localStorage.setItem(`vidChat_${sid}`, JSON.stringify(msgs)); } catch {}
+  };
+  const getSessionTitle = (sessionId: string, firstJobId: number, fallback: string): string => {
+    try {
+      const msgs: ChatMsg[] = JSON.parse(localStorage.getItem(`vidChat_${sessionId}`) || "[]");
+      const firstUser = msgs.find(m => m.role === "user");
+      if (firstUser?.content) return firstUser.content;
+    } catch {}
+    return fallback;
+  };
+
+  /* 現在セッションのジョブ */
+  const currentJobs = videoJobs.filter((j: any) => getJobSession(j.id) === currentSessionId);
+
+  /* セッショングループ（サイドバー用） */
+  const sidebarSessions = (() => {
+    const sessionMap = new Map<string, any[]>();
+    for (const job of videoJobs) {
+      const sid = getJobSession(job.id);
+      if (!sessionMap.has(sid)) sessionMap.set(sid, []);
+      sessionMap.get(sid)!.push(job);
+    }
+    let groups = Array.from(sessionMap.entries()).map(([sid, jobs]) => ({
+      sessionId: sid,
+      jobs: jobs.sort((a: any, b: any) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
+    }));
+    if (histSearch.trim()) {
+      groups = groups.filter(g => {
+        const fj = g.jobs[0];
+        const title = getSessionTitle(g.sessionId, fj.id, fj.prompt);
+        return title.toLowerCase().includes(histSearch.toLowerCase());
+      });
+    }
+    return groups.sort((a, b) => {
+      const at = new Date(a.jobs[a.jobs.length - 1].createdAt).getTime();
+      const bt = new Date(b.jobs[b.jobs.length - 1].createdAt).getTime();
+      return bt - at;
+    });
+  })();
+
   useEffect(() => { if (videoModels.length > 0 && !selectedModelId) setSelectedModelId(videoModels[0].id.toString()); }, [videoModels.length]);
-  useEffect(() => { if (videoJobs.length === 0 && !genMutation.isPending) setShowWelcome(true); }, [videoJobs.length, genMutation.isPending]);
-  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight; }, [videoJobs.length]);
+  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight; }, [chatMessages.length, currentJobs.length]);
   useEffect(() => {
     const busy = videoJobs.some((j: any) => j.status === "pending" || j.status === "processing");
     if (!busy) return;
     const t = setInterval(() => queryClient.invalidateQueries({ queryKey: getListGenerationJobsQueryKey({ type: "video" }) }), 3000);
     return () => clearInterval(t);
   }, [videoJobs, queryClient]);
+
+  const startNewSession = () => {
+    const newId = crypto.randomUUID();
+    setCurrentSessionId(newId);
+    setChatMessages([]);
+    setPrompt("");
+    setShowWelcome(true);
+    setTimeout(() => textareaRef.current?.focus(), 50);
+  };
+
+  const loadSession = (sessionId: string) => {
+    setCurrentSessionId(sessionId);
+    try {
+      const msgs: ChatMsg[] = JSON.parse(localStorage.getItem(`vidChat_${sessionId}`) || "[]");
+      setChatMessages(msgs);
+    } catch { setChatMessages([]); }
+    setShowWelcome(false);
+    if (isMobile) setSidebarOpen(false);
+  };
 
   const handleMic = () => {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -114,28 +173,64 @@ export default function VideoGen() {
   };
 
   const handleSubmit = async () => {
-    if (!prompt.trim() || !selectedModelId || genMutation.isPending) return;
-    const p = prompt.trim(); setPrompt(""); setShowWelcome(false);
+    if (!prompt.trim() || !selectedModelId || isChatPending || genMutation.isPending) return;
+    const userText = prompt.trim();
+    setPrompt("");
+    setShowWelcome(false);
     if (textareaRef.current) textareaRef.current.style.height = "24px";
+
+    const newMsg: ChatMsg = { role: "user", content: userText, ts: Date.now() };
+    const nextMsgs = [...chatMessages, newMsg];
+    setChatMessages(nextMsgs);
+    saveChatMessages(currentSessionId, nextMsgs);
+
+    setIsChatPending(true);
     try {
-      await genMutation.mutateAsync({ data: { type: "video", aiModelId: parseInt(selectedModelId, 10), prompt: p } as any });
-      queryClient.invalidateQueries({ queryKey: getListGenerationJobsQueryKey({ type: "video" }) });
-    } catch (e) { console.error(e); }
+      const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
+      const token = (() => { try { return localStorage.getItem("auth_token"); } catch { return null; } })();
+      const res = await fetch(`${baseUrl}/api/generation/ai-chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ messages: nextMsgs.map(m => ({ role: m.role, content: m.content })), type: "video" }),
+      });
+      const data = await res.json();
+      const aiMsg: ChatMsg = { role: "assistant", content: data.content || "", ts: Date.now() };
+      const withAi = [...nextMsgs, aiMsg];
+      setChatMessages(withAi);
+      saveChatMessages(currentSessionId, withAi);
+
+      if (data.imagePrompt) {
+        const jobData: any = await genMutation.mutateAsync({ data: { type: "video", aiModelId: parseInt(selectedModelId, 10), prompt: data.imagePrompt } as any });
+        if (jobData?.id) {
+          try { localStorage.setItem(`vidJob_ses_${jobData.id}`, currentSessionId); } catch {}
+        }
+        queryClient.invalidateQueries({ queryKey: getListGenerationJobsQueryKey({ type: "video" }) });
+      }
+    } catch (e) {
+      console.error(e);
+      const errMsg: ChatMsg = { role: "assistant", content: "エラーが発生しました。もう一度お試しください。", ts: Date.now() };
+      const withErr = [...nextMsgs, errMsg];
+      setChatMessages(withErr);
+      saveChatMessages(currentSessionId, withErr);
+    } finally {
+      setIsChatPending(false);
+    }
   };
-  const onKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => { if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); handleSubmit(); } };
+
+  const onKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSubmit(); } };
   const onTxa = (e: React.ChangeEvent<HTMLTextAreaElement>) => { setPrompt(e.target.value); e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 180) + "px"; };
 
   const inputBox = (
     <div className="border border-black/12 rounded-2xl bg-white shadow-sm focus-within:border-black/25 focus-within:shadow-md transition-all overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-3">
         <button onClick={() => fileRef.current?.click()} className="flex-shrink-0 text-black/25 hover:text-black transition-colors"><Plus className="w-5 h-5" /></button>
-        <textarea ref={textareaRef} rows={1} placeholder="動画の内容を入力..." value={prompt} onChange={onTxa} onKeyDown={onKey}
+        <textarea ref={textareaRef} rows={1} placeholder="どんな動画をつくりたいか教えてください..." value={prompt} onChange={onTxa} onKeyDown={onKey}
           className="flex-1 resize-none outline-none text-sm text-black placeholder:text-black/30 bg-transparent leading-relaxed min-h-[24px] max-h-[180px] overflow-y-auto" style={{ height: "24px" }} />
         <div className="flex items-center gap-1 flex-shrink-0">
           <button onClick={handleMic} className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${isRecording ? "text-red-500 bg-red-50 animate-pulse" : "text-black/25 hover:text-black hover:bg-black/5"}`}><Mic className="w-4 h-4" /></button>
-          <button onClick={handleSubmit} disabled={!prompt.trim() || !selectedModelId || genMutation.isPending}
+          <button onClick={handleSubmit} disabled={!prompt.trim() || !selectedModelId || isChatPending || genMutation.isPending}
             className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${prompt.trim() && selectedModelId ? "bg-black text-white hover:bg-black/80" : "bg-black/8 text-black/25 cursor-not-allowed"}`}>
-            {genMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowUp className="w-4 h-4" />}
+            {(isChatPending || genMutation.isPending) ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowUp className="w-4 h-4" />}
           </button>
         </div>
       </div>
@@ -160,7 +255,7 @@ export default function VideoGen() {
                 <button onClick={() => setSidebarOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"><Menu className="w-4 h-4" /></button>
               </div>
               <div className="px-2 py-1 space-y-1">
-                <button onClick={() => { setPrompt(""); setShowWelcome(true); setTimeout(() => textareaRef.current?.focus(), 50); }}
+                <button onClick={startNewSession}
                   className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-black/70 hover:text-black hover:bg-black/6 transition-colors font-medium">
                   <PenSquare className="w-4 h-4" />新しい動画
                 </button>
@@ -171,15 +266,9 @@ export default function VideoGen() {
                 </div>
               </div>
               <div className="px-2 pt-3 pb-1">
-                <button
-                  onClick={toggleMenu}
-                  className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-black/8 transition-colors mb-0.5"
-                >
+                <button onClick={toggleMenu} className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-black/8 transition-colors mb-0.5">
                   <span className="text-[10px] font-bold text-black/50 uppercase tracking-wider">メニュー</span>
-                  <ChevronDown
-                    className="w-4 h-4 text-black/50"
-                    style={{ transform: menuOpen ? "rotate(0deg)" : "rotate(-90deg)", transition: "transform 0.2s" }}
-                  />
+                  <ChevronDown className="w-4 h-4 text-black/50" style={{ transform: menuOpen ? "rotate(0deg)" : "rotate(-90deg)", transition: "transform 0.2s" }} />
                 </button>
                 {menuOpen && NAV_ITEMS.map(item => (
                   <Link key={item.href} href={item.href}>
@@ -190,25 +279,25 @@ export default function VideoGen() {
                 ))}
               </div>
               <div className={`${historyOpen ? "flex-1 min-h-0" : "flex-none"} overflow-hidden flex flex-col pt-3 px-2`}>
-                <button
-                  onClick={toggleHistory}
-                  className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-black/8 transition-colors mb-0.5 flex-shrink-0"
-                >
+                <button onClick={toggleHistory} className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-black/8 transition-colors mb-0.5 flex-shrink-0">
                   <span className="text-[10px] font-bold text-black/50 uppercase tracking-wider">動画履歴</span>
-                  <ChevronDown
-                    className="w-4 h-4 text-black/50"
-                    style={{ transform: historyOpen ? "rotate(0deg)" : "rotate(-90deg)", transition: "transform 0.2s" }}
-                  />
+                  <ChevronDown className="w-4 h-4 text-black/50" style={{ transform: historyOpen ? "rotate(0deg)" : "rotate(-90deg)", transition: "transform 0.2s" }} />
                 </button>
-                <div className={`flex-1 min-h-0 overflow-y-auto ${!historyOpen ? 'hidden' : ''}`}>
-                  {filteredHist.length === 0
+                <div className={`flex-1 min-h-0 overflow-y-auto ${!historyOpen ? "hidden" : ""}`}>
+                  {sidebarSessions.length === 0
                     ? <p className="px-3 py-2 text-xs text-black/30">{histSearch ? "見つかりません" : "まだ動画がありません"}</p>
-                    : filteredHist.map((job: any) => (
-                      <button key={job.id} onClick={() => setShowWelcome(false)}
-                        className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-black/55 hover:text-black hover:bg-black/6 transition-colors truncate">
-                        <Video className="w-3.5 h-3.5 flex-shrink-0 opacity-40" /><span className="truncate">{job.prompt}</span>
-                      </button>
-                    ))
+                    : sidebarSessions.map(session => {
+                        const firstJob = session.jobs[0];
+                        const title = getSessionTitle(session.sessionId, firstJob.id, firstJob.prompt);
+                        const isActive = session.sessionId === currentSessionId;
+                        return (
+                          <button key={session.sessionId} onClick={() => loadSession(session.sessionId)}
+                            className={`w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors truncate ${isActive ? "text-black bg-black/8 font-medium" : "text-black/55 hover:text-black hover:bg-black/6"}`}>
+                            <Video className="w-3.5 h-3.5 flex-shrink-0 opacity-40" />
+                            <span className="truncate">{title}</span>
+                          </button>
+                        );
+                      })
                   }
                 </div>
               </div>
@@ -224,7 +313,7 @@ export default function VideoGen() {
                       className="absolute bottom-full left-2 right-2 mb-1 bg-white border border-black/10 rounded-xl shadow-lg overflow-hidden z-50">
                       {wallet && <div className="px-3 py-2 border-b border-black/6 flex items-center gap-2 text-xs text-black/50"><Zap className="w-3.5 h-3.5" />{wallet.balance.toLocaleString()} クレジット</div>}
                       {[{ href: "/profile", icon: UserIcon, label: "プロフィール" }, { href: "/credits", icon: Zap, label: "クレジット" }, { href: "/plans", icon: CreditCard, label: "料金プラン" }, { href: "/settings", icon: Settings, label: "設定" },
-                          { href: "/help",     icon: HelpCircle,  label: "ヘルプ" }, ...(user?.role === "admin" ? [{ href: "/admin", icon: LayoutDashboard, label: "管理ダッシュボード" }] : [])].map(i => (
+                          { href: "/help", icon: HelpCircle, label: "ヘルプ" }, ...(user?.role === "admin" ? [{ href: "/admin", icon: LayoutDashboard, label: "管理ダッシュボード" }] : [])].map(i => (
                         <Link key={i.href} href={i.href}><button onClick={() => setShowUserMenu(false)} className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-black/70 hover:text-black hover:bg-black/5 transition-colors"><i.icon className="w-4 h-4" />{i.label}</button></Link>
                       ))}
                       <div className="border-t border-black/6" />
@@ -241,102 +330,103 @@ export default function VideoGen() {
       <div className="flex-1 flex flex-col min-w-0 bg-white relative">
         <AnimatePresence>
           {showModelPanel && (
-            <ModelPickerPanel
-              models={videoModels}
-              selectedModelId={selectedModelId}
-              onSelect={setSelectedModelId}
-              onClose={() => setShowModelPanel(false)}
-              title="動画モデルを選択"
-            />
+            <ModelPickerPanel models={videoModels} selectedModelId={selectedModelId} onSelect={setSelectedModelId} onClose={() => setShowModelPanel(false)} title="動画モデルを選択" />
           )}
         </AnimatePresence>
 
         <div className="flex items-center justify-between px-4 py-3 border-b border-black/6">
           <div className="flex items-center gap-2">
             {!sidebarOpen && <button onClick={() => setSidebarOpen(true)} className="w-8 h-8 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"><Menu className="w-4 h-4" /></button>}
-            <ModelSelectorButton
-              model={selectedModel}
-              onClick={() => { setShowModelPanel(true); setModelSearch(""); }}
-              placeholder="モデルを選択"
-            />
+            <ModelSelectorButton model={selectedModel} onClick={() => { setShowModelPanel(true); setModelSearch(""); }} placeholder="モデルを選択" />
           </div>
           {wallet && <Link href="/credits"><button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-black/50 hover:text-black hover:bg-black/5 transition-colors"><Zap className="w-3.5 h-3.5" />{wallet.balance.toLocaleString()}</button></Link>}
         </div>
 
-        <div className="flex flex-1 min-h-0">
-          <div className="flex-1 flex flex-col min-w-0">
-            {showWelcome ? (
-              <div className="flex-1 flex flex-col items-center justify-center px-4">
-                <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-xl sm:text-3xl font-semibold text-black mb-10 text-center break-keep">どんな動画をつくりますか？</motion.h1>
-                <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="w-full max-w-2xl">
-                  {inputBox}
-                  <p className="text-center text-xs text-black/20 mt-3 break-keep">SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。</p>
-                </motion.div>
-              </div>
-            ) : (
-              <>
-                <div ref={scrollRef} className="flex-1 overflow-y-auto">
-                  <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
-                    {videoJobs.slice().reverse().map((job: any) => (
-                      <motion.div key={job.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
-                        <div className="flex justify-end">
+        <div className="flex-1 flex flex-col min-h-0">
+          {showWelcome ? (
+            <div className="flex-1 flex flex-col items-center justify-center px-4">
+              <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-xl sm:text-3xl font-semibold text-black mb-10 text-center break-keep">どんな動画をつくりますか？</motion.h1>
+              <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="w-full max-w-2xl">
+                {inputBox}
+                <p className="text-center text-xs text-black/20 mt-3 break-keep">SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。</p>
+              </motion.div>
+            </div>
+          ) : (
+            <>
+              <div ref={scrollRef} className="flex-1 overflow-y-auto">
+                <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
+                  {/* チャットメッセージ */}
+                  {chatMessages.map((msg, i) => {
+                    if (msg.role === "user") {
+                      return (
+                        <motion.div key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex justify-end">
                           <div className="flex flex-col items-end gap-1 max-w-[80%]">
                             <div className="flex items-center gap-1.5">
-                              <span className="text-xs text-black/25">{format(new Date(job.createdAt), "H:mm", { locale: ja })}</span>
+                              <span className="text-xs text-black/25">{format(new Date(msg.ts), "H:mm", { locale: ja })}</span>
                               <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0"><AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback></Avatar>
                             </div>
-                            <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm bg-black/8 text-black/80 leading-relaxed">{job.prompt}</div>
+                            <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm bg-black/8 text-black/80 leading-relaxed">{msg.content}</div>
                           </div>
-                        </div>
-                        <div className="flex flex-col gap-2 w-full">
-                          <div className="flex items-center gap-1.5">
-                            {selectedModel?.thumbnailUrl && (
-                              <img src={selectedModel.thumbnailUrl.startsWith("http") ? selectedModel.thumbnailUrl : `/${selectedModel.thumbnailUrl}`} alt="" className="w-4 h-4 rounded object-cover" />
-                            )}
-                            <span className="text-xs font-medium text-black/40">{selectedModel?.name || "AI"}</span>
+                        </motion.div>
+                      );
+                    }
+                    /* AI メッセージ */
+                    const isLastAi = chatMessages.slice(i + 1).every(m => m.role !== "assistant");
+                    return (
+                      <motion.div key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
+                        <div className="flex items-center gap-1.5">
+                          <div className="w-5 h-5 rounded overflow-hidden flex-shrink-0 border border-black/8">
+                            {selectedModel ? <ModelIcon model={selectedModel} /> : <div className="w-full h-full bg-black/6 flex items-center justify-center"><Video className="w-3 h-3 text-black/30" /></div>}
                           </div>
-                          {job.status === "pending" || job.status === "processing"
-                            ? <div className="flex items-center gap-1.5 py-1">{[0,150,300].map(d => <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/30 animate-bounce" style={{ animationDelay: `${d}ms` }} />)}</div>
-                            : job.status === "failed"
-                            ? <div className="bg-red-50 border border-red-100 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-red-500 max-w-xs"><div className="font-medium mb-1">生成に失敗しました</div>{job.errorMessage && <div className="text-red-400 text-xs leading-relaxed">{job.errorMessage}</div>}</div>
-                            : job.resultUrls?.[0]
-                            ? job.resultUrls[0].startsWith("http")
-                              ? <div className="space-y-2"><video src={job.resultUrls[0]} controls className="max-w-sm rounded-2xl border border-black/8" /><a href={job.resultUrls[0]} download className="flex items-center gap-1 text-xs text-black/30 hover:text-black/60"><Download className="w-3 h-3" />保存</a></div>
-                              : <div className="flex flex-col gap-2">
-                                  <div className="text-sm text-black/80 whitespace-pre-wrap leading-relaxed max-w-2xl">{job.resultUrls[0]}</div>
-                                  <button onClick={() => downloadText(job.resultUrls[0], `動画シナリオ_${job.id}.txt`)} className="self-start flex items-center gap-1 text-xs text-black/35 hover:text-black/70 transition-colors">
-                                    <Download className="w-3 h-3" /> スクリプトを保存
-                                  </button>
-                                </div>
-                            : null
-                          }
+                          <span className="text-xs font-medium text-black/40">{selectedModel?.name || "AI"}</span>
+                          <span className="text-xs text-black/20">{format(new Date(msg.ts), "H:mm", { locale: ja })}</span>
                         </div>
+                        {msg.content && <div className="text-sm text-black/80 leading-relaxed whitespace-pre-wrap max-w-2xl">{msg.content}</div>}
+                        {/* このAIメッセージの後のジョブを表示 */}
+                        {isLastAi && currentJobs.map((job: any) => (
+                          <motion.div key={job.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="space-y-2">
+                            {job.status === "pending" || job.status === "processing"
+                              ? <div className="flex items-center gap-1.5 py-1">{[0,150,300].map(d => <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/30 animate-bounce" style={{ animationDelay: `${d}ms` }} />)}</div>
+                              : job.status === "failed"
+                              ? <div className="bg-red-50 border border-red-100 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-red-500 max-w-xs"><div className="font-medium mb-1">生成に失敗しました</div>{job.errorMessage && <div className="text-red-400 text-xs leading-relaxed">{job.errorMessage}</div>}</div>
+                              : job.resultUrls?.[0]
+                              ? job.resultUrls[0].startsWith("http")
+                                ? <div className="space-y-2">
+                                    <video src={job.resultUrls[0]} controls className="max-w-sm rounded-2xl border border-black/8" />
+                                    <a href={job.resultUrls[0]} download className="flex items-center gap-1 text-xs text-black/30 hover:text-black/60"><Download className="w-3 h-3" />保存</a>
+                                  </div>
+                                : <div className="flex flex-col gap-2">
+                                    <div className="text-sm text-black/80 whitespace-pre-wrap leading-relaxed max-w-2xl">{job.resultUrls[0]}</div>
+                                    <a href={`data:text/plain,${encodeURIComponent(job.resultUrls[0])}`} download={`動画スクリプト_${job.id}.txt`} className="self-start flex items-center gap-1 text-xs text-black/35 hover:text-black/70 transition-colors">
+                                      <Download className="w-3 h-3" /> スクリプトを保存
+                                    </a>
+                                  </div>
+                              : null
+                            }
+                          </motion.div>
+                        ))}
                       </motion.div>
-                    ))}
-                    {genMutation.isPending && (
-                      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
-                        <div className="flex justify-end">
-                          <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm bg-black/8 text-black/50 max-w-[80%]">生成中...</div>
+                    );
+                  })}
+                  {/* 送信中スピナー */}
+                  {isChatPending && (
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-2">
+                      <div className="flex items-center gap-1.5">
+                        <div className="w-5 h-5 rounded overflow-hidden flex-shrink-0 border border-black/8">
+                          {selectedModel ? <ModelIcon model={selectedModel} /> : <div className="w-full h-full bg-black/6 flex items-center justify-center"><Video className="w-3 h-3 text-black/30" /></div>}
                         </div>
-                        <div className="flex flex-col gap-2 w-full">
-                          <div className="flex items-center gap-1.5">
-                            {selectedModel?.thumbnailUrl && (
-                              <img src={selectedModel.thumbnailUrl.startsWith("http") ? selectedModel.thumbnailUrl : `/${selectedModel.thumbnailUrl}`} alt="" className="w-4 h-4 rounded object-cover" />
-                            )}
-                            <span className="text-xs font-medium text-black/40">{selectedModel?.name || "AI"}</span>
-                          </div>
-                          <div className="flex items-center gap-1.5 py-1">{[0,150,300].map(d => <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/30 animate-bounce" style={{ animationDelay: `${d}ms` }} />)}</div>
-                        </div>
-                      </motion.div>
-                    )}
-                  </div>
+                        <span className="text-xs font-medium text-black/40">{selectedModel?.name || "AI"}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 py-1">{[0,150,300].map(d => <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/30 animate-bounce" style={{ animationDelay: `${d}ms` }} />)}</div>
+                    </motion.div>
+                  )}
                 </div>
-                <div className="border-t border-black/6 px-4 py-4 bg-white">
-                  <div className="max-w-3xl mx-auto">{inputBox}<p className="text-center text-xs text-black/20 mt-2 break-keep">SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。</p></div>
-                </div>
-              </>
-            )}
-          </div>
+              </div>
+              <div className="border-t border-black/6 px-4 py-4 bg-white">
+                <div className="max-w-3xl mx-auto">{inputBox}<p className="text-center text-xs text-black/20 mt-2 break-keep">SIN JAPAN AI は誤情報を含む場合があります。重要な情報は必ず確認してください。</p></div>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>
