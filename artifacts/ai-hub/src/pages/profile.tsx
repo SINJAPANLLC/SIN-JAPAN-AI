@@ -7,6 +7,30 @@ import { Camera, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 
+function resizeImageToDataUrl(file: File, maxPx = 256): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const size = Math.min(img.width, img.height, maxPx);
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d")!;
+        const sx = (img.width - size) / 2;
+        const sy = (img.height - size) / 2;
+        ctx.drawImage(img, sx, sy, size, size, 0, 0, size, size);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = reject;
+      img.src = e.target!.result as string;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function Profile() {
   const { user, refetchUser } = useAuth();
   const { toast } = useToast();
@@ -15,6 +39,22 @@ export default function Profile() {
 
   const [name, setName] = useState(user?.name || "");
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || "");
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsProcessing(true);
+    try {
+      const dataUrl = await resizeImageToDataUrl(file);
+      setAvatarUrl(dataUrl);
+    } catch {
+      toast({ title: "画像の読み込みに失敗しました", variant: "destructive" });
+    } finally {
+      setIsProcessing(false);
+      e.target.value = "";
+    }
+  };
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,15 +92,20 @@ export default function Profile() {
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="absolute bottom-0.5 right-0.5 w-7 h-7 bg-white border border-black/15 rounded-full flex items-center justify-center shadow-sm hover:bg-black/4 transition-colors"
+                  disabled={isProcessing}
+                  className="absolute bottom-0.5 right-0.5 w-7 h-7 bg-white border border-black/15 rounded-full flex items-center justify-center shadow-sm hover:bg-black/4 transition-colors disabled:opacity-50"
                 >
-                  <Camera className="w-3.5 h-3.5 text-black/50" />
+                  {isProcessing
+                    ? <Loader2 className="w-3.5 h-3.5 text-black/50 animate-spin" />
+                    : <Camera className="w-3.5 h-3.5 text-black/50" />
+                  }
                 </button>
                 <input
                   ref={fileRef}
                   type="file"
                   accept="image/*"
                   className="hidden"
+                  onChange={handleFileChange}
                 />
               </div>
             </div>
@@ -99,7 +144,7 @@ export default function Profile() {
               </Link>
               <button
                 type="submit"
-                disabled={updateProfileMutation.isPending || !isChanged || !name.trim()}
+                disabled={updateProfileMutation.isPending || isProcessing || !isChanged || !name.trim()}
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium bg-black text-white hover:bg-black/85 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 {updateProfileMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
