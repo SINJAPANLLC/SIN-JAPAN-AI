@@ -101,24 +101,27 @@ router.get("/dev/model-requests", requireAuth, async (req, res): Promise<void> =
 
 router.post("/dev/model-requests", requireAuth, async (req, res): Promise<void> => {
   const user = (req as any).user;
-  const { requestType, modelName, providerName, useCase, usageType, estimatedMonthlyRequests, externalApiKey } = req.body;
+  const { requestType, modelName, providerName, useCase, usageType, estimatedMonthlyRequests, apiEndpoint, externalApiKey, providerCostInfo } = req.body;
   if (!modelName?.trim()) {
     res.status(400).json({ error: "モデル名は必須です" });
     return;
   }
-  if (requestType === "bring_own_key" && !externalApiKey?.trim()) {
-    res.status(400).json({ error: "APIキーは必須です" });
-    return;
+  if (requestType === "model_provider") {
+    if (!apiEndpoint?.trim()) { res.status(400).json({ error: "APIエンドポイントは必須です" }); return; }
+    if (!externalApiKey?.trim()) { res.status(400).json({ error: "APIキーは必須です" }); return; }
+    if (!providerCostInfo?.trim()) { res.status(400).json({ error: "APIコスト情報は必須です" }); return; }
   }
   const [created] = await db.insert(modelRequestsTable).values({
     userId: user.id,
-    requestType: requestType === "bring_own_key" ? "bring_own_key" : "new_model",
+    requestType: requestType === "model_provider" ? "model_provider" : "new_model",
     modelName: modelName.trim(),
     providerName: providerName?.trim() || null,
     useCase: useCase?.trim() || null,
     usageType: usageType || null,
     estimatedMonthlyRequests: estimatedMonthlyRequests?.trim() || null,
+    apiEndpoint: apiEndpoint?.trim() || null,
     externalApiKey: externalApiKey?.trim() || null,
+    providerCostInfo: providerCostInfo?.trim() || null,
   }).returning();
   res.status(201).json(created);
 });

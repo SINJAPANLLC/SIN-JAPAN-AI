@@ -10,7 +10,9 @@ interface ModelRequest {
   userId: number;
   userName: string;
   userEmail: string;
-  requestType: "new_model" | "bring_own_key";
+  requestType: "new_model" | "model_provider";
+  apiEndpoint: string | null;
+  providerCostInfo: string | null;
   modelName: string;
   providerName: string | null;
   useCase: string | null;
@@ -114,11 +116,11 @@ export default function AdminModelRequests() {
                   <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                     <p className="text-base font-semibold text-black">{req.modelName}</p>
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                      req.requestType === "bring_own_key"
+                      req.requestType === "model_provider"
                         ? "bg-blue-50 text-blue-600"
                         : "bg-black/6 text-black/50"
                     }`}>
-                      {req.requestType === "bring_own_key" ? "自分のAPIキー" : "モデル追加希望"}
+                      {req.requestType === "model_provider" ? "モデル提供者" : "追加希望"}
                     </span>
                     {req.providerName && (
                       <span className="text-xs bg-black/6 text-black/50 px-2 py-0.5 rounded-full">{req.providerName}</span>
@@ -144,13 +146,29 @@ export default function AdminModelRequests() {
                 )}
               </div>
 
-              {req.externalApiKey && (
-                <div className="flex items-center gap-2 mb-3 bg-blue-50/50 border border-blue-100 rounded-xl px-3 py-2">
-                  <Key className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
-                  <span className="text-xs text-blue-600 font-mono">
-                    {req.externalApiKey.slice(0, 8)}{"•".repeat(Math.min(20, req.externalApiKey.length - 8))}
-                  </span>
-                  <span className="text-xs text-blue-400 ml-auto">APIキー提供済み</span>
+              {req.requestType === "model_provider" && (
+                <div className="mb-3 space-y-2">
+                  {req.apiEndpoint && (
+                    <div className="flex items-center gap-2 bg-black/2 rounded-xl px-3 py-2">
+                      <span className="text-xs text-black/40 flex-shrink-0">エンドポイント</span>
+                      <span className="text-xs font-mono text-black/70 truncate">{req.apiEndpoint}</span>
+                    </div>
+                  )}
+                  {req.externalApiKey && (
+                    <div className="flex items-center gap-2 bg-blue-50/50 border border-blue-100 rounded-xl px-3 py-2">
+                      <Key className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
+                      <span className="text-xs text-blue-600 font-mono">
+                        {req.externalApiKey.slice(0, 8)}{"•".repeat(Math.min(20, req.externalApiKey.length - 8))}
+                      </span>
+                      <span className="text-xs text-blue-400 ml-auto">APIキー提供済み</span>
+                    </div>
+                  )}
+                  {req.providerCostInfo && (
+                    <div className="flex items-center gap-2 bg-black/2 rounded-xl px-3 py-2">
+                      <span className="text-xs text-black/40 flex-shrink-0">希望コスト</span>
+                      <span className="text-xs text-black/70">{req.providerCostInfo}</span>
+                    </div>
+                  )}
                 </div>
               )}
 
