@@ -192,7 +192,7 @@ export default function AudioGen() {
     setIsChatPending(true);
     try {
       const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
-      const token = (() => { try { return localStorage.getItem("auth_token"); } catch { return null; } })();
+      const token = (() => { try { return localStorage.getItem("token"); } catch { return null; } })();
       const res = await fetch(`${baseUrl}/api/generation/ai-chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -418,6 +418,42 @@ export default function AudioGen() {
                       </motion.div>
                     );
                   })}
+                  {/* チャット履歴なし（旧ジョブ）のフォールバック表示 */}
+                  {chatMessages.length === 0 && currentJobs.map((job: any) => (
+                    <motion.div key={job.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
+                      <div className="flex justify-end">
+                        <div className="flex flex-col items-end gap-1 max-w-[80%]">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs text-black/25">{format(new Date(job.createdAt), "H:mm", { locale: ja })}</span>
+                            <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0"><AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback></Avatar>
+                          </div>
+                          <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm bg-black/8 text-black/80 leading-relaxed">{job.prompt}</div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <div className="w-5 h-5 rounded overflow-hidden flex-shrink-0 border border-black/8">
+                          {selectedModel ? <ModelIcon model={selectedModel} /> : <div className="w-full h-full bg-black/6 flex items-center justify-center"><Mic className="w-3 h-3 text-black/30" /></div>}
+                        </div>
+                        <span className="text-xs font-medium text-black/40">{selectedModel?.name || "AI"}</span>
+                      </div>
+                      {job.status === "pending" || job.status === "processing"
+                        ? <div className="flex items-center gap-1.5 py-1">{[0,150,300].map(d => <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/30 animate-bounce" style={{ animationDelay: `${d}ms` }} />)}</div>
+                        : job.status === "failed"
+                        ? <div className="bg-red-50 border border-red-100 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-red-500 max-w-xs"><div className="font-medium mb-1">生成に失敗しました</div>{job.errorMessage && <div className="text-red-400 text-xs">{job.errorMessage}</div>}</div>
+                        : job.resultUrls?.[0]
+                        ? (job.resultUrls[0].startsWith("http") || job.resultUrls[0].startsWith("data:audio"))
+                          ? <div className="space-y-2"><audio src={job.resultUrls[0]} controls className="w-full max-w-sm" /><a href={job.resultUrls[0]} download className="flex items-center gap-1 text-xs text-black/30 hover:text-black/60"><Download className="w-3 h-3" />保存</a></div>
+                          : <div className="flex flex-col gap-2">
+                              <div className="text-sm text-black/80 whitespace-pre-wrap leading-relaxed max-w-2xl">{job.resultUrls[0]}</div>
+                              <div className="flex items-center gap-3">
+                                <button onClick={() => speakText(job.resultUrls[0])} className="flex items-center gap-1 text-xs text-black/35 hover:text-black/70 transition-colors"><Volume2 className="w-3 h-3" /> ブラウザで再生</button>
+                                <a href={`data:text/plain,${encodeURIComponent(job.resultUrls[0])}`} download={`ナレーション_${job.id}.txt`} className="flex items-center gap-1 text-xs text-black/35 hover:text-black/70 transition-colors"><Download className="w-3 h-3" /> .txtで保存</a>
+                              </div>
+                            </div>
+                        : null
+                      }
+                    </motion.div>
+                  ))}
                   {/* 送信中スピナー */}
                   {isChatPending && (
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-2">
