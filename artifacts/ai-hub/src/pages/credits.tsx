@@ -1,9 +1,7 @@
 import { useGetCreditWallet, useListCreditTransactions } from "@workspace/api-client-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { ArrowUpRight, ArrowDownLeft, Zap, ShoppingCart } from "lucide-react";
+import { Zap, ArrowDownLeft, ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ja } from "date-fns/locale";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
@@ -47,6 +45,7 @@ export default function Credits() {
   const [packages, setPackages] = useState<CreditPackage[]>([]);
   const [squareConfig, setSquareConfig] = useState<PaymentConfig | null>(null);
   const [modal, setModal] = useState<{ open: boolean; pkg: CreditPackage } | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
     fetch("/api/payments/config").then(r => r.json()).then(setSquareConfig).catch(() => {});
@@ -58,8 +57,13 @@ export default function Credits() {
       <AppSidebarLayout>
         <div className="flex items-center justify-center h-full">
           <div className="text-center">
-            <h2 className="text-lg font-semibold mb-3 text-black">クレジットを確認するにはログインが必要です</h2>
-            <Button onClick={() => navigate("/login")} className="bg-black text-white hover:bg-black/85">ログイン</Button>
+            <p className="text-sm text-black/50 mb-4">クレジットを確認するにはログインが必要です</p>
+            <button
+              onClick={() => navigate("/login")}
+              className="px-5 py-2.5 bg-black text-white text-sm rounded-xl hover:bg-black/85 transition-colors"
+            >
+              ログイン
+            </button>
           </div>
         </div>
       </AppSidebarLayout>
@@ -73,132 +77,116 @@ export default function Credits() {
 
   return (
     <AppSidebarLayout>
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
-            <Zap className="w-6 h-6 text-black/60" />
-            クレジット
-          </h1>
-          <p className="text-black/35 mt-1 text-sm">SIN JAPAN AI クレジットの管理</p>
-        </div>
+      <div className="max-w-lg mx-auto px-4 py-10">
 
-        {/* ウォレット統計 */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-          {[
-            { label: "残高", val: wallet?.balance ?? 0, sub: "利用可能クレジット" },
-            { label: "累計獲得", val: wallet?.lifetimePurchased ?? 0, sub: "合計獲得クレジット" },
-            { label: "累計使用", val: wallet?.lifetimeUsed ?? 0, sub: "合計使用クレジット" },
-          ].map(({ label, val, sub }) => (
-            <div key={label} className="bg-card border border-black/8 rounded-2xl p-6">
-              <div className="flex items-center gap-2 mb-2 text-black/40">
-                <Zap className="w-4 h-4" />
-                <span className="text-xs font-medium uppercase tracking-wider">{label}</span>
-              </div>
-              <div className="text-4xl font-bold text-black">{val.toLocaleString()}</div>
-              <div className="text-xs text-black/30 mt-1">{sub}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* クレジット購入パッケージ */}
-        <div className="bg-card border border-black/8 rounded-2xl p-6 mb-8">
-          <div className="flex items-center gap-2 mb-1">
-            <ShoppingCart className="w-4 h-4 text-black/50" />
-            <h2 className="font-semibold text-base text-black">クレジットを購入</h2>
+        {/* 残高 */}
+        <div className="text-center mb-10">
+          <p className="text-xs text-black/35 uppercase tracking-widest mb-2">残高</p>
+          <div className="flex items-center justify-center gap-2">
+            <Zap className="w-5 h-5 text-black/40" />
+            <span className="text-5xl font-bold text-black tabular-nums">
+              {(wallet?.balance ?? 0).toLocaleString()}
+            </span>
           </div>
-          <p className="text-xs text-black/35 mb-5">
-            クレジットはチャット・画像・動画生成などに使用されます。
-          </p>
+          <p className="text-xs text-black/30 mt-2">クレジット</p>
+        </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {/* 購入パッケージ */}
+        <div className="mb-3">
+          <p className="text-xs font-semibold text-black/40 uppercase tracking-widest mb-4">クレジットを追加</p>
+          <div className="space-y-2">
             {packages.map(pkg => {
               const perCredit = (pkg.amountYen / pkg.credits).toFixed(1);
               return (
-                <div
+                <button
                   key={pkg.id}
-                  className="relative border border-black/8 rounded-xl p-4 text-center hover:border-black/20 transition-all flex flex-col"
+                  onClick={() => setModal({ open: true, pkg })}
+                  className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl border border-black/10 hover:border-black/25 hover:bg-black/2 transition-all group"
                 >
-                  {pkg.badge && (
-                    <Badge className="absolute -top-2 left-1/2 -translate-x-1/2 bg-black text-white text-[10px] px-2 py-0">
-                      {pkg.badge}
-                    </Badge>
-                  )}
-                  <div className="text-2xl font-bold text-black mb-0.5">{pkg.credits.toLocaleString()}</div>
-                  <div className="text-xs text-black/30 mb-2">CR</div>
-                  <div className="text-xs text-black/35 mb-3">¥{perCredit}/CR</div>
-                  <div className="text-sm font-semibold text-black mb-3">¥{pkg.amountYen.toLocaleString()}</div>
-                  <Button
-                    size="sm"
-                    onClick={() => setModal({ open: true, pkg })}
-                    className="w-full text-xs bg-black text-white hover:bg-black/80 mt-auto"
-                  >
-                    購入
-                  </Button>
-                </div>
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-1.5">
+                      <Zap className="w-3.5 h-3.5 text-black/35" />
+                      <span className="text-base font-semibold text-black tabular-nums">
+                        {pkg.credits.toLocaleString()}
+                      </span>
+                      <span className="text-xs text-black/35">CR</span>
+                    </div>
+                    {pkg.badge && (
+                      <span className="text-[10px] font-bold bg-black text-white px-1.5 py-0.5 rounded-full">
+                        {pkg.badge}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <span className="text-xs text-black/30">¥{perCredit}/CR</span>
+                    <span className="text-sm font-semibold text-black">
+                      ¥{pkg.amountYen.toLocaleString()}
+                    </span>
+                  </div>
+                </button>
               );
             })}
           </div>
-
-          {/* サブスク比較バナー */}
-          <div className="mt-4 flex items-center justify-between gap-3 bg-black/3 rounded-xl px-4 py-3">
-            <div className="flex items-center gap-2 min-w-0">
-              <Zap className="w-3.5 h-3.5 text-black/40 flex-shrink-0" />
-              <span className="text-xs text-black/50">
-                サブスクなら <strong className="text-black/70">¥0.91/CR</strong>〜。パッケージより最大
-                <strong className="text-black/70"> 54% お得</strong>。
-              </span>
-            </div>
-            <a href="/plans" className="flex-shrink-0 text-xs font-medium text-black underline-offset-2 hover:underline whitespace-nowrap">
-              プランを見る →
-            </a>
-          </div>
-
-          <p className="text-[11px] text-black/25 mt-3 flex items-center gap-1">
-            <span>🔒</span>
-            Square で安全に処理。Apple・Google の決済手数料なし。
-          </p>
         </div>
 
-        {/* 取引履歴 */}
-        <div>
-          <h2 className="text-base font-semibold mb-4 text-black/70">取引履歴</h2>
-          {!transactions?.length ? (
-            <div className="text-center py-12 text-black/25 border border-dashed border-black/8 rounded-2xl text-sm">
-              <Zap className="w-9 h-9 mx-auto mb-3 opacity-30" />
-              <p>取引履歴はありません</p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {transactions.map((tx: any) => (
-                <div key={tx.id} className="bg-card border border-black/8 rounded-xl p-4 flex items-center gap-4">
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                    tx.amount > 0 ? "bg-black/10" : "bg-red-500/10"
+        {/* サブスク誘導 */}
+        <div className="flex items-center justify-between px-4 py-3 bg-black/3 rounded-xl mb-8">
+          <p className="text-xs text-black/50">
+            サブスクなら <strong className="text-black/70">最大 54% お得</strong>
+          </p>
+          <a href="/plans" className="text-xs font-medium text-black hover:underline underline-offset-2">
+            プランを見る →
+          </a>
+        </div>
+
+        {/* 取引履歴（折りたたみ） */}
+        <button
+          onClick={() => setShowHistory(v => !v)}
+          className="w-full flex items-center justify-between py-2 text-xs font-semibold text-black/35 uppercase tracking-widest hover:text-black/60 transition-colors"
+        >
+          <span>取引履歴</span>
+          {showHistory
+            ? <ChevronUp className="w-3.5 h-3.5" />
+            : <ChevronDown className="w-3.5 h-3.5" />
+          }
+        </button>
+
+        {showHistory && (
+          <div className="mt-2 space-y-1.5">
+            {!transactions?.length ? (
+              <p className="text-center py-8 text-xs text-black/25">取引履歴はありません</p>
+            ) : (
+              transactions.map((tx: any) => (
+                <div key={tx.id} className="flex items-center gap-3 px-4 py-3 rounded-xl border border-black/6">
+                  <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${
+                    tx.amount > 0 ? "bg-black/8" : "bg-red-50"
                   }`}>
                     {tx.amount > 0
-                      ? <ArrowDownLeft className="w-4 h-4 text-black/60" />
-                      : <ArrowUpRight className="w-4 h-4 text-red-400" />
+                      ? <ArrowDownLeft className="w-3.5 h-3.5 text-black/50" />
+                      : <ArrowUpRight className="w-3.5 h-3.5 text-red-400" />
                     }
                   </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-foreground capitalize">{txTypeLabel[tx.type] ?? tx.type}</span>
-                      {tx.note && <span className="text-xs text-black/30">— {tx.note}</span>}
-                    </div>
-                    <div className="text-xs text-black/25">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm text-black font-medium">
+                      {txTypeLabel[tx.type] ?? tx.type}
+                      {tx.note && <span className="text-black/30 font-normal ml-1.5 text-xs">{tx.note}</span>}
+                    </p>
+                    <p className="text-xs text-black/25">
                       {formatDistanceToNow(new Date(tx.createdAt), { addSuffix: true, locale: ja })}
-                    </div>
+                    </p>
                   </div>
-                  <div className={`font-semibold text-sm ${tx.amount > 0 ? "text-foreground" : "text-red-500"}`}>
-                    {tx.amount > 0 ? "+" : ""}{tx.amount.toLocaleString()}
-                  </div>
-                  <div className="text-xs text-black/25 w-16 text-right">
-                    残 {tx.balanceAfter.toLocaleString()}
+                  <div className="text-right flex-shrink-0">
+                    <p className={`text-sm font-semibold ${tx.amount > 0 ? "text-black" : "text-red-500"}`}>
+                      {tx.amount > 0 ? "+" : ""}{tx.amount.toLocaleString()}
+                    </p>
+                    <p className="text-[11px] text-black/25">残 {tx.balanceAfter.toLocaleString()}</p>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
+              ))
+            )}
+          </div>
+        )}
+
       </div>
 
       {modal && squareConfig && (
