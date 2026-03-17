@@ -22,7 +22,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Bot, Plus, MessageSquare, Loader2, PenSquare,
-  Search, Image, Video, Mic, Code2,
+  Search, Image, Video, Mic, FileText, Code2,
   User as UserIcon, Zap,
   LayoutDashboard, LogOut, CreditCard, Settings, HelpCircle, Menu,
   ChevronDown, X, ArrowUp, Paperclip, Copy, Share2, Check,
@@ -81,6 +81,7 @@ const NAV_ITEMS = [
   { label: "画像",         icon: Image,         href: "/images" },
   { label: "動画",         icon: Video,         href: "/videos" },
   { label: "音声",         icon: Mic,           href: "/audio" },
+  { label: "文章",         icon: FileText,       href: "/writing" },
   { label: "コード",       icon: Code2,         href: "/code" },
   { label: "エージェント", icon: Bot,           href: "/agents" },
 ];

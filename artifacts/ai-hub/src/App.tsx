@@ -9,6 +9,7 @@ import { LanguageProvider } from "@/contexts/language-context";
 import { ComponentType } from "react";
 
 // Pages
+import Home from "./pages/home";
 import Login from "./pages/login";
 import Register from "./pages/register";
 import Chat from "./pages/chat";
@@ -16,6 +17,7 @@ import ImageGen from "./pages/image-gen";
 import VideoGen from "./pages/video-gen";
 import AgentPage from "./pages/agent";
 import AudioGen from "./pages/audio";
+import WritingPage from "./pages/writing";
 import CodePage from "./pages/code";
 import Profile from "./pages/profile";
 import Credits from "./pages/credits";
@@ -82,15 +84,10 @@ function ProtectedRoute({ component: Component }: { component: ComponentType }) 
   return <Component />;
 }
 
-function RootRedirect() {
-  const { isAuthenticated } = useAuth();
-  return isAuthenticated ? <Redirect to="/chat" /> : <Redirect to="/login" />;
-}
-
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={RootRedirect} />
+      <Route path="/" component={Home} />
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
       <Route path="/company" component={Company} />
@@ -121,6 +118,9 @@ function Router() {
       </Route>
       <Route path="/audio">
         <ProtectedRoute component={AudioGen} />
+      </Route>
+      <Route path="/writing">
+        <ProtectedRoute component={WritingPage} />
       </Route>
       <Route path="/code">
         <ProtectedRoute component={CodePage} />
