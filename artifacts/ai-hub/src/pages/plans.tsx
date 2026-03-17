@@ -1,37 +1,29 @@
 import { useListPlans, useGetCurrentSubscription } from "@workspace/api-client-react";
 import { useAuth } from "@/hooks/use-auth";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { CheckCircle, Zap, Star, Building2, Sparkles } from "lucide-react";
+import { Check } from "lucide-react";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 import { SquarePaymentModal } from "@/components/square-payment-modal";
 import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-
-const planIcons: Record<string, any> = {
-  free: Zap,
-  starter: Sparkles,
-  pro: Star,
-  enterprise: Building2,
-};
-
-const planFeatures = (plan: any) => [
-  { label: "AI モデルとチャット", enabled: true },
-  { label: "画像生成", enabled: plan.canUseImages },
-  { label: "動画生成", enabled: plan.canUseVideos },
-  { label: "AI エージェント", enabled: plan.canUseAgents },
-  { label: "優先サポート", enabled: plan.slug === "enterprise" },
-  ...(plan.maxRequestsPerDay
-    ? [{ label: `${plan.maxRequestsPerDay} リクエスト / 日`, enabled: true }]
-    : [{ label: "無制限リクエスト", enabled: true }]
-  ),
-];
 
 interface PaymentConfig {
   applicationId: string;
   locationId: string;
   squareJsUrl: string;
   isConfigured: boolean;
+}
+
+function planFeatures(plan: any): string[] {
+  const features: string[] = [];
+  features.push(`月${plan.includedCredits.toLocaleString()} CR 付与`);
+  features.push("AIチャット・コード生成");
+  if (plan.canUseImages) features.push("画像生成");
+  if (plan.canUseVideos) features.push("動画生成");
+  if (plan.canUseAgents) features.push("AIエージェント");
+  if (plan.maxRequestsPerDay) features.push(`${plan.maxRequestsPerDay}リクエスト/日`);
+  else features.push("無制限リクエスト");
+  if (plan.slug === "enterprise") features.push("優先サポート・SLA");
+  return features;
 }
 
 export default function Plans() {
@@ -42,18 +34,11 @@ export default function Plans() {
 
   const [squareConfig, setSquareConfig] = useState<PaymentConfig | null>(null);
   const [modal, setModal] = useState<{
-    open: boolean;
-    planId: number;
-    amountYen: number;
-    credits: number;
-    label: string;
+    open: boolean; planId: number; amountYen: number; credits: number; label: string;
   } | null>(null);
 
   useEffect(() => {
-    fetch("/api/payments/config")
-      .then(r => r.json())
-      .then(setSquareConfig)
-      .catch(() => {});
+    fetch("/api/payments/config").then(r => r.json()).then(setSquareConfig).catch(() => {});
   }, []);
 
   const handleUpgrade = (plan: any) => {
@@ -73,105 +58,108 @@ export default function Plans() {
     queryClient.invalidateQueries({ queryKey: ["/api/credits/wallet"] });
   };
 
+  const currentPlanSlug = currentSub?.plan?.slug ?? "free";
+
   return (
     <AppSidebarLayout>
-      <div className="max-w-5xl mx-auto px-4 py-8">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-foreground mb-3">シンプルな料金体系</h1>
-          <p className="text-black/40 text-lg">無料で始めて、成長に合わせてスケール。</p>
+      <div className="max-w-xl mx-auto px-4 py-10">
+
+        <div className="text-center mb-10">
+          <h1 className="text-2xl font-bold text-black mb-1.5">料金プラン</h1>
+          <p className="text-sm text-black/40">無料から始めて、必要に応じてアップグレード</p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="space-y-3">
           {plans?.map(plan => {
-            const Icon = planIcons[plan.slug] ?? Zap;
-            const isCurrentPlan = currentSub?.plan?.slug === plan.slug;
+            const isCurrent = currentPlanSlug === plan.slug;
             const isPro = plan.slug === "pro";
+            const isFree = plan.monthlyPrice === 0;
+            const features = planFeatures(plan);
 
             return (
               <div
                 key={plan.id}
-                className={`relative bg-card rounded-2xl border p-6 flex flex-col ${isPro ? "border-black/30" : "border-black/8"}`}
+                className={`rounded-2xl border p-5 transition-all ${
+                  isCurrent
+                    ? "border-black/30 bg-black/2"
+                    : isPro
+                    ? "border-black/20"
+                    : "border-black/8"
+                }`}
               >
-                {isPro && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <Badge className="bg-black text-white px-3 py-0.5 text-xs font-medium">人気</Badge>
+                <div className="flex items-start justify-between gap-4 mb-4">
+                  <div>
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <h2 className="text-base font-bold text-black">{plan.name}</h2>
+                      {isPro && !isCurrent && (
+                        <span className="text-[10px] font-bold bg-black text-white px-1.5 py-0.5 rounded-full">人気</span>
+                      )}
+                      {isCurrent && (
+                        <span className="text-[10px] font-semibold bg-black/8 text-black/50 px-1.5 py-0.5 rounded-full">現在のプラン</span>
+                      )}
+                    </div>
+                    <p className="text-xs text-black/35">{plan.description}</p>
                   </div>
-                )}
-                <div className="mb-4">
-                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3 ${isPro ? "bg-black/15" : "bg-black/6"}`}>
-                    <Icon className={`w-4 h-4 ${isPro ? "text-black" : "text-black/30"}`} />
-                  </div>
-                  <h3 className="font-bold text-base text-black">{plan.name}</h3>
-                  <p className="text-xs text-black/35 mt-1">{plan.description}</p>
-                </div>
-
-                <div className="mb-6">
-                  <div className="flex items-end gap-1">
-                    <span className="text-3xl font-bold text-black">
-                      {plan.monthlyPrice === 0 ? "無料" : `¥${Math.round(plan.monthlyPrice).toLocaleString()}`}
-                    </span>
-                    {plan.monthlyPrice > 0 && <span className="text-black/30 mb-1 text-sm">/月</span>}
-                  </div>
-                  <div className={`inline-flex items-center gap-1.5 mt-2.5 px-2.5 py-1 rounded-lg ${isPro ? "bg-black/10" : "bg-black/5"}`}>
-                    <Zap className={`w-3 h-3 ${isPro ? "text-black" : "text-black/40"}`} />
-                    <span className={`text-sm font-bold ${isPro ? "text-black" : "text-black/60"}`}>
-                      {plan.includedCredits.toLocaleString()} CR
-                    </span>
-                    <span className={`text-xs ${isPro ? "text-black/50" : "text-black/30"}`}>/月</span>
+                  <div className="text-right flex-shrink-0">
+                    <p className="text-xl font-bold text-black leading-none">
+                      {isFree ? "無料" : `¥${Math.round(plan.monthlyPrice).toLocaleString()}`}
+                    </p>
+                    {!isFree && <p className="text-xs text-black/30 mt-0.5">/月</p>}
                   </div>
                 </div>
 
-                <ul className="space-y-2 mb-6 flex-1">
-                  {planFeatures(plan).map((f, i) => (
-                    <li key={i} className={`flex items-center gap-2 text-xs ${f.enabled ? "text-black/70" : "text-black/20"}`}>
-                      <CheckCircle className={`w-3.5 h-3.5 flex-shrink-0 ${f.enabled ? "text-black/50" : "text-black/15"}`} />
-                      {f.label}
+                <ul className="space-y-1.5 mb-4">
+                  {features.map((f, i) => (
+                    <li key={i} className="flex items-center gap-2 text-xs text-black/60">
+                      <Check className="w-3.5 h-3.5 flex-shrink-0 text-black/35" />
+                      {f}
                     </li>
                   ))}
                 </ul>
 
-                <Button
+                <button
                   onClick={() => handleUpgrade(plan)}
-                  disabled={isCurrentPlan || plan.monthlyPrice === 0}
-                  className={`w-full text-sm font-medium ${
-                    isCurrentPlan
-                      ? "bg-black/8 text-black/40 cursor-default"
-                      : plan.monthlyPrice === 0
-                      ? "bg-black/6 text-black/40 cursor-default"
-                      : "bg-black text-white hover:bg-black/80"
+                  disabled={isCurrent || isFree}
+                  className={`w-full py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                    isCurrent
+                      ? "bg-black/6 text-black/30 cursor-default"
+                      : isFree
+                      ? "bg-black/4 text-black/30 cursor-default"
+                      : "bg-black text-white hover:bg-black/85"
                   }`}
                 >
-                  {isCurrentPlan ? "現在のプラン" : plan.monthlyPrice === 0 ? "無料プラン" : "アップグレード"}
-                </Button>
+                  {isCurrent ? "現在のプラン" : isFree ? "無料で利用中" : "このプランにする"}
+                </button>
               </div>
             );
           })}
         </div>
 
-        <div className="mt-10 border border-black/8 rounded-2xl p-8 text-center">
-          <h3 className="font-bold text-lg mb-2 text-black">大規模利用・カスタムプランをご希望の場合</h3>
-          <p className="text-sm text-black/40 mb-4">専用インフラ・SLA・請求書払いに対応します。</p>
-          <a href="mailto:info@sinjapanai.com">
-            <Button variant="outline" className="border-black/20 text-black hover:bg-black/5">
-              お問い合わせ
-            </Button>
+        <div className="mt-6 text-center border-t border-black/6 pt-6">
+          <p className="text-sm text-black/50 mb-3">大規模利用・カスタムプランをご希望の場合</p>
+          <a
+            href="mailto:info@sinjapanai.com"
+            className="inline-block text-sm font-medium text-black underline underline-offset-2 hover:opacity-60 transition-opacity"
+          >
+            お問い合わせ
           </a>
         </div>
 
-        {modal && squareConfig && (
-          <SquarePaymentModal
-            isOpen={modal.open}
-            onClose={() => setModal(null)}
-            onSuccess={() => { handleSuccess(); setModal(null); }}
-            config={squareConfig}
-            paymentType="subscription"
-            planId={modal.planId}
-            amountYen={modal.amountYen}
-            credits={modal.credits}
-            label={modal.label}
-          />
-        )}
       </div>
+
+      {modal && squareConfig && (
+        <SquarePaymentModal
+          isOpen={modal.open}
+          onClose={() => setModal(null)}
+          onSuccess={() => { handleSuccess(); setModal(null); }}
+          config={squareConfig}
+          paymentType="subscription"
+          planId={modal.planId}
+          amountYen={modal.amountYen}
+          credits={modal.credits}
+          label={modal.label}
+        />
+      )}
     </AppSidebarLayout>
   );
 }
