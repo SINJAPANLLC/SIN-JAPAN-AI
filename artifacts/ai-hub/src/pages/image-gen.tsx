@@ -463,6 +463,12 @@ export default function ImageGen() {
                           {jobMenuId === job.id && (
                             <div className="absolute right-1 top-full mt-0.5 bg-white border border-black/10 rounded-xl shadow-lg overflow-hidden z-50 w-36">
                               <button
+                                onClick={e => { e.stopPropagation(); startRename(job); }}
+                                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-black/70 hover:bg-black/5 transition-colors"
+                              >
+                                <Pencil className="w-3.5 h-3.5" /> 名前を変更
+                              </button>
+                              <button
                                 onClick={e => { e.stopPropagation(); togglePin(job.id); }}
                                 className="w-full flex items-center gap-2 px-3 py-2 text-sm text-black/70 hover:bg-black/5 transition-colors"
                               >
@@ -470,12 +476,6 @@ export default function ImageGen() {
                                   ? <><PinOff className="w-3.5 h-3.5" /> ピン解除</>
                                   : <><Pin className="w-3.5 h-3.5" /> ピン留め</>
                                 }
-                              </button>
-                              <button
-                                onClick={e => { e.stopPropagation(); startRename(job); }}
-                                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-black/70 hover:bg-black/5 transition-colors"
-                              >
-                                <Pencil className="w-3.5 h-3.5" /> 名前を変更
                               </button>
                               <div className="border-t border-black/6" />
                               <button
