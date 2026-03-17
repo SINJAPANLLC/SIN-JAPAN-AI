@@ -2,7 +2,7 @@ import { useState, ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  MessageSquare, Image, Video, Mic, FileText, Code2, Bot,
+  MessageSquare, Image, Video, Mic, Code2, Bot,
   PenSquare, Search, Menu, User as UserIcon, Zap,
   LayoutDashboard, LogOut, CreditCard, Settings, HelpCircle,
   ChevronDown
@@ -17,7 +17,6 @@ const NAV_ITEMS = [
   { label: "画像",         icon: Image,         href: "/images" },
   { label: "動画",         icon: Video,         href: "/videos" },
   { label: "音声",         icon: Mic,           href: "/audio" },
-  { label: "文章",         icon: FileText,      href: "/writing" },
   { label: "コード",       icon: Code2,         href: "/code" },
   { label: "エージェント", icon: Bot,           href: "/agents" },
 ];
