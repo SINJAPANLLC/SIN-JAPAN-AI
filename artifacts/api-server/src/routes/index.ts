@@ -17,6 +17,7 @@ import oauthRouter from "./oauth.js";
 import passwordResetRouter from "./password-reset.js";
 import paymentsRouter from "./payments.js";
 import contactRouter from "./contact.js";
+import devRouter from "./dev.js";
 import { db, systemSettingsTable, announcementsTable } from "@workspace/db";
 import { inArray, eq, and, or, isNull, lte, gte } from "drizzle-orm";
 
@@ -63,6 +64,7 @@ router.use(oauthRouter);
 router.use(passwordResetRouter);
 router.use(paymentsRouter);
 router.use(contactRouter);
+router.use(devRouter);
 
 router.get("/announcements", async (_req, res): Promise<void> => {
   const now = new Date();

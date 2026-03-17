@@ -1,0 +1,93 @@
+import { Router, type IRouter } from "express";
+import crypto from "crypto";
+import { db, apiKeysTable, usersTable, usageLogsTable } from "@workspace/db";
+import { eq, and, desc } from "drizzle-orm";
+import { requireAuth } from "../lib/auth.js";
+
+const router: IRouter = Router();
+
+function hashApiKey(key: string): string {
+  return crypto.createHash("sha256").update(key).digest("hex");
+}
+
+function generateApiKey(): string {
+  const rand = crypto.randomBytes(32).toString("hex");
+  return `sk-sinja-${rand}`;
+}
+
+router.get("/dev/keys", requireAuth, async (req, res): Promise<void> => {
+  const user = (req as any).user;
+  const keys = await db
+    .select({
+      id: apiKeysTable.id,
+      keyPrefix: apiKeysTable.keyPrefix,
+      name: apiKeysTable.name,
+      isActive: apiKeysTable.isActive,
+      lastUsedAt: apiKeysTable.lastUsedAt,
+      createdAt: apiKeysTable.createdAt,
+    })
+    .from(apiKeysTable)
+    .where(eq(apiKeysTable.userId, user.id))
+    .orderBy(desc(apiKeysTable.createdAt));
+  res.json(keys);
+});
+
+router.post("/dev/keys", requireAuth, async (req, res): Promise<void> => {
+  const user = (req as any).user;
+  const { name } = req.body;
+
+  const existing = await db
+    .select({ id: apiKeysTable.id })
+    .from(apiKeysTable)
+    .where(and(eq(apiKeysTable.userId, user.id), eq(apiKeysTable.isActive, true)));
+
+  if (existing.length >= 5) {
+    res.status(400).json({ error: "APIキーは最大5個まで作成できます" });
+    return;
+  }
+
+  const rawKey = generateApiKey();
+  const keyHash = hashApiKey(rawKey);
+  const keyPrefix = rawKey.slice(0, 16) + "...";
+
+  const [created] = await db.insert(apiKeysTable).values({
+    userId: user.id,
+    keyHash,
+    keyPrefix,
+    name: name || "デフォルト",
+  }).returning();
+
+  res.status(201).json({ ...created, rawKey });
+});
+
+router.delete("/dev/keys/:id", requireAuth, async (req, res): Promise<void> => {
+  const user = (req as any).user;
+  const keyId = parseInt(req.params.id);
+
+  const [deleted] = await db
+    .update(apiKeysTable)
+    .set({ isActive: false })
+    .where(and(eq(apiKeysTable.id, keyId), eq(apiKeysTable.userId, user.id)))
+    .returning();
+
+  if (!deleted) {
+    res.status(404).json({ error: "APIキーが見つかりません" });
+    return;
+  }
+
+  res.json({ success: true });
+});
+
+router.get("/dev/usage", requireAuth, async (req, res): Promise<void> => {
+  const user = (req as any).user;
+  const logs = await db
+    .select()
+    .from(usageLogsTable)
+    .where(eq(usageLogsTable.userId, user.id))
+    .orderBy(desc(usageLogsTable.createdAt))
+    .limit(20);
+  res.json(logs);
+});
+
+export { hashApiKey };
+export default router;
