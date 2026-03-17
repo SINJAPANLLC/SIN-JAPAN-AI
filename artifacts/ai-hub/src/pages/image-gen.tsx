@@ -108,6 +108,7 @@ export default function ImageGen() {
   const [isRecording, setIsRecording]     = useState(false);
   const [showWelcome, setShowWelcome]     = useState(true);
   const [sessionStartTime, setSessionStartTime] = useState<number>(() => Date.now());
+  const hasSubmittedRef = useRef(false);
 
   /* ── Refs ── */
   const scrollRef    = useRef<HTMLDivElement>(null);
@@ -144,10 +145,13 @@ export default function ImageGen() {
   /* ページロード/新しい画像クリック以降に生成したjobsのみ表示 */
   const sessionJobs = imageJobs.filter(j => new Date(j.createdAt).getTime() >= sessionStartTime);
 
-  /* セッション内のjobがある場合は会話ビューに切替、ない場合はウェルカム */
+  /* セッション内のjobがある/送信済み/生成中 → 会話ビュー */
   useEffect(() => {
-    if (sessionJobs.length > 0 || generateMutation.isPending) setShowWelcome(false);
-    else setShowWelcome(true);
+    if (sessionJobs.length > 0 || generateMutation.isPending || hasSubmittedRef.current) {
+      setShowWelcome(false);
+    } else {
+      setShowWelcome(true);
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionJobs.length, generateMutation.isPending]);
   const badge = roleBadge(user?.role);
@@ -201,6 +205,7 @@ export default function ImageGen() {
     if (!prompt.trim() || !selectedModelId || generateMutation.isPending) return;
     const p = prompt.trim();
     setPrompt("");
+    hasSubmittedRef.current = true;   // ウェルカム画面が戻らないようにフラグを立てる
     setShowWelcome(false);
     if (textareaRef.current) textareaRef.current.style.height = "24px";
     try {
@@ -369,7 +374,7 @@ export default function ImageGen() {
               {/* 新しい画像 + 検索 */}
               <div className="px-2 py-1 space-y-1">
                 <button
-                  onClick={() => { setPrompt(""); setShowWelcome(true); setSessionStartTime(Date.now()); setTimeout(() => textareaRef.current?.focus(), 50); }}
+                  onClick={() => { setPrompt(""); hasSubmittedRef.current = false; setShowWelcome(true); setSessionStartTime(Date.now()); setTimeout(() => textareaRef.current?.focus(), 50); }}
                   className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-black/70 hover:text-black hover:bg-black/6 transition-colors font-medium"
                 >
                   <PenSquare className="w-4 h-4 flex-shrink-0" />
