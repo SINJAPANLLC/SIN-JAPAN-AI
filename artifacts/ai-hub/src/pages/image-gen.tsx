@@ -297,20 +297,16 @@ export default function ImageGen() {
         body: JSON.stringify({ messages: apiMessages }),
       });
       const data = await res.json();
-      const rawContent: string = data.content || "応答を取得できませんでした";
-
-      /* [GENERATE: <prompt>] を検出 */
-      const genMatch = rawContent.match(/\[GENERATE:\s*([^\]]+)\]/);
-      const displayContent = rawContent.replace(/\[GENERATE:[^\]]*\]/g, "").trim();
+      const displayContent: string = data.content || "応答を取得できませんでした";
+      const imagePrompt: string | null = data.imagePrompt || null;
 
       const aiMsg = { id: crypto.randomUUID(), role: "assistant" as const, content: displayContent, timestamp: Date.now() };
       const updated = [...withUser, aiMsg];
       setChatMessages(updated);
       saveChatMessages(updated);
 
-      /* 画像生成をトリガー */
-      if (genMatch) {
-        const imagePrompt = genMatch[1].trim();
+      /* 画像生成をトリガー（サーバーが抽出したプロンプトを使用） */
+      if (imagePrompt) {
         await triggerImageGeneration(imagePrompt);
       }
     } catch (err) {

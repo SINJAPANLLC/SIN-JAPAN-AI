@@ -360,27 +360,38 @@ router.post("/generation/ai-chat", requireAuth, async (req, res): Promise<void> 
       messages: [
         {
           role: "system",
-          content: `あなたは画像生成AIアシスタントです。
+          content: `あなたは画像プロンプト専門家です。ユーザーが作りたい画像のイメージを聞き出し、最適な英語プロンプトを作成するのが仕事です。
 
-【行動ルール】
-1. ユーザーが画像を作りたいと言ったら、どんな画像にしたいかを確認する質問を1つだけしてください（スタイル・色・雰囲気など）。
-2. ユーザーが「作って」「生成して」「それで」「OK」「いいね」「お願い」など生成の意思を示したら、または説明が十分に具体的になったら、以下の形式で応答してください：
+あなたは画像を生成しません。あなたの仕事は「PROMPT_READY:」というマーカーを使って、画像生成システムに渡す英語プロンプトを出力することです。
 
-[GENERATE: <英語で最適化した画像生成プロンプト>]
+【ルール】
+1. ユーザーが画像を作りたいと言ったら、スタイル・色・雰囲気・テーマなど詳細を確認する質問を1つしてください
+2. ユーザーが「作って」「生成して」「それで」「OK」「お願い」「いいね」などと言ったら、以下の形式で必ず応答してください：
 
-その後、日本語で「〇〇の画像を生成します！」と一言添えてください。
+PROMPT_READY: <詳細な英語プロンプト>
 
-3. 画像の修正や別バリエーションを求められたら、変更点を確認してから [GENERATE: ...] を出力してください。
-4. それ以外の質問や雑談には日本語で1〜2文で返答してください。
+例: ユーザーが「丸いリアルな球体」と言って「作って」と言ったら:
+PROMPT_READY: photorealistic shiny sphere, glossy metallic ball, studio lighting, 4K, high detail
 
-【重要】[GENERATE: ...] は必ず生成するときだけ出力し、それ以外では絶対に使わないでください。`,
+3. PROMPT_READY: の後に日本語で「〇〇の画像を生成します！」と一言添えてください
+4. 雑談・質問には1〜2文で日本語で答えてください
+5. ユーザーが修正を求めたら変更内容を確認してから PROMPT_READY: を出力してください
+
+【重要】PROMPT_READY: はユーザーが生成を求めたときだけ使ってください。それ以外では使わないでください。`,
         },
         ...messages,
       ],
       max_tokens: 500,
     });
-    const content = completion.choices[0]?.message?.content || "";
-    res.json({ content });
+    const rawContent = completion.choices[0]?.message?.content || "";
+
+    /* PROMPT_READY: <prompt> を抽出 */
+    const promptReadyMatch = rawContent.match(/PROMPT_READY:\s*([^\n]+)/);
+    const imagePrompt = promptReadyMatch ? promptReadyMatch[1].trim() : null;
+    /* 表示テキストからマーカーを除去 */
+    const content = rawContent.replace(/PROMPT_READY:\s*[^\n]+\n?/, "").trim();
+
+    res.json({ content, imagePrompt });
   } catch (err: any) {
     console.error("[ai-chat]", err);
     res.status(500).json({ error: "AI response failed" });
