@@ -137,8 +137,22 @@ export default function ImageGen() {
 
   /* セッション単位でグループ化（現在のセッションは除く） */
   const sidebarSessions = (() => {
-    // 境界点：0, ...sessionBounds(昇順), sessionStartTime
-    const bounds = [0, ...sessionBounds.filter(b => b < sessionStartTime).sort((a, b) => a - b), sessionStartTime];
+    const AUTO_GAP_MS = 60 * 60 * 1000; // 1時間以上空いたら別セッションと判定
+
+    // 手動境界 + 時間ギャップによる自動境界を合算
+    const manualBounds = new Set(sessionBounds.filter(b => b < sessionStartTime));
+    const sorted = [...imageJobs]
+      .filter(j => new Date(j.createdAt).getTime() < sessionStartTime)
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    for (let i = 1; i < sorted.length; i++) {
+      const prev = new Date(sorted[i - 1].createdAt).getTime();
+      const curr = new Date(sorted[i].createdAt).getTime();
+      if (curr - prev > AUTO_GAP_MS) manualBounds.add(curr);
+    }
+
+    const bounds = [0, ...manualBounds].sort((a, b) => a - b);
+    bounds.push(sessionStartTime);
+
     const groups: { startTime: number; endTime: number; jobs: typeof imageJobs }[] = [];
     for (let i = 0; i < bounds.length - 1; i++) {
       const start = bounds[i];
