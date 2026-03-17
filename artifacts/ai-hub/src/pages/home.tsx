@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { usePublicSettings } from "@/hooks/use-public-settings";
 import { useLanguage } from "@/contexts/language-context";
 
-const categoryOrder = ["models", "images", "videos", "audio", "writing", "code", "agents"];
+const categoryOrder = ["models", "images", "videos", "audio", "code", "agents"];
 
 const categoryPath: Record<string, string> = {
   models:  "/chat",
