@@ -137,36 +137,44 @@ export default function ImageGen() {
 
   /* セッション単位でグループ化（現在のセッションは除く） */
   const sidebarSessions = (() => {
-    const AUTO_GAP_MS = 60 * 60 * 1000; // 1時間以上空いたら別セッションと判定
-
-    // 手動境界 + 時間ギャップによる自動境界を合算
-    const manualBounds = new Set(sessionBounds.filter(b => b < sessionStartTime));
-    const sorted = [...imageJobs]
+    // 過去のjob（現セッション以前）
+    const pastJobs = imageJobs
       .filter(j => new Date(j.createdAt).getTime() < sessionStartTime)
       .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-    for (let i = 1; i < sorted.length; i++) {
-      const prev = new Date(sorted[i - 1].createdAt).getTime();
-      const curr = new Date(sorted[i].createdAt).getTime();
-      if (curr - prev > AUTO_GAP_MS) manualBounds.add(curr);
+
+    // セッション境界がない場合は従来通り1件ずつ（各jobが1エントリ）
+    const bounds = sessionBounds.filter(b => b < sessionStartTime).sort((a, b) => a - b);
+    let groups: { startTime: number; endTime: number; jobs: typeof imageJobs }[] = [];
+
+    if (bounds.length === 0) {
+      // 境界なし → 各jobを独立したセッションとして表示
+      groups = pastJobs.map(job => ({
+        startTime: new Date(job.createdAt).getTime(),
+        endTime:   new Date(job.createdAt).getTime() + 1,
+        jobs:      [job],
+      }));
+    } else {
+      // 境界あり → 境界でグループ化
+      const allBounds = [0, ...bounds, sessionStartTime];
+      for (let i = 0; i < allBounds.length - 1; i++) {
+        const start = allBounds[i];
+        const end   = allBounds[i + 1];
+        const jobs  = pastJobs.filter(j => {
+          const t = new Date(j.createdAt).getTime();
+          return t >= start && t < end;
+        });
+        if (jobs.length > 0) groups.push({ startTime: start, endTime: end, jobs });
+      }
     }
 
-    const bounds = [0, ...manualBounds].sort((a, b) => a - b);
-    bounds.push(sessionStartTime);
-
-    const groups: { startTime: number; endTime: number; jobs: typeof imageJobs }[] = [];
-    for (let i = 0; i < bounds.length - 1; i++) {
-      const start = bounds[i];
-      const end   = bounds[i + 1];
-      const jobs  = imageJobs.filter(j => {
-        const t = new Date(j.createdAt).getTime();
-        return t >= start && t < end;
-      });
-      const searchOk = !histSearch.trim() || jobs.some(j =>
+    // 検索フィルタ
+    if (histSearch.trim()) {
+      groups = groups.filter(g => g.jobs.some(j =>
         (customTitles[j.id] || j.prompt).toLowerCase().includes(histSearch.toLowerCase())
-      );
-      if (jobs.length > 0 && searchOk) groups.push({ startTime: start, endTime: end, jobs });
+      ));
     }
-    // ピン留めセッション（最初のjobのIDで判定）を上に、他は新しい順
+
+    // ピン留めを上に、他は新しい順
     return groups.sort((a, b) => {
       const ap = pinnedJobIds.has(a.jobs[0].id) ? 0 : 1;
       const bp = pinnedJobIds.has(b.jobs[0].id) ? 0 : 1;
@@ -516,7 +524,7 @@ export default function ImageGen() {
                                   setShowWelcome(false);
                                   setSessionStartTime(session.startTime);
                                 }}
-                                className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors text-black/55 hover:text-black hover:bg-black/6"
+                                className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors text-black/55 hover:text-black hover:bg-black/6 pr-8"
                               >
                                 {pinnedJobIds.has(firstJob.id) && <Pin className="w-3 h-3 flex-shrink-0 text-black" />}
                                 {thumbJob?.resultUrls?.[0] ? (
@@ -526,7 +534,7 @@ export default function ImageGen() {
                                 )}
                                 <span className="truncate flex-1">{title}</span>
                                 {count > 1 && (
-                                  <span className="flex-shrink-0 text-[10px] bg-black/8 text-black/40 rounded-full px-1.5 py-0.5">{count}</span>
+                                  <span className="flex-shrink-0 text-[10px] bg-black/8 text-black/40 rounded-full px-1.5 py-0.5 mr-1">{count}</span>
                                 )}
                               </button>
                             )}
