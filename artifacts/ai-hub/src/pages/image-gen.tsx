@@ -423,71 +423,101 @@ export default function ImageGen() {
                         {histSearch ? "見つかりません" : "まだ画像がありません"}
                       </div>
                     ) : (
-                      filteredHistory.map(job => (
-                        <div key={job.id} className="relative group">
-                          {renamingJobId === job.id ? (
-                            <div className="px-3 py-2">
-                              <input
-                                autoFocus
-                                value={renameText}
-                                onChange={e => setRenameText(e.target.value)}
-                                onKeyDown={e => { if (e.key === "Enter") saveRename(job.id); if (e.key === "Escape") setRenamingJobId(null); }}
-                                onBlur={() => saveRename(job.id)}
-                                className="w-full text-sm bg-black/5 border border-black/15 rounded-lg px-2 py-1 outline-none focus:border-black/30"
-                              />
-                            </div>
-                          ) : (
-                            <div
-                              className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors cursor-pointer ${
-                                previewJob === job.id
-                                  ? "bg-black/10 text-black font-medium"
-                                  : "text-black/55 hover:text-black hover:bg-black/6"
-                              }`}
-                              onClick={() => { setShowWelcome(false); setPreviewJob(previewJob === job.id ? null : job.id); setJobMenuId(null); }}
-                            >
-                              {job.resultUrls?.[0] ? (
-                                <img src={job.resultUrls[0]} alt="" className="w-6 h-6 rounded object-cover flex-shrink-0 border border-black/8" />
-                              ) : (
-                                <Image className="w-3.5 h-3.5 flex-shrink-0 opacity-40" />
-                              )}
-                              {pinnedJobIds.has(job.id) && <Pin className="w-2.5 h-2.5 flex-shrink-0 text-black/30" />}
-                              <span className="flex-1 truncate min-w-0">{customTitles[job.id] || job.prompt}</span>
+                      filteredHistory.map(job => {
+                        const isMenuOpen = jobMenuId === job.id;
+                        const isRenaming = renamingJobId === job.id;
+                        return (
+                          <div key={job.id} className="relative group">
+                            {isRenaming ? (
+                              <form
+                                onSubmit={e => { e.preventDefault(); saveRename(job.id); }}
+                                className="flex items-center gap-1 px-2 py-1"
+                              >
+                                <input
+                                  autoFocus
+                                  value={renameText}
+                                  onChange={e => setRenameText(e.target.value)}
+                                  onKeyDown={e => e.key === "Escape" && setRenamingJobId(null)}
+                                  className="flex-1 min-w-0 text-sm px-2 py-1 rounded-lg border border-black/20 outline-none bg-white text-black"
+                                />
+                                <button
+                                  type="submit"
+                                  onMouseDown={e => e.preventDefault()}
+                                  className="flex-shrink-0 text-xs px-2 py-1 bg-black text-white rounded-lg whitespace-nowrap"
+                                >
+                                  保存
+                                </button>
+                              </form>
+                            ) : (
                               <button
-                                onClick={e => { e.stopPropagation(); setJobMenuId(jobMenuId === job.id ? null : job.id); }}
-                                className={`flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-md transition-all hover:bg-black/12 ${jobMenuId === job.id ? "opacity-100 bg-black/8" : "opacity-0 group-hover:opacity-100"}`}
+                                onClick={() => { setJobMenuId(null); setShowWelcome(false); setPreviewJob(previewJob === job.id ? null : job.id); }}
+                                className={`w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors ${
+                                  previewJob === job.id
+                                    ? "bg-black/10 text-black font-medium"
+                                    : "text-black/55 hover:text-black hover:bg-black/6"
+                                }`}
+                              >
+                                {pinnedJobIds.has(job.id) && <Pin className="w-3 h-3 flex-shrink-0 text-black" />}
+                                {job.resultUrls?.[0] ? (
+                                  <img src={job.resultUrls[0]} alt="" className="w-5 h-5 rounded object-cover flex-shrink-0 border border-black/8" />
+                                ) : (
+                                  <Image className="w-3.5 h-3.5 flex-shrink-0 opacity-40" />
+                                )}
+                                <span className="truncate flex-1">{customTitles[job.id] || job.prompt}</span>
+                              </button>
+                            )}
+
+                            {/* 3点ボタン（絶対配置、chat.tsxと同一） */}
+                            {!isRenaming && (
+                              <button
+                                onClick={e => { e.stopPropagation(); setJobMenuId(isMenuOpen ? null : job.id); }}
+                                className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded-md transition-colors ${
+                                  isMenuOpen
+                                    ? "opacity-100 bg-black/10 text-black"
+                                    : "opacity-0 group-hover:opacity-100 text-black/40 hover:text-black hover:bg-black/8"
+                                }`}
                               >
                                 <MoreHorizontal className="w-3.5 h-3.5" />
                               </button>
-                            </div>
-                          )}
-                          {jobMenuId === job.id && (
-                            <div className="absolute right-1 top-full mt-0.5 bg-white border border-black/10 rounded-xl shadow-lg overflow-hidden z-50 w-36">
-                              <button
-                                onClick={e => { e.stopPropagation(); startRename(job); }}
-                                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-black/70 hover:bg-black/5 transition-colors"
-                              >
-                                <Pencil className="w-3.5 h-3.5" /> 名前を変更
-                              </button>
-                              <button
-                                onClick={e => { e.stopPropagation(); togglePin(job.id); }}
-                                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-black/70 hover:bg-black/5 transition-colors"
-                              >
-                                {pinnedJobIds.has(job.id)
-                                  ? <><PinOff className="w-3.5 h-3.5" /> ピン解除</>
-                                  : <><Pin className="w-3.5 h-3.5" /> ピン留め</>
-                                }
-                              </button>
-                              <div className="border-t border-black/6" />
-                              <button
-                                onClick={e => { e.stopPropagation(); deleteJob(job.id); }}
-                                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-red-50 transition-colors"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" /> 削除
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      ))
+                            )}
+
+                            {/* ドロップダウン（chat.tsxと同一） */}
+                            {isMenuOpen && (
+                              <>
+                                <div className="fixed inset-0 z-40" onClick={() => setJobMenuId(null)} />
+                                <motion.div
+                                  initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                                  className="absolute right-0 top-full mt-0.5 w-40 bg-white border border-black/10 rounded-xl shadow-lg z-50 overflow-hidden py-1"
+                                >
+                                  <button
+                                    onClick={() => startRename(job)}
+                                    className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-black/70 hover:text-black hover:bg-black/5 transition-colors"
+                                  >
+                                    <Pencil className="w-3.5 h-3.5" />
+                                    名前を変更
+                                  </button>
+                                  <button
+                                    onClick={() => togglePin(job.id)}
+                                    className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-black/70 hover:text-black hover:bg-black/5 transition-colors"
+                                  >
+                                    {pinnedJobIds.has(job.id) ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
+                                    {pinnedJobIds.has(job.id) ? "ピン留め解除" : "ピン留め"}
+                                  </button>
+                                  <div className="h-px bg-black/8 mx-2 my-1" />
+                                  <button
+                                    onClick={() => deleteJob(job.id)}
+                                    className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-red-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    削除
+                                  </button>
+                                </motion.div>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })
                     )}
                   </div>
                 </div>
