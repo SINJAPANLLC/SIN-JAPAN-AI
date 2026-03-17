@@ -259,8 +259,9 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     {
       label: "モデル・AI",
       items: [
-        { href: "/admin/models",         label: "モデル",             icon: Box },
-        { href: "/admin/model-training", label: "モデル学習管理",     icon: GraduationCap },
+        { href: "/admin/models",          label: "モデル",             icon: Box },
+        { href: "/admin/model-requests",  label: "モデル申請",         icon: MessageSquare },
+        { href: "/admin/model-training",  label: "モデル学習管理",     icon: GraduationCap },
         { href: "/admin/agents",         label: "エージェント",       icon: Bot },
         { href: "/admin/agent-training", label: "エージェント学習管理", icon: BookOpen },
       ],

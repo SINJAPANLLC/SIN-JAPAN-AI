@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import crypto from "crypto";
-import { db, apiKeysTable, usersTable, usageLogsTable } from "@workspace/db";
+import { db, apiKeysTable, usersTable, usageLogsTable, modelRequestsTable } from "@workspace/db";
 import { eq, and, desc } from "drizzle-orm";
 import { requireAuth } from "../lib/auth.js";
 
@@ -87,6 +87,32 @@ router.get("/dev/usage", requireAuth, async (req, res): Promise<void> => {
     .orderBy(desc(usageLogsTable.createdAt))
     .limit(20);
   res.json(logs);
+});
+
+router.get("/dev/model-requests", requireAuth, async (req, res): Promise<void> => {
+  const user = (req as any).user;
+  const requests = await db
+    .select()
+    .from(modelRequestsTable)
+    .where(eq(modelRequestsTable.userId, user.id))
+    .orderBy(desc(modelRequestsTable.createdAt));
+  res.json(requests);
+});
+
+router.post("/dev/model-requests", requireAuth, async (req, res): Promise<void> => {
+  const user = (req as any).user;
+  const { modelName, providerName, useCase } = req.body;
+  if (!modelName?.trim()) {
+    res.status(400).json({ error: "モデル名は必須です" });
+    return;
+  }
+  const [created] = await db.insert(modelRequestsTable).values({
+    userId: user.id,
+    modelName: modelName.trim(),
+    providerName: providerName?.trim() || null,
+    useCase: useCase?.trim() || null,
+  }).returning();
+  res.status(201).json(created);
 });
 
 export { hashApiKey };

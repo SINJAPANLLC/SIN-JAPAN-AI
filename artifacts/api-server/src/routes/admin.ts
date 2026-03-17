@@ -21,6 +21,7 @@ import {
   couponsTable,
   announcementsTable,
   supportTicketsTable,
+  modelRequestsTable,
 } from "@workspace/db";
 import { sendAnnouncementEmail, sendSupportReply } from "../lib/mailer.js";
 import { eq, desc, asc, count, sum, ilike, and, sql, gte, or, inArray } from "drizzle-orm";
@@ -991,6 +992,31 @@ router.post("/admin/generate/lp", async (req, res): Promise<void> => {
     `商品・サービス名: ${product}\nターゲット顧客: ${targetCustomer}\nUSP: ${usp}\n価格: ${price || "要問合せ"}\nCTAボタン文言: ${cta || "今すぐ始める"}\n\nJSONで返してください: { "hero": { "headline": "...", "subheadline": "...", "cta": "..." }, "features": [{"title": "...", "desc": "..."}], "testimonials": [{"name": "...", "text": "..."}], "faq": [{"q": "...", "a": "..."}], "finalCta": { "headline": "...", "cta": "..." } }`
   );
   try { res.json(JSON.parse(result)); } catch { res.json({ hero: { headline: product, subheadline: "", cta }, features: [], testimonials: [], faq: [], finalCta: { headline: "", cta } }); }
+});
+
+router.get("/admin/model-requests", async (_req, res): Promise<void> => {
+  const requests = await db
+    .select({ req: modelRequestsTable, user: { name: usersTable.name, email: usersTable.email } })
+    .from(modelRequestsTable)
+    .leftJoin(usersTable, eq(modelRequestsTable.userId, usersTable.id))
+    .orderBy(desc(modelRequestsTable.createdAt));
+  res.json(requests.map(r => ({ ...r.req, userName: r.user?.name, userEmail: r.user?.email })));
+});
+
+router.patch("/admin/model-requests/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id);
+  const { status, adminNote } = req.body;
+  if (!["pending", "approved", "rejected"].includes(status)) {
+    res.status(400).json({ error: "Invalid status" });
+    return;
+  }
+  const [updated] = await db
+    .update(modelRequestsTable)
+    .set({ status, adminNote: adminNote || null })
+    .where(eq(modelRequestsTable.id, id))
+    .returning();
+  if (!updated) { res.status(404).json({ error: "Not found" }); return; }
+  res.json(updated);
 });
 
 export default router;

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { Copy, Trash2, Plus, Check, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Copy, Trash2, Plus, Check, Eye, EyeOff, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 
 const API_BASE = "/api";
 
@@ -36,6 +36,16 @@ interface NewKey extends ApiKey {
   rawKey: string;
 }
 
+interface ModelRequest {
+  id: number;
+  modelName: string;
+  providerName: string | null;
+  useCase: string | null;
+  status: "pending" | "approved" | "rejected";
+  adminNote: string | null;
+  createdAt: string;
+}
+
 export default function Developer() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -48,6 +58,12 @@ export default function Developer() {
   const [newKeyName, setNewKeyName] = useState("");
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  const [modelRequests, setModelRequests] = useState<ModelRequest[]>([]);
+  const [showModelForm, setShowModelForm] = useState(false);
+  const [modelForm, setModelForm] = useState({ modelName: "", providerName: "", useCase: "" });
+  const [submittingModel, setSubmittingModel] = useState(false);
+  const [showModelHistory, setShowModelHistory] = useState(false);
 
   const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
 
@@ -63,7 +79,41 @@ export default function Developer() {
     }
   }
 
-  useEffect(() => { fetchKeys(); }, []);
+  async function fetchModelRequests() {
+    try {
+      const r = await fetch(`${API_BASE}/dev/model-requests`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (r.ok) setModelRequests(await r.json());
+    } catch {}
+  }
+
+  useEffect(() => { fetchKeys(); fetchModelRequests(); }, []);
+
+  async function handleModelRequest(e: React.FormEvent) {
+    e.preventDefault();
+    if (!modelForm.modelName.trim()) return;
+    setSubmittingModel(true);
+    try {
+      const r = await fetch(`${API_BASE}/dev/model-requests`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(modelForm),
+      });
+      if (!r.ok) {
+        const err = await r.json();
+        toast({ title: err.error || "申請に失敗しました", variant: "destructive" });
+        return;
+      }
+      toast({ title: "モデル申請を受け付けました", description: "審査後にご連絡します" });
+      setModelForm({ modelName: "", providerName: "", useCase: "" });
+      setShowModelForm(false);
+      setShowModelHistory(true);
+      await fetchModelRequests();
+    } finally {
+      setSubmittingModel(false);
+    }
+  }
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -251,6 +301,110 @@ export default function Developer() {
             <p className="text-xs text-black/30 mt-3">
               ベースURL: <code className="font-mono">{baseUrl}</code>
             </p>
+          </section>
+
+          {/* モデル申請 */}
+          <section>
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-xs font-semibold text-black/40 uppercase tracking-widest">モデル申請</p>
+              <button
+                onClick={() => setShowModelForm(v => !v)}
+                className="flex items-center gap-1.5 text-xs font-medium text-black border border-black/15 rounded-xl px-3 py-1.5 hover:bg-black/4 transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                申請する
+              </button>
+            </div>
+
+            <p className="text-sm text-black/50 mb-4">
+              追加してほしいAIモデルがあれば申請できます。審査後、利用可能になり次第お知らせします。
+            </p>
+
+            {showModelForm && (
+              <form onSubmit={handleModelRequest} className="rounded-2xl border border-black/8 p-5 mb-4 space-y-3">
+                <div>
+                  <label className="block text-xs text-black/40 mb-1.5">モデル名 <span className="text-black/30">*</span></label>
+                  <input
+                    type="text"
+                    placeholder="例: Claude 4 Opus"
+                    value={modelForm.modelName}
+                    onChange={e => setModelForm(f => ({ ...f, modelName: e.target.value }))}
+                    required
+                    className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-black/40 mb-1.5">プロバイダー（任意）</label>
+                  <input
+                    type="text"
+                    placeholder="例: Anthropic, Google, Meta..."
+                    value={modelForm.providerName}
+                    onChange={e => setModelForm(f => ({ ...f, providerName: e.target.value }))}
+                    className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-black/40 mb-1.5">利用用途（任意）</label>
+                  <textarea
+                    placeholder="どんな用途で使いたいか..."
+                    value={modelForm.useCase}
+                    onChange={e => setModelForm(f => ({ ...f, useCase: e.target.value }))}
+                    rows={2}
+                    className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 resize-none"
+                  />
+                </div>
+                <div className="flex gap-2 justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setShowModelForm(false)}
+                    className="px-4 py-2 text-sm text-black/40 hover:text-black transition-colors"
+                  >
+                    キャンセル
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingModel || !modelForm.modelName.trim()}
+                    className="flex items-center gap-1.5 bg-black text-white text-sm px-4 py-2 rounded-xl hover:bg-black/80 disabled:opacity-50 transition-colors"
+                  >
+                    {submittingModel && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    申請する
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {modelRequests.length > 0 && (
+              <button
+                onClick={() => setShowModelHistory(v => !v)}
+                className="w-full flex items-center justify-between py-2 text-xs font-medium text-black/35 hover:text-black/60 transition-colors"
+              >
+                <span>申請履歴 ({modelRequests.length}件)</span>
+                {showModelHistory ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </button>
+            )}
+
+            {showModelHistory && modelRequests.length > 0 && (
+              <div className="mt-2 space-y-2">
+                {modelRequests.map(req => (
+                  <div key={req.id} className="flex items-start gap-3 px-4 py-3 border border-black/6 rounded-xl">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-black">{req.modelName}</p>
+                      {req.providerName && <p className="text-xs text-black/40">{req.providerName}</p>}
+                      {req.adminNote && (
+                        <p className="text-xs text-black/50 mt-1 bg-black/3 rounded-lg px-2 py-1">{req.adminNote}</p>
+                      )}
+                    </div>
+                    <span className={`flex-shrink-0 text-xs px-2 py-0.5 rounded-full ${
+                      req.status === "approved" ? "bg-green-50 text-green-600" :
+                      req.status === "rejected" ? "bg-red-50 text-red-500" :
+                      "bg-black/6 text-black/40"
+                    }`}>
+                      {req.status === "approved" ? "承認" : req.status === "rejected" ? "却下" : "審査中"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
           {/* クレジット課金の説明 */}

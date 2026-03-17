@@ -13,3 +13,4 @@ export * from "./integrations";
 export * from "./system";
 export * from "./passwordResets";
 export * from "./apiKeys";
+export * from "./modelRequests";

@@ -44,6 +44,7 @@ import AdminFeatureFlags from "./pages/admin/feature-flags";
 import AdminAuditLog from "./pages/admin/audit-log";
 import AdminUserAnalytics from "./pages/admin/user-analytics";
 import AdminModelTraining from "./pages/admin/model-training";
+import AdminModelRequests from "./pages/admin/model-requests";
 import AdminAgentTraining from "./pages/admin/agent-training";
 import AdminSns from "./pages/admin/sns";
 import AdminYoutube from "./pages/admin/youtube";
@@ -222,6 +223,9 @@ function Router() {
       </Route>
       <Route path="/admin/model-training">
         <ProtectedRoute component={AdminModelTraining} />
+      </Route>
+      <Route path="/admin/model-requests">
+        <ProtectedRoute component={AdminModelRequests} />
       </Route>
       <Route path="/admin/agent-training">
         <ProtectedRoute component={AdminAgentTraining} />
