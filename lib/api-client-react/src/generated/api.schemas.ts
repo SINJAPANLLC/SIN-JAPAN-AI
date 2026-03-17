@@ -469,6 +469,7 @@ export const ConversationType = {
   image: "image",
   video: "video",
   agent: "agent",
+  code: "code",
 } as const;
 
 export interface Conversation {
@@ -498,6 +499,7 @@ export const CreateConversationBodyType = {
   image: "image",
   video: "video",
   agent: "agent",
+  code: "code",
 } as const;
 
 export interface CreateConversationBody {

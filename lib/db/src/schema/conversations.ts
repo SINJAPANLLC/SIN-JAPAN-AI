@@ -8,7 +8,7 @@ import { agentsTable } from "./agents";
 export const conversationsTable = pgTable("conversations", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => usersTable.id),
-  type: text("type", { enum: ["model", "image", "video", "agent"] }).notNull().default("model"),
+  type: text("type", { enum: ["model", "image", "video", "agent", "code"] }).notNull().default("model"),
   aiModelId: integer("ai_model_id").references(() => aiModelsTable.id),
   agentId: integer("agent_id").references(() => agentsTable.id),
   title: text("title"),

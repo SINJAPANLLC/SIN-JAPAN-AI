@@ -136,7 +136,7 @@ export default function CodePage() {
   const deleteConv   = useDeleteConversation();
 
   const textModels     = (models ?? []).filter((m: any) => m.modelType === "text");
-  const allConvs       = convList ?? [];
+  const allConvs       = (convList ?? []).filter((c: any) => c.type === "code");
   const filteredConvs  = (histSearch.trim()
     ? allConvs.filter((c: any) => (c.title || "").toLowerCase().includes(histSearch.toLowerCase()))
     : [...allConvs].sort((a: any, b: any) => (a.isPinned && !b.isPinned ? -1 : !a.isPinned && b.isPinned ? 1 : 0))
@@ -159,8 +159,9 @@ export default function CodePage() {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [msgList.length, isStreaming]);
   useEffect(() => {
+    if (!activeConvId) { setPreviewBlocks([]); setEditedBlocks([]); return; }
     const aiMsgs = msgList.filter((m: any) => m.role === "assistant");
-    if (aiMsgs.length === 0) { return; }
+    if (aiMsgs.length === 0) return;
     const last = aiMsgs[aiMsgs.length - 1];
     const blocks = extractCodeBlocks(last.content);
     if (blocks.length > 0) {
@@ -169,7 +170,7 @@ export default function CodePage() {
       setActiveBlockIdx(0);
       setDevTab("code");
     }
-  }, [msgList.length]);
+  }, [msgList.length, activeConvId]);
 
   // Sidebar handlers
   const handleRenameStart = (id: number, title: string) => {
@@ -222,13 +223,13 @@ export default function CodePage() {
     try {
       let convId = activeConvId;
       if (!convId) {
-        const conv = await createConv.mutateAsync({ data: { type: "model", aiModelId: parseInt(selectedModelId, 10), title: p.slice(0, 60) } });
+        const conv = await createConv.mutateAsync({ data: { type: "code", aiModelId: parseInt(selectedModelId, 10), title: p.slice(0, 60) } });
         convId = conv.id; setActiveConvId(convId);
         queryClient.invalidateQueries({ queryKey: getListConversationsQueryKey() });
       }
       await sendMsg.mutateAsync({ conversationId: convId!, data: { content: p } });
       setPendingMsg(null);
-      queryClient.invalidateQueries({ queryKey: getListMessagesQueryKey(convId!) });
+      await queryClient.refetchQueries({ queryKey: getListMessagesQueryKey(convId!) });
     } catch (e) { console.error(e); setPendingMsg(null); }
   };
   const onKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => { if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); handleSubmit(); } };

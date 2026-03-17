@@ -331,8 +331,8 @@ export default function Chat() {
   const isMobile = useIsMobile();
 
   const filteredConvos = conversations?.filter(c =>
-    !convSearch.trim() ||
-    c.title?.toLowerCase().includes(convSearch.toLowerCase())
+    c.type !== "code" &&
+    (!convSearch.trim() || c.title?.toLowerCase().includes(convSearch.toLowerCase()))
   ).sort((a, b) => {
     if (a.isPinned && !b.isPinned) return -1;
     if (!a.isPinned && b.isPinned) return 1;
