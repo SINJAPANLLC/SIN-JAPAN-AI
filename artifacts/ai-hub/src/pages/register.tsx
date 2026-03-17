@@ -70,20 +70,26 @@ export default function Register() {
         </div>
 
         <div className="space-y-3 mb-6">
-          <button
-            onClick={() => handleSocial("google")}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-black/12 bg-white hover:bg-black/[0.03] transition-colors text-sm text-black font-medium"
-          >
-            <GoogleIcon />
-            {t.continue_google}
-          </button>
-          <button
-            onClick={() => handleSocial("apple")}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-black/12 bg-white hover:bg-black/[0.03] transition-colors text-sm text-black font-medium"
-          >
-            <AppleIcon />
-            {t.continue_apple}
-          </button>
+          <div className="relative">
+            <button
+              disabled
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-black/8 bg-black/[0.02] text-sm text-black/30 font-medium cursor-not-allowed"
+            >
+              <GoogleIcon />
+              {t.continue_google}
+            </button>
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-medium text-black/30 bg-black/6 px-2 py-0.5 rounded-full">準備中</span>
+          </div>
+          <div className="relative">
+            <button
+              disabled
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-black/8 bg-black/[0.02] text-sm text-black/30 font-medium cursor-not-allowed"
+            >
+              <AppleIcon />
+              {t.continue_apple}
+            </button>
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-medium text-black/30 bg-black/6 px-2 py-0.5 rounded-full">準備中</span>
+          </div>
         </div>
 
         <div className="flex items-center gap-3 mb-6">
