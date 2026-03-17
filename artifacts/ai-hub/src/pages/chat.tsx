@@ -638,70 +638,65 @@ export default function Chat() {
                   key={msg.id}
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className={`flex gap-3 ${msg.role === "user" ? "flex-row-reverse" : ""}`}
+                  className={`${msg.role === "user" ? "flex justify-end" : "w-full"}`}
                 >
-                  <Avatar className="w-7 h-7 mt-0.5 border border-black/10 flex-shrink-0">
-                    {msg.role === "user" ? (
-                      <>
-                        <AvatarImage src={user?.avatarUrl || undefined} />
-                        <AvatarFallback className="bg-black/10 text-black text-xs font-bold">
-                          {user?.name?.charAt(0) || "U"}
-                        </AvatarFallback>
-                      </>
-                    ) : (
-                      <AvatarFallback className="bg-black/6">
-                        <Bot className="w-4 h-4 text-black/40" />
-                      </AvatarFallback>
-                    )}
-                  </Avatar>
-                  <div className={`flex flex-col gap-1 min-w-0 ${msg.role === "user" ? "items-end" : "items-start"}`}>
-                    <div className="flex items-baseline gap-2 mx-1">
-                      <span className="text-xs font-medium text-black/50">
-                        {msg.role === "user" ? "あなた" : activeConversation?.model?.name || "AI"}
-                      </span>
-                      <span className="text-xs text-black/25">
-                        {format(new Date(msg.createdAt), "H:mm", { locale: ja })}
-                      </span>
+                  {msg.role === "user" ? (
+                    /* ユーザーメッセージ：右寄せバブル */
+                    <div className="flex flex-col items-end gap-1 max-w-[72%]">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs text-black/30">{format(new Date(msg.createdAt), "H:mm", { locale: ja })}</span>
+                        <Avatar className="w-6 h-6 border border-black/10 flex-shrink-0">
+                          <AvatarImage src={user?.avatarUrl || undefined} />
+                          <AvatarFallback className="bg-black/10 text-black text-[10px] font-bold">
+                            {user?.name?.charAt(0) || "U"}
+                          </AvatarFallback>
+                        </Avatar>
+                      </div>
+                      <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm bg-black text-white leading-relaxed select-text">
+                        {msg.content.split("\n").map((line, i) => (
+                          <p key={i} className="mb-0.5 last:mb-0">{line || "\u00A0"}</p>
+                        ))}
+                      </div>
                     </div>
-                    <div
-                      className={`rounded-2xl px-4 py-3 text-sm leading-relaxed select-text ${
-                        msg.role === "user"
-                          ? "bg-black text-white rounded-tr-sm"
-                          : "bg-black/5 border border-black/8 text-black/80 rounded-tl-sm prose prose-sm max-w-none prose-p:my-1 prose-headings:mt-3 prose-headings:mb-1 prose-li:my-0.5 prose-code:bg-black/8 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:text-xs prose-pre:bg-black/6 prose-pre:rounded-xl prose-pre:p-3 prose-pre:overflow-x-auto prose-blockquote:border-l-2 prose-blockquote:border-black/20 prose-blockquote:pl-3 prose-blockquote:italic prose-strong:font-semibold prose-a:underline"
-                      }`}
-                    >
-                      {msg.role === "user" ? (
-                        msg.content.split("\n").map((line, i) => (
-                          <p key={i} className="mb-1 last:mb-0">{line || "\u00A0"}</p>
-                        ))
-                      ) : (
+                  ) : (
+                    /* AIメッセージ：バブルなし、フル幅テキスト */
+                    <div className="flex flex-col gap-2 w-full">
+                      <div className="flex items-center gap-1.5">
+                        {activeConversation?.model?.thumbnailUrl && (
+                          <img src={`/${activeConversation.model.thumbnailUrl}`} alt="" className="w-4 h-4 rounded object-cover" />
+                        )}
+                        <span className="text-xs font-medium text-black/40">
+                          {activeConversation?.model?.name || "AI"}
+                        </span>
+                        <span className="text-xs text-black/25">{format(new Date(msg.createdAt), "H:mm", { locale: ja })}</span>
+                      </div>
+                      <div className="text-sm text-black/85 leading-relaxed select-text prose prose-sm max-w-none prose-p:my-1.5 prose-headings:mt-4 prose-headings:mb-2 prose-headings:font-semibold prose-li:my-0.5 prose-ul:my-2 prose-ol:my-2 prose-code:bg-black/6 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-xs prose-code:font-mono prose-pre:bg-black/5 prose-pre:rounded-xl prose-pre:p-4 prose-pre:overflow-x-auto prose-blockquote:border-l-2 prose-blockquote:border-black/20 prose-blockquote:pl-4 prose-blockquote:text-black/60 prose-strong:font-semibold prose-strong:text-black prose-a:text-black prose-a:underline prose-hr:border-black/10 prose-table:text-sm">
                         <ReactMarkdown remarkPlugins={[remarkGfm]}>
                           {msg.content}
                         </ReactMarkdown>
-                      )}
-                    </div>
-                    {msg.role === "assistant" && (
+                      </div>
                       <button
                         onClick={() => downloadText(msg.content, `チャット_${msg.id}.txt`)}
-                        className="self-start flex items-center gap-1 text-xs text-black/30 hover:text-black/60 px-1 mt-0.5 transition-colors"
+                        className="self-start flex items-center gap-1 text-xs text-black/25 hover:text-black/50 transition-colors mt-0.5"
                       >
                         <Download className="w-3 h-3" /> .txtで保存
                       </button>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </motion.div>
               ))}
 
               {sendMessageMutation.isPending && (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-3">
-                  <Avatar className="w-7 h-7 border border-black/10">
-                    <AvatarFallback className="bg-black/6">
-                      <Bot className="w-4 h-4 text-black/40" />
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="bg-black/5 border border-black/8 rounded-2xl rounded-tl-sm px-4 py-4 flex items-center gap-1.5">
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full">
+                  <div className="flex items-center gap-1.5 mb-2">
+                    {activeConversation?.model?.thumbnailUrl && (
+                      <img src={`/${activeConversation.model.thumbnailUrl}`} alt="" className="w-4 h-4 rounded object-cover" />
+                    )}
+                    <span className="text-xs font-medium text-black/40">{activeConversation?.model?.name || "AI"}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 py-1">
                     {[0, 150, 300].map(d => (
-                      <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/25 animate-bounce" style={{ animationDelay: `${d}ms` }} />
+                      <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/30 animate-bounce" style={{ animationDelay: `${d}ms` }} />
                     ))}
                   </div>
                 </motion.div>
