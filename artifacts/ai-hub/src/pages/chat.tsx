@@ -341,7 +341,7 @@ export default function Chat() {
   });
 
   return (
-    <div className="flex h-screen bg-white overflow-hidden select-none">
+    <div className="flex h-screen bg-white overflow-hidden">
       <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleFileChange} />
 
       {/* ── SIDEBAR ── */}

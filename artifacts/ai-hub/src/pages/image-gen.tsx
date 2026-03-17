@@ -107,6 +107,7 @@ export default function ImageGen() {
   });
   const [isRecording, setIsRecording]     = useState(false);
   const [showWelcome, setShowWelcome]     = useState(true);
+  const [sessionStartTime, setSessionStartTime] = useState<number>(0);
 
   /* ── Refs ── */
   const scrollRef    = useRef<HTMLDivElement>(null);
@@ -140,11 +141,17 @@ export default function ImageGen() {
     });
   })();
 
-  /* 履歴がある場合は会話ビューに切替、ない場合はウェルカム */
+  /* セッション内のjobsのみフィルタリング（sessionStartTime=0なら全件） */
+  const sessionJobs = sessionStartTime === 0
+    ? imageJobs
+    : imageJobs.filter(j => new Date(j.createdAt).getTime() >= sessionStartTime);
+
+  /* セッション内のjobがある場合は会話ビューに切替、ない場合はウェルカム */
   useEffect(() => {
-    if (imageJobs.length > 0) setShowWelcome(false);
-    else if (!generateMutation.isPending) setShowWelcome(true);
-  }, [imageJobs.length, generateMutation.isPending]);
+    if (sessionJobs.length > 0 || generateMutation.isPending) setShowWelcome(false);
+    else setShowWelcome(true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionJobs.length, generateMutation.isPending]);
   const badge = roleBadge(user?.role);
   const isMobile = useIsMobile();
 
@@ -325,7 +332,7 @@ export default function ImageGen() {
   );
 
   return (
-    <div className="flex h-screen bg-white overflow-hidden select-none">
+    <div className="flex h-screen bg-white overflow-hidden">
       <input ref={fileInputRef} type="file" accept="image/*" className="hidden" />
 
       {/* ── SIDEBAR ── */}
@@ -364,7 +371,7 @@ export default function ImageGen() {
               {/* 新しい画像 + 検索 */}
               <div className="px-2 py-1 space-y-1">
                 <button
-                  onClick={() => { setPrompt(""); setShowWelcome(true); setTimeout(() => textareaRef.current?.focus(), 50); }}
+                  onClick={() => { setPrompt(""); setShowWelcome(true); setSessionStartTime(Date.now()); setTimeout(() => textareaRef.current?.focus(), 50); }}
                   className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-black/70 hover:text-black hover:bg-black/6 transition-colors font-medium"
                 >
                   <PenSquare className="w-4 h-4 flex-shrink-0" />
@@ -666,7 +673,7 @@ export default function ImageGen() {
               <>
                 <div ref={scrollRef} className="flex-1 overflow-y-auto">
                   <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
-                    {imageJobs.slice().reverse().map(job => (
+                    {sessionJobs.slice().reverse().map(job => (
                       <motion.div key={job.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
                         {/* ユーザーバブル（右） */}
                         <div className="flex justify-end">
@@ -706,8 +713,7 @@ export default function ImageGen() {
                                 ))}
                               </div>
                             ) : job.status === "failed" ? (
-                              <div className="flex items-center gap-2 py-2 text-sm text-red-400">
-                                <X className="w-3.5 h-3.5 flex-shrink-0" />
+                              <div className="py-2 text-sm text-red-400">
                                 生成に失敗しました
                               </div>
                             ) : job.resultUrls?.[0] ? (
