@@ -139,7 +139,17 @@ export default function ImageGen() {
     try { return localStorage.getItem(`imgJob_ses_${jobId}`) || `solo_${jobId}`; } catch { return `solo_${jobId}`; }
   };
 
-  /* 全セッションをグループ化（chat.tsx と同様にアクティブも含めて全件表示） */
+  /* セッションの表示タイトルを取得（日本語チャット優先、英語プロンプトは使わない） */
+  const getSessionTitle = (sessionId: string, firstJobId: number, fallbackPrompt: string): string => {
+    if (customTitles[firstJobId]) return customTitles[firstJobId];
+    try {
+      const msgs: {role: string; content: string}[] = JSON.parse(localStorage.getItem(`imgChat_${sessionId}`) || "[]");
+      const firstUser = msgs.find(m => m.role === "user");
+      if (firstUser?.content) return firstUser.content;
+    } catch {}
+    return fallbackPrompt;
+  };
+
   const sidebarSessions = (() => {
     // 全job（currentSessionIdも含む）
     const pastJobs = imageJobs;
@@ -157,11 +167,13 @@ export default function ImageGen() {
       jobs: jobs.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
     }));
 
-    // 検索フィルタ
+    // 検索フィルタ（日本語タイトルも対象）
     if (histSearch.trim()) {
-      groups = groups.filter(g => g.jobs.some(j =>
-        (customTitles[j.id] || j.prompt).toLowerCase().includes(histSearch.toLowerCase())
-      ));
+      groups = groups.filter(g => {
+        const firstJob = g.jobs[0];
+        const title = getSessionTitle(g.sessionId, firstJob.id, firstJob.prompt);
+        return title.toLowerCase().includes(histSearch.toLowerCase());
+      });
     }
 
     // ピン留めを上に、他は新しい順（最新jobのcreatedAtで判定）
@@ -351,7 +363,7 @@ export default function ImageGen() {
   };
 
   const startRename = (job: any) => {
-    setRenameText(customTitles[job.id] || job.prompt);
+    setRenameText(getSessionTitle(getJobSession(job.id), job.id, job.prompt));
     setRenamingJobId(job.id);
     setJobMenuId(null);
   };
@@ -544,7 +556,7 @@ export default function ImageGen() {
                         const thumbJob = session.jobs.slice().reverse().find(j => j.resultUrls?.[0]);
                         const isMenuOpen = jobMenuId === firstJob.id;
                         const isRenaming = renamingJobId === firstJob.id;
-                        const title = customTitles[firstJob.id] || firstJob.prompt;
+                        const title = getSessionTitle(session.sessionId, firstJob.id, firstJob.prompt);
                         const count = session.jobs.length;
                         const isActive = session.sessionId === currentSessionId;
                         return (
