@@ -1,15 +1,12 @@
 import { useState } from "react";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, ChevronRight, Shield, Bell, Globe, Trash2, Lock } from "lucide-react";
+import { Loader2, ChevronRight } from "lucide-react";
 import { Link } from "wouter";
 
-function SectionTitle({ icon: Icon, title }: { icon: any; title: string }) {
+function SectionTitle({ title }: { title: string }) {
   return (
-    <div className="flex items-center gap-2 mb-4">
-      <Icon className="w-4 h-4 text-black/35" />
-      <h2 className="text-sm font-semibold text-black/60 uppercase tracking-wide">{title}</h2>
-    </div>
+    <p className="text-xs font-semibold text-black/40 uppercase tracking-widest mb-4">{title}</p>
   );
 }
 
@@ -82,13 +79,16 @@ export default function Settings() {
 
   return (
     <AppSidebarLayout>
-      <div className="max-w-2xl mx-auto px-6 py-10">
-        <h1 className="text-2xl font-bold text-black mb-10">設定</h1>
+      <div className="max-w-xl mx-auto px-4 py-10">
+        <div className="mb-10">
+          <h1 className="text-2xl font-bold text-black mb-1.5">設定</h1>
+          <p className="text-sm text-black/40">アカウント・セキュリティ・通知の管理</p>
+        </div>
 
         <div className="space-y-10">
           {/* セキュリティ */}
           <section>
-            <SectionTitle icon={Lock} title="セキュリティ" />
+            <SectionTitle title="セキュリティ" />
             <div className="rounded-2xl border border-black/8 p-6">
               <p className="text-sm font-medium text-black mb-5">パスワードを変更する</p>
               <form onSubmit={handlePasswordChange} className="space-y-3">
@@ -132,7 +132,7 @@ export default function Settings() {
 
           {/* 通知設定 */}
           <section>
-            <SectionTitle icon={Bell} title="通知設定" />
+            <SectionTitle title="通知設定" />
             <div className="rounded-2xl border border-black/8 px-6">
               <SettingRow label="メール通知" description="重要なお知らせをメールで受け取る">
                 <Toggle checked={notifications.email} onChange={(v) => setNotifications((n) => ({ ...n, email: v }))} />
@@ -148,7 +148,7 @@ export default function Settings() {
 
           {/* 言語 */}
           <section>
-            <SectionTitle icon={Globe} title="言語" />
+            <SectionTitle title="言語" />
             <div className="rounded-2xl border border-black/8 px-6">
               <SettingRow label="表示言語">
                 <span className="text-sm text-black/40 flex items-center gap-1">
@@ -160,7 +160,7 @@ export default function Settings() {
 
           {/* 規約・ポリシー */}
           <section>
-            <SectionTitle icon={Shield} title="規約・ポリシー" />
+            <SectionTitle title="規約・ポリシー" />
             <div className="rounded-2xl border border-black/8 px-6">
               <Link href="/terms">
                 <SettingRow label="利用規約">
@@ -182,7 +182,7 @@ export default function Settings() {
 
           {/* アカウント */}
           <section>
-            <SectionTitle icon={Trash2} title="アカウント" />
+            <SectionTitle title="アカウント" />
             <div className="rounded-2xl border border-black/8 px-6">
               <SettingRow
                 label="アカウントを削除する"

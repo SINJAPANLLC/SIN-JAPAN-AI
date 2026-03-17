@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
-import { ChevronDown, ChevronRight, Mail, MessageCircle, FileText, Zap, CreditCard, Lock } from "lucide-react";
+import { ChevronDown, ChevronRight, Mail, MessageCircle } from "lucide-react";
 import { Link } from "wouter";
 
 const FAQS = [
   {
     category: "アカウント",
-    icon: Lock,
     items: [
       {
         q: "パスワードを忘れた場合はどうすればいいですか？",
@@ -24,7 +23,6 @@ const FAQS = [
   },
   {
     category: "クレジット・料金",
-    icon: CreditCard,
     items: [
       {
         q: "クレジットとは何ですか？",
@@ -42,7 +40,6 @@ const FAQS = [
   },
   {
     category: "AIモデルの利用",
-    icon: Zap,
     items: [
       {
         q: "どのAIモデルが使えますか？",
@@ -60,7 +57,6 @@ const FAQS = [
   },
   {
     category: "その他",
-    icon: FileText,
     items: [
       {
         q: "法人・チームプランはありますか？",
@@ -95,17 +91,16 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 export default function Help() {
   return (
     <AppSidebarLayout>
-      <div className="max-w-3xl mx-auto px-6 py-10">
-        <h1 className="text-2xl font-bold text-black mb-2">ヘルプ</h1>
-        <p className="text-sm text-black/40 mb-10">よくある質問とお問い合わせ先をご覧いただけます。</p>
+      <div className="max-w-xl mx-auto px-4 py-10">
+        <div className="mb-10">
+          <h1 className="text-2xl font-bold text-black mb-1.5">ヘルプ</h1>
+          <p className="text-sm text-black/40">よくある質問とお問い合わせ先</p>
+        </div>
 
         <div className="space-y-8">
           {FAQS.map((section) => (
             <section key={section.category}>
-              <div className="flex items-center gap-2 mb-4">
-                <section.icon className="w-4 h-4 text-black/40" />
-                <h2 className="text-sm font-semibold text-black/60 uppercase tracking-wider">{section.category}</h2>
-              </div>
+              <p className="text-xs font-semibold text-black/40 uppercase tracking-widest mb-4">{section.category}</p>
               <div className="rounded-2xl border border-black/8 px-6">
                 {section.items.map((item) => (
                   <FaqItem key={item.q} q={item.q} a={item.a} />
@@ -116,8 +111,8 @@ export default function Help() {
 
           {/* お問い合わせ */}
           <section>
-            <h2 className="text-sm font-semibold text-black/60 uppercase tracking-wider mb-4">お問い合わせ</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <p className="text-xs font-semibold text-black/40 uppercase tracking-widest mb-4">お問い合わせ</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <Link href="/contact">
                 <div className="rounded-2xl border border-black/8 p-6 hover:bg-black/2 transition-colors flex items-start gap-4 cursor-pointer">
                   <Mail className="w-5 h-5 text-black/40 flex-shrink-0 mt-0.5" />
