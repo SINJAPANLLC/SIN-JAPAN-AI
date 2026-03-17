@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { format } from "date-fns";
 import { ja } from "date-fns/locale";
 import {
@@ -665,12 +667,18 @@ export default function Chat() {
                       className={`rounded-2xl px-4 py-3 text-sm leading-relaxed select-text ${
                         msg.role === "user"
                           ? "bg-black text-white rounded-tr-sm"
-                          : "bg-black/5 border border-black/8 text-black/80 rounded-tl-sm"
+                          : "bg-black/5 border border-black/8 text-black/80 rounded-tl-sm prose prose-sm max-w-none prose-p:my-1 prose-headings:mt-3 prose-headings:mb-1 prose-li:my-0.5 prose-code:bg-black/8 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:text-xs prose-pre:bg-black/6 prose-pre:rounded-xl prose-pre:p-3 prose-pre:overflow-x-auto prose-blockquote:border-l-2 prose-blockquote:border-black/20 prose-blockquote:pl-3 prose-blockquote:italic prose-strong:font-semibold prose-a:underline"
                       }`}
                     >
-                      {msg.content.split("\n").map((line, i) => (
-                        <p key={i} className="mb-1 last:mb-0">{line || "\u00A0"}</p>
-                      ))}
+                      {msg.role === "user" ? (
+                        msg.content.split("\n").map((line, i) => (
+                          <p key={i} className="mb-1 last:mb-0">{line || "\u00A0"}</p>
+                        ))
+                      ) : (
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                          {msg.content}
+                        </ReactMarkdown>
+                      )}
                     </div>
                     {msg.role === "assistant" && (
                       <button

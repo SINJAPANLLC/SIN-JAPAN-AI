@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { format } from "date-fns";
 import { ja } from "date-fns/locale";
 import {
@@ -292,7 +294,9 @@ export default function WritingPage() {
                           {msg.role === "user"
                             ? <div className="rounded-2xl rounded-tr-sm px-4 py-3 text-sm bg-black text-white">{msg.content}</div>
                             : <div className="flex flex-col gap-1.5">
-                                <div className="rounded-2xl rounded-tl-sm px-4 py-3 text-sm bg-black/5 border border-black/8 text-black whitespace-pre-wrap">{msg.content}</div>
+                                <div className="rounded-2xl rounded-tl-sm px-4 py-3 text-sm bg-black/5 border border-black/8 text-black/80 prose prose-sm max-w-none prose-p:my-1 prose-headings:mt-3 prose-headings:mb-1 prose-li:my-0.5 prose-code:bg-black/8 prose-code:px-1 prose-code:rounded prose-strong:font-semibold">
+                                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
+                                </div>
                                 <button onClick={() => downloadText(msg.content, `文章_${msg.id}.txt`)} className="self-start flex items-center gap-1 text-xs text-black/30 hover:text-black/60 px-1 transition-colors">
                                   <Download className="w-3 h-3" /> .txtで保存
                                 </button>
