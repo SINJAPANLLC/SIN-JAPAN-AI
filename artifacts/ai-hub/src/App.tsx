@@ -16,6 +16,7 @@ import Chat from "./pages/chat";
 import ImageGen from "./pages/image-gen";
 import VideoGen from "./pages/video-gen";
 import AgentPage from "./pages/agent";
+import AppsPage from "./pages/apps";
 import AudioGen from "./pages/audio";
 import WritingPage from "./pages/writing";
 import CodePage from "./pages/code";
@@ -131,6 +132,9 @@ function Router() {
       </Route>
       <Route path="/agents/:id">
         <ProtectedRoute component={AgentPage} />
+      </Route>
+      <Route path="/apps">
+        <ProtectedRoute component={AppsPage} />
       </Route>
 
       {/* Protected User Routes */}

@@ -129,5 +129,25 @@ router.post("/dev/model-requests", requireAuth, async (req, res): Promise<void> 
   res.status(201).json(created);
 });
 
+router.get("/apps", async (_req, res): Promise<void> => {
+  const apps = await db
+    .select({
+      id: modelRequestsTable.id,
+      name: modelRequestsTable.modelName,
+      providerName: modelRequestsTable.providerName,
+      description: modelRequestsTable.useCase,
+      appUrl: modelRequestsTable.appUrl,
+      iconBase64: modelRequestsTable.modelIconBase64,
+      createdAt: modelRequestsTable.createdAt,
+    })
+    .from(modelRequestsTable)
+    .where(and(
+      eq(modelRequestsTable.requestType, "app_provider"),
+      eq(modelRequestsTable.status, "approved")
+    ))
+    .orderBy(desc(modelRequestsTable.createdAt));
+  res.json(apps);
+});
+
 export { hashApiKey };
 export default router;
