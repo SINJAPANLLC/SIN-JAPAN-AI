@@ -5,12 +5,24 @@ import {
   MessageSquare, Image, Video, Mic, Code2, Bot, LayoutGrid,
   PenSquare, Search, Menu, User as UserIcon, Zap,
   LayoutDashboard, LogOut, CreditCard, Settings, HelpCircle,
-  ChevronDown
+  ChevronDown, ExternalLink
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useListConversations, useGetCreditWallet } from "@workspace/api-client-react";
+import { useQuery } from "@tanstack/react-query";
+
+type DynamicMenuItem = {
+  id: number;
+  label: string;
+  emoji: string;
+  href: string;
+  openInNewTab: boolean;
+  sortOrder: number;
+};
+
+const API_BASE = "/api";
 
 const NAV_ITEMS = [
   { label: "チャット",     icon: MessageSquare, href: "/chat" },
@@ -60,6 +72,15 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
   });
 
   const { data: conversations, isLoading: isLoadingConvos } = useListConversations();
+  const { data: dynamicMenuItems = [] } = useQuery<DynamicMenuItem[]>({
+    queryKey: ["menu-items"],
+    queryFn: async () => {
+      const r = await fetch(`${API_BASE}/menu-items`);
+      if (!r.ok) return [];
+      return r.json();
+    },
+    staleTime: 60_000,
+  });
   const { data: wallet } = useGetCreditWallet({ query: { enabled: isAuthenticated } });
 
   const filteredConvos = conversations?.filter(c =>
@@ -152,6 +173,40 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
                         </Link>
                       );
                     })}
+                    {dynamicMenuItems.length > 0 && (
+                      <>
+                        <div className="mx-3 my-1.5 border-t border-black/8" />
+                        {dynamicMenuItems
+                          .slice()
+                          .sort((a, b) => a.sortOrder - b.sortOrder)
+                          .map(item => (
+                            item.openInNewTab ? (
+                              <a
+                                key={item.id}
+                                href={item.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-colors text-black/60 hover:text-black hover:bg-black/6"
+                              >
+                                <span className="text-base w-4 h-4 flex items-center justify-center flex-shrink-0 leading-none">{item.emoji}</span>
+                                <span className="flex-1">{item.label}</span>
+                                <ExternalLink className="w-3 h-3 opacity-40 flex-shrink-0" />
+                              </a>
+                            ) : (
+                              <Link key={item.id} href={item.href}>
+                                <button className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-colors ${
+                                  location === item.href || location.startsWith(item.href + "/")
+                                    ? "bg-black/10 text-black font-medium"
+                                    : "text-black/60 hover:text-black hover:bg-black/6"
+                                }`}>
+                                  <span className="text-base w-4 h-4 flex items-center justify-center flex-shrink-0 leading-none">{item.emoji}</span>
+                                  {item.label}
+                                </button>
+                              </Link>
+                            )
+                          ))}
+                      </>
+                    )}
                   </div>
                 )}
               </div>

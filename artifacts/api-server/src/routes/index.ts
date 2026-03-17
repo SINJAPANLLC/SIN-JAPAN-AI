@@ -18,8 +18,8 @@ import passwordResetRouter from "./password-reset.js";
 import paymentsRouter from "./payments.js";
 import contactRouter from "./contact.js";
 import devRouter from "./dev.js";
-import { db, systemSettingsTable, announcementsTable } from "@workspace/db";
-import { inArray, eq, and, or, isNull, lte, gte } from "drizzle-orm";
+import { db, systemSettingsTable, announcementsTable, menuItemsTable } from "@workspace/db";
+import { inArray, eq, and, or, isNull, lte, gte, asc } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -45,6 +45,15 @@ router.get("/public/settings", async (_req, res): Promise<void> => {
     result[row.key] = row.value ?? "";
   }
   res.json(result);
+});
+
+router.get("/menu-items", async (_req, res): Promise<void> => {
+  const items = await db
+    .select()
+    .from(menuItemsTable)
+    .where(eq(menuItemsTable.isEnabled, true))
+    .orderBy(asc(menuItemsTable.sortOrder), asc(menuItemsTable.createdAt));
+  res.json(items);
 });
 
 router.use(healthRouter);

@@ -39,6 +39,7 @@ import AdminCoupons from "./pages/admin/coupons";
 import AdminAnnouncements from "./pages/admin/announcements";
 import AdminReferrals from "./pages/admin/referrals";
 import AdminModeration from "./pages/admin/moderation";
+import AdminMenu from "./pages/admin/menu";
 import AdminSupport from "./pages/admin/support";
 import AdminApiKeys from "./pages/admin/api-keys";
 import AdminFeatureFlags from "./pages/admin/feature-flags";
@@ -206,6 +207,9 @@ function Router() {
       </Route>
       <Route path="/admin/referrals">
         <ProtectedRoute component={AdminReferrals} />
+      </Route>
+      <Route path="/admin/menu">
+        <ProtectedRoute component={AdminMenu} />
       </Route>
       <Route path="/admin/moderation">
         <ProtectedRoute component={AdminModeration} />

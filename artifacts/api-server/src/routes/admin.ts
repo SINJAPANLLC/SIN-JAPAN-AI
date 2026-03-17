@@ -22,6 +22,7 @@ import {
   announcementsTable,
   supportTicketsTable,
   modelRequestsTable,
+  menuItemsTable,
 } from "@workspace/db";
 import { sendAnnouncementEmail, sendSupportReply } from "../lib/mailer.js";
 import { eq, desc, asc, count, sum, ilike, and, sql, gte, or, inArray } from "drizzle-orm";
@@ -1001,6 +1002,57 @@ router.get("/admin/model-requests", async (_req, res): Promise<void> => {
     .leftJoin(usersTable, eq(modelRequestsTable.userId, usersTable.id))
     .orderBy(desc(modelRequestsTable.createdAt));
   res.json(requests.map(r => ({ ...r.req, userName: r.user?.name, userEmail: r.user?.email })));
+});
+
+/* ── メニュー管理 ─────────────────────────────────────── */
+router.get("/admin/menu-items", async (_req, res): Promise<void> => {
+  const items = await db
+    .select()
+    .from(menuItemsTable)
+    .orderBy(asc(menuItemsTable.sortOrder), asc(menuItemsTable.createdAt));
+  res.json(items);
+});
+
+router.post("/admin/menu-items", async (req, res): Promise<void> => {
+  const { label, emoji, href, sortOrder, isEnabled, openInNewTab } = req.body;
+  if (!label?.trim() || !href?.trim()) {
+    res.status(400).json({ error: "ラベルとURLは必須です" });
+    return;
+  }
+  const [created] = await db.insert(menuItemsTable).values({
+    label: label.trim(),
+    emoji: emoji?.trim() || "🔗",
+    href: href.trim(),
+    sortOrder: parseInt(sortOrder ?? "0") || 0,
+    isEnabled: isEnabled !== false,
+    openInNewTab: openInNewTab === true,
+  }).returning();
+  res.status(201).json(created);
+});
+
+router.patch("/admin/menu-items/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id);
+  const { label, emoji, href, sortOrder, isEnabled, openInNewTab } = req.body;
+  const [updated] = await db
+    .update(menuItemsTable)
+    .set({
+      ...(label !== undefined && { label: label.trim() }),
+      ...(emoji !== undefined && { emoji: emoji.trim() || "🔗" }),
+      ...(href !== undefined && { href: href.trim() }),
+      ...(sortOrder !== undefined && { sortOrder: parseInt(sortOrder) || 0 }),
+      ...(isEnabled !== undefined && { isEnabled }),
+      ...(openInNewTab !== undefined && { openInNewTab }),
+    })
+    .where(eq(menuItemsTable.id, id))
+    .returning();
+  if (!updated) { res.status(404).json({ error: "Not found" }); return; }
+  res.json(updated);
+});
+
+router.delete("/admin/menu-items/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id);
+  await db.delete(menuItemsTable).where(eq(menuItemsTable.id, id));
+  res.json({ ok: true });
 });
 
 router.patch("/admin/model-requests/:id", async (req, res): Promise<void> => {
