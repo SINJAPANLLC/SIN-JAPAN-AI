@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AppSidebarLayout } from "@/components/app-sidebar-layout";
+import { PageLayout } from "@/components/page-layout";
 import { ChevronDown, ChevronRight, Mail, MessageCircle } from "lucide-react";
 import { Link } from "wouter";
 
@@ -90,7 +90,7 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 
 export default function Help() {
   return (
-    <AppSidebarLayout>
+    <PageLayout>
       <div className="max-w-xl mx-auto px-4 py-10">
         <div className="mb-10">
           <h1 className="text-2xl font-bold text-black mb-1.5">ヘルプ</h1>
@@ -139,6 +139,6 @@ export default function Help() {
           </section>
         </div>
       </div>
-    </AppSidebarLayout>
+    </PageLayout>
   );
 }

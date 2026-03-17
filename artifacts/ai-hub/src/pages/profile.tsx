@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useUpdateUserProfile } from "@workspace/api-client-react";
-import { AppSidebarLayout } from "@/components/app-sidebar-layout";
+import { PageLayout } from "@/components/page-layout";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Camera, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -80,7 +80,7 @@ export default function Profile() {
   if (!user) return null;
 
   return (
-    <AppSidebarLayout>
+    <PageLayout>
       <div className="flex-1 flex items-start justify-center px-4 py-12">
         <div className="w-full max-w-sm">
           <h1 className="text-lg font-semibold text-black mb-8 text-center">プロフィールを編集する</h1>
@@ -160,6 +160,6 @@ export default function Profile() {
           </form>
         </div>
       </div>
-    </AppSidebarLayout>
+    </PageLayout>
   );
 }

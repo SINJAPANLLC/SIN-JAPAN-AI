@@ -1,7 +1,7 @@
 import { useListPlans, useGetCurrentSubscription } from "@workspace/api-client-react";
 import { useAuth } from "@/hooks/use-auth";
 import { Check } from "lucide-react";
-import { AppSidebarLayout } from "@/components/app-sidebar-layout";
+import { PageLayout } from "@/components/page-layout";
 import { SquarePaymentModal } from "@/components/square-payment-modal";
 import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -61,7 +61,7 @@ export default function Plans() {
   const currentPlanSlug = currentSub?.plan?.slug ?? "free";
 
   return (
-    <AppSidebarLayout>
+    <PageLayout>
       <div className="max-w-xl mx-auto px-4 py-10">
 
         <div className="text-center mb-10">
@@ -160,6 +160,6 @@ export default function Plans() {
           label={modal.label}
         />
       )}
-    </AppSidebarLayout>
+    </PageLayout>
   );
 }

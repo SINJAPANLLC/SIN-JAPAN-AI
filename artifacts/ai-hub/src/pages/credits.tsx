@@ -4,7 +4,7 @@ import { useLocation } from "wouter";
 import { Zap, ArrowDownLeft, ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ja } from "date-fns/locale";
-import { AppSidebarLayout } from "@/components/app-sidebar-layout";
+import { PageLayout } from "@/components/page-layout";
 import { SquarePaymentModal } from "@/components/square-payment-modal";
 import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -54,7 +54,7 @@ export default function Credits() {
 
   if (!isAuthenticated) {
     return (
-      <AppSidebarLayout>
+      <PageLayout>
         <div className="flex items-center justify-center h-full">
           <div className="text-center">
             <p className="text-sm text-black/50 mb-4">クレジットを確認するにはログインが必要です</p>
@@ -66,7 +66,7 @@ export default function Credits() {
             </button>
           </div>
         </div>
-      </AppSidebarLayout>
+      </PageLayout>
     );
   }
 
@@ -76,7 +76,7 @@ export default function Credits() {
   };
 
   return (
-    <AppSidebarLayout>
+    <PageLayout>
       <div className="max-w-lg mx-auto px-4 py-10">
 
         {/* 残高 */}
@@ -202,6 +202,6 @@ export default function Credits() {
           label={modal.pkg.label}
         />
       )}
-    </AppSidebarLayout>
+    </PageLayout>
   );
 }
