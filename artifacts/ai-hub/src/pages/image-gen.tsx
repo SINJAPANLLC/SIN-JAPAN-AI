@@ -806,20 +806,29 @@ export default function ImageGen() {
                       if (item.type === "chat") {
                         const m = item.message;
                         return (
-                          <motion.div key={m.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
+                          <motion.div
+                            key={m.id}
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className={m.role === "user" ? "flex justify-end" : "w-full"}
+                          >
                             {m.role === "user" ? (
-                              <div className="flex justify-end">
-                                <div className="flex flex-col items-end gap-1 max-w-[80%]">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="text-xs text-black/25">{format(new Date(m.timestamp), "H:mm", { locale: ja })}</span>
-                                    <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0">
-                                      <AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback>
-                                    </Avatar>
-                                  </div>
-                                  <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm leading-relaxed bg-black/8 text-black/80">{m.content}</div>
+                              /* ユーザーメッセージ：右寄せ（chat.tsxと同一） */
+                              <div className="flex flex-col items-end gap-1 max-w-[80%]">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-xs text-black/25">{format(new Date(m.timestamp), "H:mm", { locale: ja })}</span>
+                                  <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0">
+                                    <AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback>
+                                  </Avatar>
+                                </div>
+                                <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm bg-black/8 text-black/80 leading-relaxed select-text">
+                                  {m.content.split("\n").map((line, i) => (
+                                    <p key={i} className="mb-0.5 last:mb-0">{line || "\u00A0"}</p>
+                                  ))}
                                 </div>
                               </div>
                             ) : (
+                              /* AIメッセージ：バブルなし・フル幅（chat.tsxと同一） */
                               <div className="flex flex-col gap-2 w-full">
                                 <div className="flex items-center gap-1.5">
                                   {selectedModel ? (
@@ -832,7 +841,7 @@ export default function ImageGen() {
                                   <span className="text-xs font-medium text-black/40">{selectedModel?.name || "AI"}</span>
                                   <span className="text-xs text-black/25">{format(new Date(m.timestamp), "H:mm", { locale: ja })}</span>
                                 </div>
-                                <div className="rounded-2xl rounded-tl-sm px-4 py-3 text-sm bg-black/5 border border-black/8 text-black/80 whitespace-pre-wrap leading-relaxed max-w-[80%]">
+                                <div className="select-text min-w-0 w-full text-sm text-black/80 leading-relaxed whitespace-pre-wrap">
                                   {m.content}
                                 </div>
                               </div>
@@ -840,42 +849,27 @@ export default function ImageGen() {
                           </motion.div>
                         );
                       }
+                      /* ── 画像ジョブ：ユーザーバブルなし、AIヘッダー＋画像のみ ── */
                       const job = item.job;
+                      const jobModel = job.model ?? selectedModel;
                       return (
-                      <motion.div key={job.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
-                        {/* ユーザーバブル（右） */}
-                        <div className="flex justify-end">
-                          <div className="flex flex-col items-end gap-1 max-w-[80%]">
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-xs text-black/25">{format(new Date(job.createdAt), "H:mm", { locale: ja })}</span>
-                              <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0">
-                                <AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback>
-                              </Avatar>
-                            </div>
-                            <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm leading-relaxed bg-black/8 text-black/80">
-                              {job.prompt}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* AI応答（左） */}
-                        <div className="flex flex-col gap-2 w-full">
-                          {(() => {
-                            const jobModel = job.model ?? selectedModel;
-                            const iconSrc = jobModel?.thumbnailUrl
-                              ? (jobModel.thumbnailUrl.startsWith("http") ? jobModel.thumbnailUrl : `/${jobModel.thumbnailUrl}`)
-                              : null;
-                            return (
-                              <div className="flex items-center gap-1.5">
-                                {iconSrc && <img src={iconSrc} alt="" className="w-4 h-4 rounded object-cover" />}
-                                <span className="text-xs font-medium text-black/40">{jobModel?.name || "AI"}</span>
-                                <span className="text-xs text-black/25">{format(new Date(job.createdAt), "H:mm", { locale: ja })}</span>
+                      <motion.div key={job.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="w-full">
+                        {/* AI応答ヘッダー（chat.tsxと同一） */}
+                        <div className="flex flex-col gap-2">
+                          <div className="flex items-center gap-1.5">
+                            {jobModel ? (
+                              <div className="w-4 h-4 rounded overflow-hidden flex-shrink-0">
+                                <ModelIcon model={jobModel} />
                               </div>
-                            );
-                          })()}
+                            ) : (
+                              <Bot className="w-4 h-4 text-black/30" />
+                            )}
+                            <span className="text-xs font-medium text-black/40">{jobModel?.name || "AI"}</span>
+                            <span className="text-xs text-black/25">{format(new Date(job.createdAt), "H:mm", { locale: ja })}</span>
+                          </div>
                           <div className="flex flex-col gap-1 min-w-0 items-start">
                             {job.status === "pending" || job.status === "processing" ? (
-                              <div className="bg-black/5 border border-black/8 rounded-2xl rounded-tl-sm px-4 py-4 flex items-center gap-1.5">
+                              <div className="flex items-center gap-1.5 py-2">
                                 {[0, 150, 300].map(d => (
                                   <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/25 animate-bounce" style={{ animationDelay: `${d}ms` }} />
                                 ))}
@@ -932,23 +926,18 @@ export default function ImageGen() {
                       );
                     })}
 
-                    {generateMutation.isPending && (
-                      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
-                        <div className="flex justify-end">
+                    {isChatPending && (
+                      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full">
+                        <div className="flex flex-col gap-2">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-xs text-black/25">{format(new Date(), "H:mm", { locale: ja })}</span>
-                            <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0">
-                              <AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback>
-                            </Avatar>
-                          </div>
-                        </div>
-                        <div className="flex flex-col gap-2 w-full">
-                          <div className="flex items-center gap-1.5">
-                            {selectedModel?.thumbnailUrl && (
-                              <img src={selectedModel.thumbnailUrl.startsWith("http") ? selectedModel.thumbnailUrl : `/${selectedModel.thumbnailUrl}`} alt="" className="w-4 h-4 rounded object-cover" />
+                            {selectedModel ? (
+                              <div className="w-4 h-4 rounded overflow-hidden flex-shrink-0">
+                                <ModelIcon model={selectedModel} />
+                              </div>
+                            ) : (
+                              <Bot className="w-4 h-4 text-black/30" />
                             )}
                             <span className="text-xs font-medium text-black/40">{selectedModel?.name || "AI"}</span>
-                            <span className="text-xs text-black/25">{format(new Date(), "H:mm", { locale: ja })}</span>
                           </div>
                           <div className="flex items-center gap-1.5 py-1">
                             {[0, 150, 300].map(d => (
