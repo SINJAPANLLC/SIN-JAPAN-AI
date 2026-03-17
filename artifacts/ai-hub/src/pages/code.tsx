@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { preprocessAIContent, mdComponents } from "@/lib/markdown";
 import { format } from "date-fns";
 import { ja } from "date-fns/locale";
 import {
@@ -372,8 +373,8 @@ export default function CodePage() {
                                   <>
                                     {/* テキスト部分（コードブロック外） */}
                                     {msg.content.replace(/```[\s\S]*?```/g, "").trim() && (
-                                      <div className="text-sm text-black/75 prose prose-sm max-w-none prose-p:my-1 prose-headings:mt-2 prose-headings:mb-1 prose-li:my-0.5 prose-strong:font-semibold">
-                                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content.replace(/```[\s\S]*?```/g, "").trim()}</ReactMarkdown>
+                                      <div className="select-text min-w-0 w-full">
+                                        <ReactMarkdown remarkPlugins={[remarkGfm]} components={mdComponents}>{preprocessAIContent(msg.content.replace(/```[\s\S]*?```/g, "").trim())}</ReactMarkdown>
                                       </div>
                                     )}
                                     {/* コードブロック一覧 */}
@@ -392,8 +393,8 @@ export default function CodePage() {
                                     ))}
                                   </>
                                 ) : (
-                                  <div className="rounded-2xl rounded-tl-sm px-3 py-2 text-sm bg-black/5 border border-black/8 text-black/80 prose prose-sm max-w-none prose-p:my-1 prose-headings:mt-2 prose-headings:mb-1 prose-li:my-0.5 prose-strong:font-semibold prose-code:bg-black/8 prose-code:px-1 prose-code:rounded">
-                                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
+                                  <div className="select-text min-w-0 w-full">
+                                    <ReactMarkdown remarkPlugins={[remarkGfm]} components={mdComponents}>{preprocessAIContent(msg.content)}</ReactMarkdown>
                                   </div>
                                 )}
                               </div>
