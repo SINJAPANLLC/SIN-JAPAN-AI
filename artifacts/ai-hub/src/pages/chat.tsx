@@ -25,6 +25,7 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useQueryClient } from "@tanstack/react-query";
+import { ModelPickerPanel, ModelSelectorButton } from "@/components/model-picker-panel";
 
 const providerBrand: Record<string, { bg: string; label: string }> = {
   "openai":           { bg: "#000000", label: "OAI" },
@@ -449,112 +450,15 @@ export default function Chat() {
       {/* ── MAIN AREA ── */}
       <div className="flex-1 flex flex-col min-w-0 bg-white relative">
 
-        {/* ── MODEL PICKER (LP スタイル) ── */}
         <AnimatePresence>
           {showModelPanel && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.15 }}
-              className="absolute inset-0 bg-white z-30 flex flex-col"
-            >
-              {/* Header */}
-              <div className="flex items-center justify-between px-6 py-3 border-b border-black/6 flex-shrink-0">
-                <div className="flex items-center gap-3">
-                  <h2 className="font-semibold text-sm text-black">チャットモデルを選択</h2>
-                </div>
-                <button
-                  onClick={() => setShowModelPanel(false)}
-                  className="w-7 h-7 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Search bar — LP スタイル */}
-              <div className="px-6 py-4 flex-shrink-0">
-                <div className="flex items-center gap-3 border border-black/12 rounded-2xl bg-white shadow-sm px-4 py-3 focus-within:border-black/25 focus-within:shadow-md transition-all">
-                  <Search className="w-4 h-4 text-black/30 flex-shrink-0" />
-                  <input
-                    autoFocus
-                    value={modelSearch}
-                    onChange={e => setModelSearch(e.target.value)}
-                    placeholder="モデルを検索..."
-                    className="flex-1 text-sm bg-transparent outline-none text-black placeholder:text-black/30"
-                  />
-                  {modelSearch && (
-                    <button onClick={() => setModelSearch("")} className="text-black/25 hover:text-black transition-colors">
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Model grid — LP スタイルアイコン */}
-              <div className="flex-1 overflow-y-auto px-6 pb-8">
-                {modelSearch.trim() ? (
-                  /* 検索結果: フラットグリッド */
-                  filteredPickerModels.length === 0 ? (
-                    <div className="py-20 text-center text-black/30 flex flex-col items-center">
-                      <Search className="w-8 h-8 mb-3 opacity-30" />
-                      <p className="text-sm">該当するモデルが見つかりませんでした。</p>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-x-4 gap-y-6 pt-2">
-                      {filteredPickerModels.map(model => {
-                        const isSelected = model.id.toString() === selectedModelId;
-                        return (
-                          <button
-                            key={model.id}
-                            onClick={() => { setSelectedModelId(model.id.toString()); setShowModelPanel(false); }}
-                            className="flex flex-col items-center gap-1.5 cursor-pointer group"
-                          >
-                            <div className={`w-[68px] h-[68px] rounded-[16px] overflow-hidden border transition-all duration-200 shadow-sm ${
-                              isSelected ? "border-black/40 ring-2 ring-black/20 scale-105" : "border-black/8 group-hover:scale-105"
-                            }`}>
-                              <ModelIcon model={model} />
-                            </div>
-                            <span className={`text-[11px] text-center line-clamp-2 leading-tight w-full transition-colors ${
-                              isSelected ? "text-black font-semibold" : "text-black/55 group-hover:text-black"
-                            }`}>{model.name}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )
-                ) : (
-                  /* 通常表示: 縦スクロールグリッド */
-                  <div className="pt-2">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-base font-semibold text-black">チャット</h3>
-                      <span className="text-xs text-black/30">{availableModels.length} モデル</span>
-                    </div>
-                    <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-x-4 gap-y-6">
-                      {availableModels.map(model => {
-                        const isSelected = model.id.toString() === selectedModelId;
-                        return (
-                          <button
-                            key={model.id}
-                            onClick={() => { setSelectedModelId(model.id.toString()); setShowModelPanel(false); }}
-                            className="flex flex-col items-center gap-1.5 cursor-pointer group"
-                          >
-                            <div className={`w-[68px] h-[68px] rounded-[16px] overflow-hidden border bg-white transition-all duration-200 shadow-sm ${
-                              isSelected ? "border-black/40 ring-2 ring-black/20 scale-105" : "border-black/8 group-hover:scale-105"
-                            }`}>
-                              <ModelIcon model={model} />
-                            </div>
-                            <span className={`text-[11px] text-center line-clamp-2 leading-tight w-full transition-colors ${
-                              isSelected ? "text-black font-semibold" : "text-black/55 group-hover:text-black"
-                            }`}>{model.name}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </motion.div>
+            <ModelPickerPanel
+              models={availableModels}
+              selectedModelId={selectedModelId}
+              onSelect={setSelectedModelId}
+              onClose={() => setShowModelPanel(false)}
+              title="チャットモデルを選択"
+            />
           )}
         </AnimatePresence>
 
@@ -570,17 +474,12 @@ export default function Chat() {
               </button>
             )}
 
-            {/* Model selector button */}
             {!activeConversationId ? (
-              <button
+              <ModelSelectorButton
+                model={currentModel}
                 onClick={() => { setShowModelPanel(true); setModelSearch(""); }}
-                className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-black/6 transition-colors group"
-              >
-                <span className="font-semibold text-sm text-black">
-                  {currentModel?.name ?? "モデルを選択"}
-                </span>
-                <ChevronDown className="w-3.5 h-3.5 text-black/30 group-hover:text-black/60 transition-colors" />
-              </button>
+                placeholder="モデルを選択"
+              />
             ) : (
               <div className="flex items-center gap-1.5 px-1 text-sm font-semibold text-black">
                 {activeConversation?.model?.name || "AI アシスタント"}

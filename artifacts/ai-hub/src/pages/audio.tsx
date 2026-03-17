@@ -19,6 +19,7 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useQueryClient } from "@tanstack/react-query";
+import { ModelPickerPanel, ModelSelectorButton } from "@/components/model-picker-panel";
 
 const providerBrand: Record<string, { bg: string; label: string }> = {
   openai: { bg: "#000", label: "OAI" }, elevenlabs: { bg: "#f97316", label: "EL" },
@@ -245,45 +246,24 @@ export default function AudioGen() {
       <div className="flex-1 flex flex-col min-w-0 bg-white relative">
         <AnimatePresence>
           {showModelPanel && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-white z-30 flex flex-col">
-              <div className="flex items-center justify-between px-6 py-3 border-b border-black/6">
-                <h2 className="font-semibold text-sm">音声モデルを選択</h2>
-                <button onClick={() => setShowModelPanel(false)} className="w-7 h-7 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6"><X className="w-4 h-4" /></button>
-              </div>
-              <div className="px-6 py-4">
-                <div className="flex items-center gap-3 border border-black/12 rounded-2xl px-4 py-3 focus-within:border-black/25 transition-all">
-                  <Search className="w-4 h-4 text-black/30" />
-                  <input autoFocus value={modelSearch} onChange={e => setModelSearch(e.target.value)} placeholder="モデルを検索..." className="flex-1 text-sm bg-transparent outline-none placeholder:text-black/30" />
-                  {modelSearch && <button onClick={() => setModelSearch("")} className="text-black/25 hover:text-black"><X className="w-3.5 h-3.5" /></button>}
-                </div>
-              </div>
-              <div className="flex-1 overflow-y-auto px-6 pb-8">
-                {filteredModels.length === 0
-                  ? <div className="py-20 text-center text-black/30"><Music className="w-8 h-8 mx-auto mb-3 opacity-30" /><p className="text-sm">モデルが見つかりませんでした。</p></div>
-                  : <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-x-4 gap-y-6 pt-2">
-                      {filteredModels.map((model: any) => {
-                        const sel = model.id.toString() === selectedModelId;
-                        return (
-                          <button key={model.id} onClick={() => { setSelectedModelId(model.id.toString()); setShowModelPanel(false); }} className="flex flex-col items-center gap-1.5 group">
-                            <div className={`w-[68px] h-[68px] rounded-[16px] overflow-hidden border shadow-sm transition-all ${sel ? "border-black/40 ring-2 ring-black/20 scale-105" : "border-black/8 group-hover:scale-105"}`}><ModelIcon model={model} /></div>
-                            <span className={`text-[11px] text-center line-clamp-2 leading-tight w-full ${sel ? "text-black font-semibold" : "text-black/55 group-hover:text-black"}`}>{model.name}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                }
-              </div>
-            </motion.div>
+            <ModelPickerPanel
+              models={audioModels}
+              selectedModelId={selectedModelId}
+              onSelect={setSelectedModelId}
+              onClose={() => setShowModelPanel(false)}
+              title="音声モデルを選択"
+            />
           )}
         </AnimatePresence>
 
         <div className="flex items-center justify-between px-4 py-3 border-b border-black/6">
           <div className="flex items-center gap-2">
             {!sidebarOpen && <button onClick={() => setSidebarOpen(true)} className="w-8 h-8 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/6 transition-colors"><Menu className="w-4 h-4" /></button>}
-            <button onClick={() => { setShowModelPanel(true); setModelSearch(""); }} className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-black/6 transition-colors group">
-              <span className="font-semibold text-sm">{selectedModel?.name ?? "モデルを選択"}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-black/30 group-hover:text-black/60 transition-colors" />
-            </button>
+            <ModelSelectorButton
+              model={selectedModel}
+              onClick={() => { setShowModelPanel(true); setModelSearch(""); }}
+              placeholder="モデルを選択"
+            />
           </div>
           {wallet && <Link href="/credits"><button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-black/50 hover:text-black hover:bg-black/5 transition-colors"><Zap className="w-3.5 h-3.5" />{wallet.balance.toLocaleString()}</button></Link>}
         </div>
