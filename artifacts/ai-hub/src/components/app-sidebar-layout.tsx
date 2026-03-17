@@ -85,7 +85,7 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
             className={`flex-shrink-0 flex flex-col h-screen bg-[#f9f9f9] border-r border-black/6 overflow-hidden ${isMobile ? "fixed left-0 top-0 z-50 w-[260px]" : ""}`}
             style={!isMobile ? { minWidth: 0 } : undefined}
           >
-            <div className="flex flex-col flex-1 min-w-[260px] overflow-hidden">
+            <div className="flex flex-col min-w-[260px] overflow-hidden" style={{ height: "100%" }}>
 
               <div className="flex items-center justify-between px-3 pt-4 pb-2 flex-shrink-0">
                 <Link href="/chat">
@@ -192,7 +192,7 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
                 )}
               </div>
 
-              <div className="flex-shrink-0 px-2 pb-3 pt-2 border-t border-black/6 mt-1 relative">
+              <div className="mt-auto flex-shrink-0 px-2 pb-3 pt-2 border-t border-black/6 relative">
                 <button
                   onClick={() => setShowUserMenu(!showUserMenu)}
                   className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-black/6 transition-colors"
