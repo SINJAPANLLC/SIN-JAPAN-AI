@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useUpdateUserProfile } from "@workspace/api-client-react";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
@@ -39,6 +39,13 @@ export default function Profile() {
   const [name, setName] = useState(user?.name || "");
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || "");
   const [isProcessing, setIsProcessing] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setName(user.name || "");
+      setAvatarUrl(user.avatarUrl || "");
+    }
+  }, [user?.id]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
