@@ -112,8 +112,6 @@ export default function ImageGen() {
   const hasSubmittedRef = useRef(false);
   const [isChatPending, setIsChatPending] = useState(false);
   const [chatMessages, setChatMessages]   = useState<{id: string; role: "user"|"assistant"; content: string; timestamp: number}[]>([]);
-  /* 自動コメント済みjobId */
-  const [commentedIds, setCommentedIds]   = useState<Set<number>>(new Set());
 
   /* ── Refs ── */
   const scrollRef    = useRef<HTMLDivElement>(null);
@@ -230,17 +228,6 @@ export default function ImageGen() {
     }
   }, [chatMessages.length, isChatPending]);
 
-  /* 現セッションの完了ジョブを検出してAI自動コメントを発火 */
-  useEffect(() => {
-    const completedInSession = sessionJobs.filter(j =>
-      j.status === "completed" && j.resultUrls?.[0] && !commentedIds.has(j.id)
-    );
-    if (completedInSession.length === 0) return;
-    // 最新1件だけコメント（複数完了しても1件ずつ処理）
-    const job = completedInSession[completedInSession.length - 1];
-    getAiComment(job.prompt, job.id);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionJobs.map(j => `${j.id}:${j.status}`).join(",")]);
 
   /* ── Handlers ── */
   const handleMicClick = () => {
@@ -263,20 +250,17 @@ export default function ImageGen() {
     rec.start();
   };
 
-  const handleSubmit = async () => {
-    if (!prompt.trim() || !selectedModelId || generateMutation.isPending) return;
-    const p = prompt.trim();
-    setPrompt("");
-    hasSubmittedRef.current = true;
-    setShowWelcome(false);
-    if (textareaRef.current) textareaRef.current.style.height = "24px";
+  /* チャットメッセージをlocalStorageに保存 */
+  const saveChatMessages = (msgs: typeof chatMessages) => {
+    try { localStorage.setItem(`imgChat_${currentSessionId}`, JSON.stringify(msgs)); } catch {}
+  };
+
+  /* 画像を直接生成（[GENERATE:]検出時にコール） */
+  const triggerImageGeneration = async (imagePrompt: string) => {
+    if (!selectedModelId) return;
     try {
       const job = await generateMutation.mutateAsync({
-        data: {
-          type: "image",
-          aiModelId: parseInt(selectedModelId, 10),
-          prompt: p,
-        } as any,
+        data: { type: "image", aiModelId: parseInt(selectedModelId, 10), prompt: imagePrompt } as any,
       }) as any;
       if (job?.id) {
         try { localStorage.setItem(`imgJob_ses_${job.id}`, currentSessionId); } catch {}
@@ -287,32 +271,48 @@ export default function ImageGen() {
     }
   };
 
-  /* AI自動コメント取得 */
-  const saveChatMessages = (msgs: typeof chatMessages) => {
-    try { localStorage.setItem(`imgChat_${currentSessionId}`, JSON.stringify(msgs)); } catch {}
-  };
+  /* メイン送信ハンドラ：常にAI会話→[GENERATE:]を検出したら画像生成 */
+  const handleSubmit = async () => {
+    const text = prompt.trim();
+    if (!text || isChatPending || generateMutation.isPending) return;
+    setPrompt("");
+    hasSubmittedRef.current = true;
+    setShowWelcome(false);
+    if (textareaRef.current) textareaRef.current.style.height = "24px";
 
-  const getAiComment = async (imagePrompt: string, jobId: number) => {
+    const userMsg = { id: crypto.randomUUID(), role: "user" as const, content: text, timestamp: Date.now() };
+    const withUser = [...chatMessages, userMsg];
+    setChatMessages(withUser);
+    saveChatMessages(withUser);
     setIsChatPending(true);
-    setCommentedIds(prev => new Set([...prev, jobId]));
+
     try {
       const token = localStorage.getItem("token");
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (token) headers["authorization"] = `Bearer ${token}`;
-      const apiMessages = [
-        { role: "user" as const, content: `「${imagePrompt}」という画像を生成しました。一言コメントし、バリエーションや改善のアイデアを2〜3個提案してください。` },
-      ];
+
+      const apiMessages = withUser.map(m => ({ role: m.role, content: m.content }));
       const res = await fetch("/api/generation/ai-chat", {
         method: "POST", headers,
         body: JSON.stringify({ messages: apiMessages }),
       });
       const data = await res.json();
-      const aiMsg = { id: crypto.randomUUID(), role: "assistant" as const, content: data.content || "応答を取得できませんでした", timestamp: Date.now() };
-      setChatMessages(prev => {
-        const updated = [...prev, aiMsg];
-        saveChatMessages(updated);
-        return updated;
-      });
+      const rawContent: string = data.content || "応答を取得できませんでした";
+
+      /* [GENERATE: <prompt>] を検出 */
+      const genMatch = rawContent.match(/\[GENERATE:\s*([^\]]+)\]/);
+      const displayContent = rawContent.replace(/\[GENERATE:[^\]]*\]/g, "").trim();
+
+      const aiMsg = { id: crypto.randomUUID(), role: "assistant" as const, content: displayContent, timestamp: Date.now() };
+      const updated = [...withUser, aiMsg];
+      setChatMessages(updated);
+      saveChatMessages(updated);
+
+      /* 画像生成をトリガー */
+      if (genMatch) {
+        const imagePrompt = genMatch[1].trim();
+        await triggerImageGeneration(imagePrompt);
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -384,7 +384,7 @@ export default function ImageGen() {
   };
 
   /* ── 共通インプットボックス ── */
-  const canSend = !!prompt.trim() && !!selectedModelId && !generateMutation.isPending;
+  const canSend = !!prompt.trim() && !!selectedModelId && !isChatPending && !generateMutation.isPending;
 
   const inputBox = (
     <div className="w-full">
@@ -402,7 +402,7 @@ export default function ImageGen() {
           <textarea
             ref={textareaRef}
             rows={1}
-            placeholder="どんな画像を作りますか？"
+            placeholder="どんな画像のイメージか教えてください..."
             value={prompt}
             onChange={handleTextareaChange}
             onKeyDown={handleKeyDown}
@@ -427,7 +427,7 @@ export default function ImageGen() {
                 canSend ? "bg-black text-white hover:bg-black/80" : "bg-black/8 text-black/25 cursor-not-allowed"
               }`}
             >
-              {generateMutation.isPending
+              {(isChatPending || generateMutation.isPending)
                 ? <Loader2 className="w-4 h-4 animate-spin" />
                 : <ArrowUp className="w-4 h-4" />
               }
@@ -783,7 +783,7 @@ export default function ImageGen() {
                   transition={{ duration: 0.35 }}
                   className="text-xl sm:text-3xl font-semibold text-black mb-10 text-center break-keep"
                 >
-                  どんな画像をつくりますか？
+                  どんな画像のイメージですか？
                 </motion.h1>
                 <motion.div
                   initial={{ opacity: 0, y: 14 }}
@@ -826,8 +826,14 @@ export default function ImageGen() {
                             ) : (
                               <div className="flex flex-col gap-2 w-full">
                                 <div className="flex items-center gap-1.5">
-                                  <Bot className="w-4 h-4 text-black/30" />
-                                  <span className="text-xs font-medium text-black/40">AI アシスタント</span>
+                                  {selectedModel ? (
+                                    <div className="w-4 h-4 rounded overflow-hidden flex-shrink-0">
+                                      <ModelIcon model={selectedModel} />
+                                    </div>
+                                  ) : (
+                                    <Bot className="w-4 h-4 text-black/30" />
+                                  )}
+                                  <span className="text-xs font-medium text-black/40">{selectedModel?.name || "AI"}</span>
                                   <span className="text-xs text-black/25">{format(new Date(m.timestamp), "H:mm", { locale: ja })}</span>
                                 </div>
                                 <div className="rounded-2xl rounded-tl-sm px-4 py-3 text-sm bg-black/5 border border-black/8 text-black/80 whitespace-pre-wrap leading-relaxed max-w-[80%]">
