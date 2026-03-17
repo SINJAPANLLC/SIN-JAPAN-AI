@@ -14,7 +14,7 @@ import {
   Image, Video, Mic, FileText, Code2,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
   Settings, HelpCircle, Menu, ChevronDown, ArrowUp, Download,
-  User as UserIcon, Music, Volume2,
+  User as UserIcon, Music, Volume2, MoreHorizontal, Trash2, Pin, PinOff, Pencil, Share2, Check,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -75,6 +75,16 @@ export default function AudioGen() {
   const [chatMessages, setChatMessages]   = useState<ChatMsg[]>([]);
   const [isChatPending, setIsChatPending] = useState(false);
   const [currentSessionId, setCurrentSessionId] = useState<string>(() => crypto.randomUUID());
+  const [jobMenuId, setJobMenuId]         = useState<number | null>(null);
+  const [renamingJobId, setRenamingJobId] = useState<number | null>(null);
+  const [renameText, setRenameText]       = useState("");
+  const [copiedJobId, setCopiedJobId]     = useState<number | null>(null);
+  const [pinnedJobIds, setPinnedJobIds]   = useState<Set<number>>(() => {
+    try { return new Set(JSON.parse(localStorage.getItem("pinned_audios") || "[]")); } catch { return new Set(); }
+  });
+  const [customTitles, setCustomTitles]   = useState<Record<number, string>>(() => {
+    try { return JSON.parse(localStorage.getItem("audio_titles") || "{}"); } catch { return {}; }
+  });
   const scrollRef    = useRef<HTMLDivElement>(null);
   const textareaRef  = useRef<HTMLTextAreaElement>(null);
   const fileRef      = useRef<HTMLInputElement>(null);
@@ -101,12 +111,64 @@ export default function AudioGen() {
     try { localStorage.setItem(`audChat_${sid}`, JSON.stringify(msgs)); } catch {}
   };
   const getSessionTitle = (sessionId: string, firstJobId: number, fallback: string): string => {
+    if (customTitles[firstJobId]) return customTitles[firstJobId];
     try {
       const msgs: ChatMsg[] = JSON.parse(localStorage.getItem(`audChat_${sessionId}`) || "[]");
       const firstUser = msgs.find(m => m.role === "user");
       if (firstUser?.content) return firstUser.content;
     } catch {}
     return fallback;
+  };
+
+  const deleteJob = async (id: number) => {
+    setJobMenuId(null);
+    try {
+      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+      const headers: Record<string, string> = {};
+      if (token) headers["authorization"] = `Bearer ${token}`;
+      const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
+      await fetch(`${baseUrl}/api/generation/${id}`, { method: "DELETE", credentials: "include", headers });
+      queryClient.invalidateQueries({ queryKey: getListGenerationJobsQueryKey({ type: "audio" }) });
+    } catch (err) { console.error(err); }
+  };
+
+  const togglePin = (jobId: number) => {
+    setPinnedJobIds(prev => {
+      const next = new Set(prev);
+      next.has(jobId) ? next.delete(jobId) : next.add(jobId);
+      try { localStorage.setItem("pinned_audios", JSON.stringify([...next])); } catch {}
+      return next;
+    });
+    setJobMenuId(null);
+  };
+
+  const startRename = (job: any) => {
+    setRenameText(getSessionTitle(getJobSession(job.id), job.id, job.prompt));
+    setRenamingJobId(job.id);
+    setJobMenuId(null);
+  };
+
+  const saveRename = (jobId: number) => {
+    if (renameText.trim()) {
+      setCustomTitles(prev => {
+        const next = { ...prev, [jobId]: renameText.trim() };
+        try { localStorage.setItem("audio_titles", JSON.stringify(next)); } catch {}
+        return next;
+      });
+    }
+    setRenamingJobId(null);
+  };
+
+  const shareMedia = async (url: string, jobId: number) => {
+    try {
+      if (navigator.share && url.startsWith("http")) {
+        await navigator.share({ url, title: "SIN JAPAN AI 生成音声" });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setCopiedJobId(jobId);
+        setTimeout(() => setCopiedJobId(null), 2000);
+      }
+    } catch {}
   };
 
   /* 現在セッションのジョブ */
@@ -292,24 +354,67 @@ export default function AudioGen() {
                   <ChevronDown className="w-4 h-4 text-black/50" style={{ transform: historyOpen ? "rotate(0deg)" : "rotate(-90deg)", transition: "transform 0.2s" }} />
                 </button>
                 <div className={`flex-1 min-h-0 overflow-y-auto ${!historyOpen ? "hidden" : ""}`}>
+                  <div className="space-y-0.5 pr-1" onClick={() => setJobMenuId(null)}>
                   {sidebarSessions.length === 0
                     ? <p className="px-3 py-2 text-xs text-black/30">{histSearch ? "見つかりません" : "まだ音声がありません"}</p>
                     : sidebarSessions.map(session => {
                         const firstJob = session.jobs[0];
                         const title = getSessionTitle(session.sessionId, firstJob.id, firstJob.prompt);
                         const isActive = session.sessionId === currentSessionId;
+                        const isMenuOpen = jobMenuId === firstJob.id;
+                        const isRenaming = renamingJobId === firstJob.id;
+                        const count = session.jobs.length;
                         return (
-                          <button key={session.sessionId} onClick={() => loadSession(session.sessionId)}
-                            className={`w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors truncate ${isActive ? "text-black bg-black/8 font-medium" : "text-black/55 hover:text-black hover:bg-black/6"}`}>
-                            <Music className="w-3.5 h-3.5 flex-shrink-0 opacity-40" />
-                            <span className="truncate">{title}</span>
-                          </button>
+                          <div key={session.sessionId} className="relative group">
+                            {isRenaming ? (
+                              <form onSubmit={e => { e.preventDefault(); saveRename(firstJob.id); }} className="flex items-center gap-1 px-2 py-1">
+                                <input autoFocus value={renameText} onChange={e => setRenameText(e.target.value)} onKeyDown={e => e.key === "Escape" && setRenamingJobId(null)}
+                                  className="flex-1 min-w-0 text-sm px-2 py-1 rounded-lg border border-black/20 outline-none bg-white text-black" />
+                                <button type="submit" onMouseDown={e => e.preventDefault()} className="flex-shrink-0 text-xs px-2 py-1 bg-black text-white rounded-lg whitespace-nowrap">保存</button>
+                              </form>
+                            ) : (
+                              <button onClick={() => { setJobMenuId(null); loadSession(session.sessionId); }}
+                                className={`w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors pr-8 ${isActive ? "text-black bg-black/8 font-medium" : "text-black/55 hover:text-black hover:bg-black/6"}`}>
+                                {pinnedJobIds.has(firstJob.id) && <Pin className="w-3 h-3 flex-shrink-0 text-black" />}
+                                <Music className="w-3.5 h-3.5 flex-shrink-0 opacity-40" />
+                                <span className="truncate flex-1">{title}</span>
+                                {count > 1 && <span className="flex-shrink-0 text-[10px] bg-black/8 text-black/40 rounded-full px-1.5 py-0.5 mr-1">{count}</span>}
+                              </button>
+                            )}
+                            {!isRenaming && (
+                              <button onClick={e => { e.stopPropagation(); setJobMenuId(isMenuOpen ? null : firstJob.id); }}
+                                className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded-md transition-colors ${isMenuOpen ? "opacity-100 bg-black/10 text-black" : "opacity-0 group-hover:opacity-100 text-black/40 hover:text-black hover:bg-black/8"}`}>
+                                <MoreHorizontal className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            {isMenuOpen && (
+                              <>
+                                <div className="fixed inset-0 z-40" onClick={() => setJobMenuId(null)} />
+                                <motion.div initial={{ opacity: 0, scale: 0.95, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+                                  className="absolute right-0 top-full mt-0.5 w-44 bg-white border border-black/10 rounded-xl shadow-lg z-50 overflow-hidden py-1">
+                                  <button onClick={() => startRename(firstJob)} className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-black/70 hover:text-black hover:bg-black/5 transition-colors">
+                                    <Pencil className="w-3.5 h-3.5" />名前を変更
+                                  </button>
+                                  <button onClick={() => togglePin(firstJob.id)} className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-black/70 hover:text-black hover:bg-black/5 transition-colors">
+                                    {pinnedJobIds.has(firstJob.id) ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
+                                    {pinnedJobIds.has(firstJob.id) ? "ピン留め解除" : "ピン留め"}
+                                  </button>
+                                  <div className="h-px bg-black/8 mx-2 my-1" />
+                                  <button onClick={async () => { setJobMenuId(null); for (const j of session.jobs) await deleteJob(j.id); }}
+                                    className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-red-500 hover:text-red-600 hover:bg-red-50 transition-colors">
+                                    <Trash2 className="w-3.5 h-3.5" />削除{count > 1 ? `（${count}件）` : ""}
+                                  </button>
+                                </motion.div>
+                              </>
+                            )}
+                          </div>
                         );
                       })
                   }
                 </div>
               </div>
-              <div className="flex-shrink-0 px-2 pb-3 pt-2 border-t border-black/6 mt-auto relative">
+            </div>
+            <div className="flex-shrink-0 px-2 pb-3 pt-2 border-t border-black/6 mt-auto relative">
                 <button onClick={() => setShowUserMenu(!showUserMenu)} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-black/6 transition-colors">
                   <Avatar className="w-7 h-7 border border-black/10"><AvatarFallback className="bg-black/10 text-xs font-bold">{user?.name?.charAt(0).toUpperCase() || "U"}</AvatarFallback></Avatar>
                   <div className="flex-1 min-w-0 text-left"><p className="text-sm font-medium text-black truncate">{user?.name || "ユーザー"}</p></div>
@@ -400,7 +505,12 @@ export default function AudioGen() {
                               ? (job.resultUrls[0].startsWith("http") || job.resultUrls[0].startsWith("data:audio"))
                                 ? <div className="space-y-2">
                                     <audio src={job.resultUrls[0]} controls className="w-full max-w-sm" />
-                                    <a href={job.resultUrls[0]} download className="flex items-center gap-1 text-xs text-black/30 hover:text-black/60"><Download className="w-3 h-3" />保存</a>
+                                    <div className="flex items-center gap-3 text-xs text-black/30">
+                                      <a href={job.resultUrls[0]} download className="flex items-center gap-1 hover:text-black/60 transition-colors"><Download className="w-3 h-3" />保存</a>
+                                      <button onClick={() => shareMedia(job.resultUrls![0], job.id)} className="flex items-center gap-1 hover:text-black/60 transition-colors">
+                                        {copiedJobId === job.id ? <><Check className="w-3 h-3 text-green-500" /><span className="text-green-500">コピー済み</span></> : <><Share2 className="w-3 h-3" />共有</>}
+                                      </button>
+                                    </div>
                                   </div>
                                 : <div className="flex flex-col gap-2">
                                     <div className="text-sm text-black/80 whitespace-pre-wrap leading-relaxed max-w-2xl">{job.resultUrls[0]}</div>
@@ -444,7 +554,15 @@ export default function AudioGen() {
                         ? <div className="bg-red-50 border border-red-100 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-red-500 max-w-xs"><div className="font-medium">生成に失敗しました</div></div>
                         : job.resultUrls?.[0]
                         ? (job.resultUrls[0].startsWith("http") || job.resultUrls[0].startsWith("data:audio"))
-                          ? <div className="space-y-2"><audio src={job.resultUrls[0]} controls className="w-full max-w-sm" /><a href={job.resultUrls[0]} download className="flex items-center gap-1 text-xs text-black/30 hover:text-black/60"><Download className="w-3 h-3" />保存</a></div>
+                          ? <div className="space-y-2">
+                              <audio src={job.resultUrls[0]} controls className="w-full max-w-sm" />
+                              <div className="flex items-center gap-3 text-xs text-black/30">
+                                <a href={job.resultUrls[0]} download className="flex items-center gap-1 hover:text-black/60 transition-colors"><Download className="w-3 h-3" />保存</a>
+                                <button onClick={() => shareMedia(job.resultUrls![0], job.id)} className="flex items-center gap-1 hover:text-black/60 transition-colors">
+                                  {copiedJobId === job.id ? <><Check className="w-3 h-3 text-green-500" /><span className="text-green-500">コピー済み</span></> : <><Share2 className="w-3 h-3" />共有</>}
+                                </button>
+                              </div>
+                            </div>
                           : <div className="flex flex-col gap-2">
                               <div className="text-sm text-black/80 whitespace-pre-wrap leading-relaxed max-w-2xl">{job.resultUrls[0]}</div>
                               <div className="flex items-center gap-3">
