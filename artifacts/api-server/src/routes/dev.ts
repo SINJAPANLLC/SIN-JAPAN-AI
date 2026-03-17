@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import crypto from "crypto";
-import { db, apiKeysTable, usersTable, usageLogsTable, modelRequestsTable } from "@workspace/db";
-import { eq, and, desc } from "drizzle-orm";
+import { db, apiKeysTable, usersTable, usageLogsTable, modelRequestsTable, appItemsTable } from "@workspace/db";
+import { eq, and, desc, asc, or } from "drizzle-orm";
 import { requireAuth } from "../lib/auth.js";
 
 const router: IRouter = Router();
@@ -130,13 +130,17 @@ router.post("/dev/model-requests", requireAuth, async (req, res): Promise<void> 
 });
 
 router.get("/apps", async (_req, res): Promise<void> => {
-  const apps = await db
-    .select({
+  const [adminApps, approvedApps] = await Promise.all([
+    db.select()
+      .from(appItemsTable)
+      .where(eq(appItemsTable.isPublished, true))
+      .orderBy(asc(appItemsTable.sortOrder), desc(appItemsTable.createdAt)),
+    db.select({
       id: modelRequestsTable.id,
       name: modelRequestsTable.modelName,
       providerName: modelRequestsTable.providerName,
       description: modelRequestsTable.useCase,
-      appUrl: modelRequestsTable.appUrl,
+      url: modelRequestsTable.appUrl,
       iconBase64: modelRequestsTable.modelIconBase64,
       createdAt: modelRequestsTable.createdAt,
     })
@@ -145,8 +149,19 @@ router.get("/apps", async (_req, res): Promise<void> => {
       eq(modelRequestsTable.requestType, "app_provider"),
       eq(modelRequestsTable.status, "approved")
     ))
-    .orderBy(desc(modelRequestsTable.createdAt));
-  res.json(apps);
+    .orderBy(desc(modelRequestsTable.createdAt)),
+  ]);
+
+  const result = [
+    ...adminApps.map(a => ({ ...a, source: "admin" as const })),
+    ...approvedApps.map(a => ({
+      ...a, category: "app", isFeatured: false, tags: null,
+      longDescription: null, slug: null, sortOrder: 0, isPublished: true,
+      source: "developer" as const,
+    })),
+  ];
+
+  res.json(result);
 });
 
 export { hashApiKey };

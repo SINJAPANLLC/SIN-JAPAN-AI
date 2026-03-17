@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Bot, Box, User, Settings, LogOut, LayoutDashboard, Zap, Activity, CreditCard, Code2, HelpCircle, TrendingUp, Receipt, Package, Users, RefreshCw, PieChart, Tag, Bell, Share2, Shield, MessageSquare, Key, ToggleLeft, FileText, Menu, ExternalLink, Compass, LineChart, GraduationCap, BookOpen, Hash, Play, Mail, Search, LayoutTemplate, ImageIcon, Video, UserCheck, BellRing, Navigation } from "lucide-react";
+import { Bot, Box, User, Settings, LogOut, LayoutDashboard, Zap, Activity, CreditCard, Code2, HelpCircle, TrendingUp, Receipt, Package, Users, RefreshCw, PieChart, Tag, Bell, Share2, Shield, MessageSquare, Key, ToggleLeft, FileText, Menu, ExternalLink, Compass, LineChart, GraduationCap, BookOpen, Hash, Play, Mail, Search, LayoutTemplate, ImageIcon, Video, UserCheck, BellRing, Navigation, LayoutGrid } from "lucide-react";
 import { useGetCreditWallet } from "@workspace/api-client-react";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 
@@ -281,7 +281,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     {
       label: "サイト管理",
       items: [
-        { href: "/admin/menu", label: "メニュー管理", icon: Navigation },
+        { href: "/admin/apps",  label: "アプリ・ゲーム管理", icon: LayoutGrid },
+        { href: "/admin/menu",  label: "メニュー管理",        icon: Navigation },
       ],
     },
     {

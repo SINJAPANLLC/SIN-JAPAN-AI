@@ -15,3 +15,4 @@ export * from "./passwordResets";
 export * from "./apiKeys";
 export * from "./modelRequests";
 export * from "./menuItems";
+export * from "./appItems";

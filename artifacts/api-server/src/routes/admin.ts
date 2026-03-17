@@ -23,6 +23,7 @@ import {
   supportTicketsTable,
   modelRequestsTable,
   menuItemsTable,
+  appItemsTable,
 } from "@workspace/db";
 import { sendAnnouncementEmail, sendSupportReply } from "../lib/mailer.js";
 import { eq, desc, asc, count, sum, ilike, and, sql, gte, or, inArray } from "drizzle-orm";
@@ -1002,6 +1003,65 @@ router.get("/admin/model-requests", async (_req, res): Promise<void> => {
     .leftJoin(usersTable, eq(modelRequestsTable.userId, usersTable.id))
     .orderBy(desc(modelRequestsTable.createdAt));
   res.json(requests.map(r => ({ ...r.req, userName: r.user?.name, userEmail: r.user?.email })));
+});
+
+/* ── アプリ管理 ───────────────────────────────────────── */
+router.get("/admin/app-items", async (_req, res): Promise<void> => {
+  const items = await db
+    .select()
+    .from(appItemsTable)
+    .orderBy(asc(appItemsTable.sortOrder), desc(appItemsTable.createdAt));
+  res.json(items);
+});
+
+router.post("/admin/app-items", async (req, res): Promise<void> => {
+  const { name, slug, category, description, longDescription, url, iconBase64, tags, isFeatured, isPublished, sortOrder } = req.body;
+  if (!name?.trim()) { res.status(400).json({ error: "名前は必須です" }); return; }
+  const rawSlug = (slug?.trim() || name.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "")) || `app-${Date.now()}`;
+  const [created] = await db.insert(appItemsTable).values({
+    name: name.trim(),
+    slug: rawSlug,
+    category: category || "app",
+    description: description?.trim() || null,
+    longDescription: longDescription?.trim() || null,
+    url: url?.trim() || null,
+    iconBase64: iconBase64 || null,
+    tags: tags?.trim() || null,
+    isFeatured: isFeatured === true,
+    isPublished: isPublished === true,
+    sortOrder: parseInt(sortOrder ?? "0") || 0,
+  }).returning();
+  res.status(201).json(created);
+});
+
+router.patch("/admin/app-items/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id);
+  const { name, slug, category, description, longDescription, url, iconBase64, tags, isFeatured, isPublished, sortOrder } = req.body;
+  const [updated] = await db
+    .update(appItemsTable)
+    .set({
+      ...(name !== undefined && { name: name.trim() }),
+      ...(slug !== undefined && { slug: slug.trim() }),
+      ...(category !== undefined && { category }),
+      ...(description !== undefined && { description: description?.trim() || null }),
+      ...(longDescription !== undefined && { longDescription: longDescription?.trim() || null }),
+      ...(url !== undefined && { url: url?.trim() || null }),
+      ...(iconBase64 !== undefined && { iconBase64 }),
+      ...(tags !== undefined && { tags: tags?.trim() || null }),
+      ...(isFeatured !== undefined && { isFeatured }),
+      ...(isPublished !== undefined && { isPublished }),
+      ...(sortOrder !== undefined && { sortOrder: parseInt(sortOrder) || 0 }),
+    })
+    .where(eq(appItemsTable.id, id))
+    .returning();
+  if (!updated) { res.status(404).json({ error: "Not found" }); return; }
+  res.json(updated);
+});
+
+router.delete("/admin/app-items/:id", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id);
+  await db.delete(appItemsTable).where(eq(appItemsTable.id, id));
+  res.json({ ok: true });
 });
 
 /* ── メニュー管理 ─────────────────────────────────────── */
