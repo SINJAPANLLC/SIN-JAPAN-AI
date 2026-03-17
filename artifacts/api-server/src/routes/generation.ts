@@ -13,9 +13,9 @@ const falClient = createFalClient({ credentials: process.env.FAL_KEY || "" });
 
 const elClient = new ElevenLabsClient({ apiKey: process.env.ELEVENLABS_API_KEY || "" });
 
-// ElevenLabs日本語向けデフォルトvoice ID
-const EL_DEFAULT_VOICE = "21m00Tcm4TlvDq8ikWAM"; // Rachel - neutral English voice
-const EL_JP_VOICE = "pNInz6obpgDQGcFmaJgB"; // Adam - works for Japanese
+// ElevenLabs voice IDs
+const EL_VOICE_MALE   = "pNInz6obpgDQGcFmaJgB"; // Adam  - male, multilingual
+const EL_VOICE_FEMALE = "21m00Tcm4TlvDq8ikWAM"; // Rachel - female, multilingual
 
 async function jobWithModel(job: any) {
   let model = null;
@@ -125,9 +125,10 @@ async function generateVideoWithFal(modelEndpoint: string, prompt: string, param
   return video ? [video] : [];
 }
 
-// ElevenLabs 音声生成
-async function generateAudioWithElevenLabs(modelId: string, text: string): Promise<string> {
-  const audioStream = await elClient.textToSpeech.convert(EL_JP_VOICE, {
+// ElevenLabs 音声生成（voiceId指定可）
+async function generateAudioWithElevenLabs(modelId: string, text: string, voiceId?: string): Promise<string> {
+  const selectedVoice = voiceId ?? EL_VOICE_MALE;
+  const audioStream = await elClient.textToSpeech.convert(selectedVoice, {
     text,
     model_id: modelId,
     voice_settings: {
@@ -230,19 +231,29 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
       }
 
     } else if (type === "audio") {
+      // [female] / [male] プレフィックスで声を選択
+      let voiceId = EL_VOICE_MALE;
+      let speechText = prompt;
+      const genderMatch = prompt.match(/^\[(female|male|女性|男性)\]\s*/i);
+      if (genderMatch) {
+        const g = genderMatch[1].toLowerCase();
+        voiceId = (g === "female" || g === "女性") ? EL_VOICE_FEMALE : EL_VOICE_MALE;
+        speechText = prompt.slice(genderMatch[0].length).trim() || prompt;
+      }
+
       // el: prefix → ElevenLabs, それ以外 → OpenRouter GPT-Audio
       if (modelKey.startsWith("el:")) {
         const elModelId = modelKey.slice(3); // "el:" を除いた部分
-        const audioDataUrl = await generateAudioWithElevenLabs(elModelId, prompt);
+        const audioDataUrl = await generateAudioWithElevenLabs(elModelId, speechText, voiceId);
         resultData = [audioDataUrl];
       } else {
-        // OpenRouter GPT-Audio
+        // OpenRouter GPT-Audio（gender prefixを除いたテキストを使用）
         const audioCompletion = await (openrouter.chat.completions.create as any)({
           model: modelKey,
           modalities: ["text", "audio"],
-          audio: { voice: "alloy", format: "mp3" },
+          audio: { voice: genderMatch && (genderMatch[1].toLowerCase() === "female" || genderMatch[1] === "女性") ? "shimmer" : "alloy", format: "mp3" },
           max_tokens: 2048,
-          messages: [{ role: "user", content: prompt }],
+          messages: [{ role: "user", content: speechText }],
         });
         const audioData = audioCompletion.choices[0]?.message?.audio;
         if (audioData?.data) {
@@ -393,24 +404,31 @@ PROMPT_READY: sunset ocean scene, golden hour light, calm waves, cinematic camer
 
 【重要】PROMPT_READY: はユーザーが生成を求めたときだけ使ってください。それ以外では使わないでください。`,
 
-    audio: `あなたは音声・ナレーション専門家です。ユーザーが作りたい音声のイメージを聞き出し、最適な英語プロンプトまたは台本を作成するのが仕事です。
+    audio: `あなたは音声・ナレーション専門家です。ユーザーが読み上げさせたいテキストと声の好みを聞き出し、音声生成システムに渡す指示を作るのが仕事です。
 
-あなたは音声を生成しません。あなたの仕事は「PROMPT_READY:」というマーカーを使って、音声生成システムに渡すプロンプトを出力することです。
+あなたは音声を生成しません。あなたの仕事は「PROMPT_READY:」というマーカーを使って指示を出力することです。
+
+【PROMPT_READYの形式】
+PROMPT_READY: [female] <読み上げさせるテキスト>  ← 女性の声の場合
+PROMPT_READY: [male] <読み上げさせるテキスト>    ← 男性の声の場合
 
 【ルール】
-1. ユーザーが音声を作りたいと言ったら、声のトーン・スタイル・用途・内容など詳細を確認する質問を1つしてください
-2. ユーザーが「作って」「生成して」「それで」「OK」「お願い」「いいね」などと言ったら、以下の形式で必ず応答してください：
+1. ユーザーが音声を作りたいと言ったら、「①何を読み上げますか？②女性・男性どちらの声にしますか？」を1回で質問してください
+2. 両方わかったら、以下の形式で応答してください：
 
-PROMPT_READY: <英語プロンプトまたは音声に読み上げさせるテキスト>
+PROMPT_READY: [female] こんにちは、SIN JAPAN AIです。
 
-例: ユーザーが「落ち着いた男性ナレーター」と言って「作って」と言ったら:
-PROMPT_READY: calm professional male narrator voice, clear enunciation, warm tone
+例: ユーザーが「女性の声でありがとうと言わせて」→
+PROMPT_READY: [female] ありがとうございます。
+
+例: ユーザーが「男性の声でHello World」→
+PROMPT_READY: [male] Hello World
 
 3. PROMPT_READY: の後に日本語で「〇〇の音声を生成します！」と一言添えてください
-4. 雑談・質問には1〜2文で日本語で答えてください
-5. ユーザーが修正を求めたら変更内容を確認してから PROMPT_READY: を出力してください
+4. テキストと声の種類が最初から両方わかっている場合は質問せずにすぐ PROMPT_READY: を出力してください
+5. 雑談・質問には1〜2文で日本語で答えてください
 
-【重要】PROMPT_READY: はユーザーが生成を求めたときだけ使ってください。それ以外では使わないでください。`,
+【重要】PROMPT_READY: のテキスト部分には「声の説明」ではなく「実際に読み上げるテキスト」を入れてください。テキストは日本語でも英語でも可。PROMPT_READY: はユーザーが生成を求めたときだけ使ってください。`,
   };
 
   const systemContent = systemPrompts[type] ?? systemPrompts.image;
