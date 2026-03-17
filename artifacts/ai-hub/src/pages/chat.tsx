@@ -340,7 +340,7 @@ export default function Chat() {
                   onClick={toggleHistory}
                   className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-black/8 transition-colors mb-0.5 flex-shrink-0"
                 >
-                  <span className="text-[10px] font-bold text-black/50 uppercase tracking-wider">あなたのチャット</span>
+                  <span className="text-[10px] font-bold text-black/50 uppercase tracking-wider">チャット履歴</span>
                   <ChevronDown
                     className="w-4 h-4 text-black/50"
                     style={{ transform: historyOpen ? "rotate(0deg)" : "rotate(-90deg)", transition: "transform 0.2s" }}
