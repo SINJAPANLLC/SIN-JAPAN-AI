@@ -19,6 +19,7 @@ export interface AuthContextType {
   logout: () => Promise<void>;
   loginWithToken: (token: string) => Promise<void>;
   isAuthenticated: boolean;
+  refetchUser: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -110,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         logout: handleLogout,
         loginWithToken: handleLoginWithToken,
         isAuthenticated,
+        refetchUser: async () => { await refetch(); },
       }}
     >
       {children}

@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 
 export default function Profile() {
-  const { user } = useAuth();
+  const { user, refetchUser } = useAuth();
   const { toast } = useToast();
   const updateProfileMutation = useUpdateUserProfile();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -22,6 +22,7 @@ export default function Profile() {
       await updateProfileMutation.mutateAsync({
         data: { name, avatarUrl: avatarUrl || null }
       });
+      await refetchUser();
       toast({ title: "プロフィールを更新しました" });
     } catch {
       toast({ title: "更新に失敗しました", variant: "destructive" });
