@@ -13,14 +13,13 @@ function resizeImageToDataUrl(file: File, maxPx = 256): Promise<string> {
     reader.onload = (e) => {
       const img = new Image();
       img.onload = () => {
-        const size = Math.min(img.width, img.height, maxPx);
+        const scale = Math.min(1, maxPx / img.width, maxPx / img.height);
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
         const canvas = document.createElement("canvas");
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext("2d")!;
-        const sx = (img.width - size) / 2;
-        const sy = (img.height - size) / 2;
-        ctx.drawImage(img, sx, sy, size, size, 0, 0, size, size);
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d")!.drawImage(img, 0, 0, w, h);
         resolve(canvas.toDataURL("image/jpeg", 0.85));
       };
       img.onerror = reject;
