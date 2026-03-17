@@ -107,12 +107,9 @@ export default function ImageGen() {
   });
   const [isRecording, setIsRecording]     = useState(false);
   const [showWelcome, setShowWelcome]     = useState(true);
-  const [sessionStartTime, setSessionStartTime] = useState<number>(() => Date.now());
+  /* 現在のセッションID（chat.tsxのconversationIdに相当） */
+  const [currentSessionId, setCurrentSessionId] = useState<string>(() => String(Date.now()));
   const hasSubmittedRef = useRef(false);
-  /* セッション境界（「新しい画像」を押した時刻）のリスト */
-  const [sessionBounds, setSessionBounds] = useState<number[]>(() => {
-    try { return JSON.parse(localStorage.getItem("image_session_bounds") || "[]"); } catch { return []; }
-  });
 
   /* ── Refs ── */
   const scrollRef    = useRef<HTMLDivElement>(null);
@@ -135,37 +132,28 @@ export default function ImageGen() {
     ? imageModels.filter(m => m.name.toLowerCase().includes(modelSearch.toLowerCase()))
     : imageModels;
 
-  /* セッション単位でグループ化（現在のセッションは除く） */
+  /* jobIDからセッションIDを取得するユーティリティ */
+  const getJobSession = (jobId: number): string => {
+    try { return localStorage.getItem(`imgJob_ses_${jobId}`) || `solo_${jobId}`; } catch { return `solo_${jobId}`; }
+  };
+
+  /* 過去セッションをグループ化（currentSessionId以外） */
   const sidebarSessions = (() => {
-    // 過去のjob（現セッション以前）
-    const pastJobs = imageJobs
-      .filter(j => new Date(j.createdAt).getTime() < sessionStartTime)
-      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    // currentSessionId以外のjob
+    const pastJobs = imageJobs.filter(j => getJobSession(j.id) !== currentSessionId);
 
-    // セッション境界がない場合は従来通り1件ずつ（各jobが1エントリ）
-    const bounds = sessionBounds.filter(b => b < sessionStartTime).sort((a, b) => a - b);
-    let groups: { startTime: number; endTime: number; jobs: typeof imageJobs }[] = [];
-
-    if (bounds.length === 0) {
-      // 境界なし → 各jobを独立したセッションとして表示
-      groups = pastJobs.map(job => ({
-        startTime: new Date(job.createdAt).getTime(),
-        endTime:   new Date(job.createdAt).getTime() + 1,
-        jobs:      [job],
-      }));
-    } else {
-      // 境界あり → 境界でグループ化
-      const allBounds = [0, ...bounds, sessionStartTime];
-      for (let i = 0; i < allBounds.length - 1; i++) {
-        const start = allBounds[i];
-        const end   = allBounds[i + 1];
-        const jobs  = pastJobs.filter(j => {
-          const t = new Date(j.createdAt).getTime();
-          return t >= start && t < end;
-        });
-        if (jobs.length > 0) groups.push({ startTime: start, endTime: end, jobs });
-      }
+    // セッションIDでグループ化
+    const sessionMap = new Map<string, typeof imageJobs>();
+    for (const job of pastJobs) {
+      const sid = getJobSession(job.id);
+      if (!sessionMap.has(sid)) sessionMap.set(sid, []);
+      sessionMap.get(sid)!.push(job);
     }
+
+    let groups = Array.from(sessionMap.entries()).map(([sid, jobs]) => ({
+      sessionId: sid,
+      jobs: jobs.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
+    }));
 
     // 検索フィルタ
     if (histSearch.trim()) {
@@ -174,17 +162,19 @@ export default function ImageGen() {
       ));
     }
 
-    // ピン留めを上に、他は新しい順
+    // ピン留めを上に、他は新しい順（最新jobのcreatedAtで判定）
     return groups.sort((a, b) => {
       const ap = pinnedJobIds.has(a.jobs[0].id) ? 0 : 1;
       const bp = pinnedJobIds.has(b.jobs[0].id) ? 0 : 1;
       if (ap !== bp) return ap - bp;
-      return b.startTime - a.startTime;
+      const at = new Date(a.jobs[a.jobs.length - 1].createdAt).getTime();
+      const bt = new Date(b.jobs[b.jobs.length - 1].createdAt).getTime();
+      return bt - at;
     });
   })();
 
-  /* ページロード/新しい画像クリック以降に生成したjobsのみ表示 */
-  const sessionJobs = imageJobs.filter(j => new Date(j.createdAt).getTime() >= sessionStartTime);
+  /* 現在のセッションのjob */
+  const sessionJobs = imageJobs.filter(j => getJobSession(j.id) === currentSessionId);
 
   /* セッション内のjobがある/送信済み/生成中 → 会話ビュー */
   useEffect(() => {
@@ -246,17 +236,21 @@ export default function ImageGen() {
     if (!prompt.trim() || !selectedModelId || generateMutation.isPending) return;
     const p = prompt.trim();
     setPrompt("");
-    hasSubmittedRef.current = true;   // ウェルカム画面が戻らないようにフラグを立てる
+    hasSubmittedRef.current = true;
     setShowWelcome(false);
     if (textareaRef.current) textareaRef.current.style.height = "24px";
     try {
-      await generateMutation.mutateAsync({
+      const job = await generateMutation.mutateAsync({
         data: {
           type: "image",
           aiModelId: parseInt(selectedModelId, 10),
           prompt: p,
         } as any,
-      });
+      }) as any;
+      /* jobとセッションIDを紐付けて保存 */
+      if (job?.id) {
+        try { localStorage.setItem(`imgJob_ses_${job.id}`, currentSessionId); } catch {}
+      }
       queryClient.invalidateQueries({ queryKey: getListGenerationJobsQueryKey({ type: "image" }) });
     } catch (err) {
       console.error(err);
@@ -419,14 +413,7 @@ export default function ImageGen() {
                     setPrompt("");
                     hasSubmittedRef.current = false;
                     setShowWelcome(true);
-                    const now = Date.now();
-                    // 現在のセッション起点を過去セッション境界として保存
-                    setSessionBounds(prev => {
-                      const next = [...prev.filter(b => b !== sessionStartTime), sessionStartTime];
-                      try { localStorage.setItem("image_session_bounds", JSON.stringify(next)); } catch {}
-                      return next;
-                    });
-                    setSessionStartTime(now);
+                    setCurrentSessionId(String(Date.now()));
                     setTimeout(() => textareaRef.current?.focus(), 50);
                   }}
                   className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-black/70 hover:text-black hover:bg-black/6 transition-colors font-medium"
@@ -495,7 +482,7 @@ export default function ImageGen() {
                         const title = customTitles[firstJob.id] || firstJob.prompt;
                         const count = session.jobs.length;
                         return (
-                          <div key={session.startTime} className="relative group">
+                          <div key={session.sessionId} className="relative group">
                             {isRenaming ? (
                               <form
                                 onSubmit={e => { e.preventDefault(); saveRename(firstJob.id); }}
@@ -522,7 +509,7 @@ export default function ImageGen() {
                                   setJobMenuId(null);
                                   hasSubmittedRef.current = true;
                                   setShowWelcome(false);
-                                  setSessionStartTime(session.startTime);
+                                  setCurrentSessionId(session.sessionId);
                                 }}
                                 className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors text-black/55 hover:text-black hover:bg-black/6 pr-8"
                               >
@@ -581,12 +568,6 @@ export default function ImageGen() {
                                     onClick={async () => {
                                       setJobMenuId(null);
                                       for (const j of session.jobs) await deleteJob(j.id);
-                                      /* セッション境界も削除 */
-                                      setSessionBounds(prev => {
-                                        const next = prev.filter(b => b !== session.startTime);
-                                        try { localStorage.setItem("image_session_bounds", JSON.stringify(next)); } catch {}
-                                        return next;
-                                      });
                                     }}
                                     className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-red-500 hover:text-red-600 hover:bg-red-50 transition-colors"
                                   >
