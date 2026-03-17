@@ -3,6 +3,7 @@ import { Link, useLocation, useSearch } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkBreaks from "remark-breaks";
 import type { Components } from "react-markdown";
 import { format } from "date-fns";
 import { ja } from "date-fns/locale";
@@ -840,7 +841,7 @@ export default function Chat() {
                         <span className="text-xs text-black/25">{format(new Date(msg.createdAt), "H:mm", { locale: ja })}</span>
                       </div>
                       <div className="select-text min-w-0 w-full">
-                        <ReactMarkdown remarkPlugins={[remarkGfm]} components={mdComponents}>
+                        <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} components={mdComponents}>
                           {msg.content}
                         </ReactMarkdown>
                       </div>
