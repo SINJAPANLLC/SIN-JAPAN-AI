@@ -138,13 +138,13 @@ function AppIcon({ model }: { model: any }) {
   );
 }
 
-function CompanyColumn({ company, models, modelHref }: { company: string; models: any[]; modelHref: (m: any) => string }) {
+function CompanyRow({ company, models, modelHref }: { company: string; models: any[]; modelHref: (m: any) => string }) {
   const logoSrc = getCompanyLogo(models);
 
   return (
-    <div className="flex-shrink-0 flex flex-col gap-3 min-w-[72px]">
-      <div className="flex flex-col items-center gap-1.5">
-        <div className="w-6 h-6 rounded-lg overflow-hidden border border-black/8 bg-white flex-shrink-0">
+    <div className="mb-5">
+      <div className="flex items-center gap-2 mb-3">
+        <div className="w-5 h-5 rounded-md overflow-hidden border border-black/8 bg-white flex-shrink-0">
           <img
             src={logoSrc}
             alt={company}
@@ -152,13 +152,13 @@ function CompanyColumn({ company, models, modelHref }: { company: string; models
             onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
           />
         </div>
-        <span className="text-[10px] font-semibold text-black/40 tracking-wide text-center leading-tight whitespace-nowrap">{company}</span>
+        <span className="text-xs font-semibold text-black/50 tracking-wide">{company}</span>
       </div>
-      <div className="flex flex-col gap-3">
+      <div className="flex gap-4 overflow-x-auto pb-1 no-scrollbar -mx-1 px-1">
         {models.map((model) => (
           <Link key={model.id} href={modelHref(model)}>
-            <div className="flex flex-col items-center gap-1 w-[68px] cursor-pointer group">
-              <div className="w-[68px] h-[68px] rounded-[16px] overflow-hidden border border-black/8 group-hover:scale-105 transition-transform duration-200 shadow-sm bg-white">
+            <div className="flex flex-col items-center gap-1.5 w-[60px] flex-shrink-0 cursor-pointer group">
+              <div className="w-[60px] h-[60px] rounded-[14px] overflow-hidden border border-black/8 group-hover:scale-105 transition-transform duration-200 shadow-sm bg-white">
                 <AppIcon model={model} />
               </div>
               <span className="text-[10px] text-center text-black/50 line-clamp-2 leading-tight w-full group-hover:text-black transition-colors">
@@ -411,9 +411,9 @@ function LandingPage() {
                     </Link>
                   </div>
 
-                  <div className="flex gap-6 overflow-x-auto pb-3 no-scrollbar -mx-1 px-1">
+                  <div className="space-y-1">
                     {sortedCompanies.map((company) => (
-                      <CompanyColumn
+                      <CompanyRow
                         key={company}
                         company={company}
                         models={groups[company]}
