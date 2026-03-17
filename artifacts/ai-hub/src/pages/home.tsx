@@ -140,10 +140,6 @@ function AppIcon({ model }: { model: any }) {
 
 function CompanyBlock({ company, models, modelHref }: { company: string; models: any[]; modelHref: (m: any) => string }) {
   const logoSrc = getCompanyLogo(models);
-  const rows: any[][] = [];
-  for (let i = 0; i < models.length; i += 2) {
-    rows.push(models.slice(i, i + 2));
-  }
 
   return (
     <div className="flex-shrink-0 flex flex-col gap-2.5">
@@ -159,21 +155,17 @@ function CompanyBlock({ company, models, modelHref }: { company: string; models:
         <span className="text-[10px] font-semibold text-black/40 whitespace-nowrap">{company}</span>
       </div>
       <div className="flex gap-2">
-        {rows.map((pair, i) => (
-          <div key={i} className="flex flex-col gap-2">
-            {pair.map((model) => (
-              <Link key={model.id} href={modelHref(model)}>
-                <div className="flex flex-col items-center gap-1 w-[56px] cursor-pointer group">
-                  <div className="w-[56px] h-[56px] rounded-[13px] overflow-hidden border border-black/8 group-hover:scale-105 transition-transform duration-200 shadow-sm bg-white">
-                    <AppIcon model={model} />
-                  </div>
-                  <span className="text-[9px] text-center text-black/45 line-clamp-2 leading-tight w-full group-hover:text-black transition-colors">
-                    {model.name}
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
+        {models.map((model) => (
+          <Link key={model.id} href={modelHref(model)}>
+            <div className="flex flex-col items-center gap-1 w-[56px] flex-shrink-0 cursor-pointer group">
+              <div className="w-[56px] h-[56px] rounded-[13px] overflow-hidden border border-black/8 group-hover:scale-105 transition-transform duration-200 shadow-sm bg-white">
+                <AppIcon model={model} />
+              </div>
+              <span className="text-[9px] text-center text-black/45 line-clamp-2 leading-tight w-full group-hover:text-black transition-colors">
+                {model.name}
+              </span>
+            </div>
+          </Link>
         ))}
       </div>
     </div>
