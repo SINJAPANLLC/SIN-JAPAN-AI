@@ -509,7 +509,7 @@ export default function Chat() {
                                     : "text-black/55 hover:text-black hover:bg-black/6"
                                 }`}
                               >
-                                {convo.isPinned && <Pin className="w-3 h-3 flex-shrink-0 opacity-40" />}
+                                {convo.isPinned && <Pin className="w-3 h-3 flex-shrink-0 text-black" />}
                                 <span className="truncate flex-1">{convo.title || "無題のチャット"}</span>
                               </button>
                             )}
