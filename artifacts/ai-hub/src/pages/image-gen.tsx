@@ -455,7 +455,12 @@ export default function ImageGen() {
                               </form>
                             ) : (
                               <button
-                                onClick={() => { setJobMenuId(null); setShowWelcome(false); }}
+                                onClick={() => {
+                                  setJobMenuId(null);
+                                  setShowWelcome(false);
+                                  /* そのjobとそれ以降が会話ビューに表示されるようセッション起点を設定 */
+                                  setSessionStartTime(new Date(job.createdAt).getTime() - 1);
+                                }}
                                 className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors text-black/55 hover:text-black hover:bg-black/6"
                               >
                                 {pinnedJobIds.has(job.id) && <Pin className="w-3 h-3 flex-shrink-0 text-black" />}
