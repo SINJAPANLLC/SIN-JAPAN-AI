@@ -94,7 +94,7 @@ export default function ImageGen() {
   const toggleHistory = () => setHistoryOpen(v => { const n = !v; try { localStorage.setItem("sb_history", n ? "1" : "0"); } catch {} return n; });
   const [showUserMenu, setShowUserMenu]   = useState(false);
   const [histSearch, setHistSearch]       = useState("");
-  const [previewJob, setPreviewJob]       = useState<number | null>(null);
+  const [lightboxUrl, setLightboxUrl]     = useState<string | null>(null);
   const [jobMenuId, setJobMenuId]         = useState<number | null>(null);
   const [renamingJobId, setRenamingJobId] = useState<number | null>(null);
   const [renameText, setRenameText]       = useState("");
@@ -140,9 +140,10 @@ export default function ImageGen() {
     });
   })();
 
-  /* 履歴が空ならウェルカム画面に固定 */
+  /* 履歴がある場合は会話ビューに切替、ない場合はウェルカム */
   useEffect(() => {
-    if (imageJobs.length === 0 && !generateMutation.isPending) setShowWelcome(true);
+    if (imageJobs.length > 0) setShowWelcome(false);
+    else if (!generateMutation.isPending) setShowWelcome(true);
   }, [imageJobs.length, generateMutation.isPending]);
   const badge = roleBadge(user?.role);
   const isMobile = useIsMobile();
@@ -226,7 +227,6 @@ export default function ImageGen() {
     try {
       await fetch(`${import.meta.env.BASE_URL}api/generation/${id}`, { method: "DELETE", credentials: "include" });
       queryClient.invalidateQueries({ queryKey: getListGenerationJobsQueryKey({ type: "image" }) });
-      if (previewJob === id) setPreviewJob(null);
     } catch (err) { console.error(err); }
   };
 
@@ -450,12 +450,8 @@ export default function ImageGen() {
                               </form>
                             ) : (
                               <button
-                                onClick={() => { setJobMenuId(null); setShowWelcome(false); setPreviewJob(previewJob === job.id ? null : job.id); }}
-                                className={`w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors ${
-                                  previewJob === job.id
-                                    ? "bg-black/10 text-black font-medium"
-                                    : "text-black/55 hover:text-black hover:bg-black/6"
-                                }`}
+                                onClick={() => { setJobMenuId(null); setShowWelcome(false); }}
+                                className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors text-black/55 hover:text-black hover:bg-black/6"
                               >
                                 {pinnedJobIds.has(job.id) && <Pin className="w-3 h-3 flex-shrink-0 text-black" />}
                                 {job.resultUrls?.[0] ? (
@@ -710,23 +706,21 @@ export default function ImageGen() {
                                 ))}
                               </div>
                             ) : job.status === "failed" ? (
-                              <div className="bg-red-50 border border-red-100 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-red-500 max-w-xs">
-                                <div className="font-medium mb-1">生成に失敗しました</div>
-                                {job.errorMessage && (
-                                  <div className="text-red-400 text-xs leading-relaxed">{job.errorMessage}</div>
-                                )}
+                              <div className="flex items-center gap-2 py-2 text-sm text-red-400">
+                                <X className="w-3.5 h-3.5 flex-shrink-0" />
+                                生成に失敗しました
                               </div>
                             ) : job.resultUrls?.[0] ? (
                               (job.resultUrls[0].startsWith("http") || job.resultUrls[0].startsWith("data:image")) ? (
                                 <div className="space-y-2">
                                   <div
                                     className="relative group cursor-pointer rounded-2xl overflow-hidden border border-black/8 inline-block"
-                                    onClick={() => setPreviewJob(previewJob === job.id ? null : job.id)}
+                                    onClick={() => setLightboxUrl(job.resultUrls![0])}
                                   >
                                     <img
                                       src={job.resultUrls[0]}
                                       alt={job.prompt}
-                                      className="max-w-[300px] max-h-[300px] object-cover block"
+                                      className="max-w-[320px] max-h-[320px] object-cover block"
                                     />
                                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
                                       <ZoomIn className="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -805,71 +799,51 @@ export default function ImageGen() {
             )}
           </div>
 
-          {/* ── 右パネル：プレビュー（サイドに表示） ── */}
-          <AnimatePresence>
-            {previewJob && imageJobs.find(j => j.id === previewJob)?.resultUrls?.[0] && (
-              <motion.div
-                initial={{ width: 0, opacity: 0 }}
-                animate={{ width: 320, opacity: 1 }}
-                exit={{ width: 0, opacity: 0 }}
-                transition={{ type: "spring", damping: 25, stiffness: 200 }}
-                className="border-l border-black/6 flex flex-col flex-shrink-0 overflow-hidden bg-white"
-              >
-                {(() => {
-                  const job = imageJobs.find(j => j.id === previewJob)!;
-                  return (
-                    <>
-                      <div className="flex items-center justify-between px-4 py-3 border-b border-black/6">
-                        <span className="text-xs font-medium text-black/50">プレビュー</span>
-                        <button
-                          onClick={() => setPreviewJob(null)}
-                          className="w-6 h-6 rounded-md flex items-center justify-center text-black/30 hover:text-black hover:bg-black/5 transition-colors"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                      <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
-                        {(job.resultUrls![0].startsWith("http") || job.resultUrls![0].startsWith("data:image")) ? (
-                          <>
-                            <img
-                              src={job.resultUrls![0]}
-                              alt={job.prompt}
-                              className="w-full rounded-xl border border-black/8 object-cover"
-                            />
-                            <div className="space-y-2">
-                              <p className="text-xs text-black/50 leading-relaxed">{job.prompt}</p>
-                              <div className="text-xs text-black/30">
-                                {format(new Date(job.createdAt), "M月d日 HH:mm", { locale: ja })}
-                              </div>
-                              <a
-                                href={job.resultUrls![0]}
-                                download
-                                className="flex items-center justify-center gap-1.5 w-full text-xs bg-black text-white py-2 rounded-lg hover:bg-black/80 transition-colors"
-                              >
-                                <Download className="w-3.5 h-3.5" /> ダウンロード
-                              </a>
-                            </div>
-                          </>
-                        ) : (
-                          <div className="space-y-2">
-                            <p className="text-xs font-medium text-black/50">{job.prompt}</p>
-                            <div className="text-xs text-black/30 mb-2">
-                              {format(new Date(job.createdAt), "M月d日 HH:mm", { locale: ja })}
-                            </div>
-                            <div className="text-sm text-black/80 whitespace-pre-wrap leading-relaxed bg-black/5 rounded-xl p-3">
-                              {job.resultUrls![0]}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </>
-                  );
-                })()}
-              </motion.div>
-            )}
-          </AnimatePresence>
         </div>
       </div>
+
+      {/* ── ライトボックス ── */}
+      <AnimatePresence>
+        {lightboxUrl && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+            onClick={() => setLightboxUrl(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="relative max-w-4xl max-h-full"
+              onClick={e => e.stopPropagation()}
+            >
+              <img
+                src={lightboxUrl}
+                alt=""
+                className="max-w-full max-h-[85vh] rounded-2xl object-contain shadow-2xl"
+              />
+              <div className="absolute top-3 right-3 flex items-center gap-2">
+                <a
+                  href={lightboxUrl}
+                  download
+                  className="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+                  onClick={e => e.stopPropagation()}
+                >
+                  <Download className="w-4 h-4" />
+                </a>
+                <button
+                  onClick={() => setLightboxUrl(null)}
+                  className="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
