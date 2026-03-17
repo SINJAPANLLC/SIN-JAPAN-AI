@@ -137,10 +137,10 @@ export default function ImageGen() {
     try { return localStorage.getItem(`imgJob_ses_${jobId}`) || `solo_${jobId}`; } catch { return `solo_${jobId}`; }
   };
 
-  /* 過去セッションをグループ化（currentSessionId以外） */
+  /* 全セッションをグループ化（chat.tsx と同様にアクティブも含めて全件表示） */
   const sidebarSessions = (() => {
-    // currentSessionId以外のjob
-    const pastJobs = imageJobs.filter(j => getJobSession(j.id) !== currentSessionId);
+    // 全job（currentSessionIdも含む）
+    const pastJobs = imageJobs;
 
     // セッションIDでグループ化
     const sessionMap = new Map<string, typeof imageJobs>();
@@ -475,12 +475,13 @@ export default function ImageGen() {
                       </div>
                     ) : (
                       sidebarSessions.map(session => {
-                        const firstJob = session.jobs[session.jobs.length - 1]; /* 最古 = 最初のプロンプト */
+                        const firstJob = session.jobs[0]; /* 最古 = 最初のプロンプト */
                         const thumbJob = session.jobs.slice().reverse().find(j => j.resultUrls?.[0]);
                         const isMenuOpen = jobMenuId === firstJob.id;
                         const isRenaming = renamingJobId === firstJob.id;
                         const title = customTitles[firstJob.id] || firstJob.prompt;
                         const count = session.jobs.length;
+                        const isActive = session.sessionId === currentSessionId;
                         return (
                           <div key={session.sessionId} className="relative group">
                             {isRenaming ? (
@@ -511,7 +512,7 @@ export default function ImageGen() {
                                   setShowWelcome(false);
                                   setCurrentSessionId(session.sessionId);
                                 }}
-                                className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors text-black/55 hover:text-black hover:bg-black/6 pr-8"
+                                className={`w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors pr-8 ${isActive ? "bg-black/8 text-black" : "text-black/55 hover:text-black hover:bg-black/6"}`}
                               >
                                 {pinnedJobIds.has(firstJob.id) && <Pin className="w-3 h-3 flex-shrink-0 text-black" />}
                                 {thumbJob?.resultUrls?.[0] ? (
