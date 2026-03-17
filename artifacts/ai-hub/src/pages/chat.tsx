@@ -668,7 +668,7 @@ export default function Chat() {
                           </AvatarFallback>
                         </Avatar>
                       </div>
-                      <div className="text-sm text-black/80 text-right leading-relaxed select-text">
+                      <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm bg-black/8 text-black/80 leading-relaxed select-text">
                         {msg.content.split("\n").map((line, i) => (
                           <p key={i} className="mb-0.5 last:mb-0">{line || "\u00A0"}</p>
                         ))}
