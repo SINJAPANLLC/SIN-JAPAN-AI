@@ -13,6 +13,7 @@ export const modelRequestsTable = pgTable("model_requests", {
   apiEndpoint: text("api_endpoint"),
   externalApiKey: text("external_api_key"),
   providerCostInfo: text("provider_cost_info"),
+  modelIconBase64: text("model_icon_base64"),
   status: text("status", { enum: ["pending", "approved", "rejected"] }).notNull().default("pending"),
   adminNote: text("admin_note"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

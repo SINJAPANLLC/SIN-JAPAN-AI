@@ -19,6 +19,7 @@ interface ModelRequest {
   usageType: "personal" | "commercial" | null;
   estimatedMonthlyRequests: string | null;
   externalApiKey: string | null;
+  modelIconBase64: string | null;
   status: "pending" | "approved" | "rejected";
   adminNote: string | null;
   createdAt: string;
@@ -112,6 +113,14 @@ export default function AdminModelRequests() {
           {filtered.map(req => (
             <div key={req.id} className="bg-white border border-black/8 rounded-2xl p-5">
               <div className="flex items-start justify-between gap-4 mb-3">
+                <div className="flex items-start gap-3">
+                  {req.modelIconBase64 ? (
+                    <img src={req.modelIconBase64} alt={req.modelName} className="w-10 h-10 rounded-xl object-cover border border-black/8 flex-shrink-0 mt-0.5" />
+                  ) : req.requestType === "model_provider" ? (
+                    <div className="w-10 h-10 rounded-xl border border-black/8 bg-black/4 flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <span className="text-black/25 text-lg font-bold">{req.modelName.charAt(0).toUpperCase()}</span>
+                    </div>
+                  ) : null}
                 <div>
                   <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                     <p className="text-base font-semibold text-black">{req.modelName}</p>
@@ -129,6 +138,7 @@ export default function AdminModelRequests() {
                   <p className="text-xs text-black/40">
                     {req.userName} ({req.userEmail}) · {new Date(req.createdAt).toLocaleDateString("ja-JP")}
                   </p>
+                </div>
                 </div>
                 <StatusBadge status={req.status} />
               </div>

@@ -66,7 +66,7 @@ export default function Developer() {
 
   const [modelRequests, setModelRequests] = useState<ModelRequest[]>([]);
   const [showModelForm, setShowModelForm] = useState(false);
-  const [modelForm, setModelForm] = useState({ requestType: "new_model", modelName: "", providerName: "", usageType: "", estimatedMonthlyRequests: "", useCase: "", apiEndpoint: "", externalApiKey: "", providerCostInfo: "" });
+  const [modelForm, setModelForm] = useState({ requestType: "new_model", modelName: "", providerName: "", usageType: "", estimatedMonthlyRequests: "", useCase: "", apiEndpoint: "", externalApiKey: "", providerCostInfo: "", modelIconBase64: "" });
   const [submittingModel, setSubmittingModel] = useState(false);
   const [showModelHistory, setShowModelHistory] = useState(false);
 
@@ -111,7 +111,7 @@ export default function Developer() {
         return;
       }
       toast({ title: "モデル申請を受け付けました", description: "審査後にご連絡します" });
-      setModelForm({ requestType: "new_model", modelName: "", providerName: "", usageType: "", estimatedMonthlyRequests: "", useCase: "", apiEndpoint: "", externalApiKey: "", providerCostInfo: "" });
+      setModelForm({ requestType: "new_model", modelName: "", providerName: "", usageType: "", estimatedMonthlyRequests: "", useCase: "", apiEndpoint: "", externalApiKey: "", providerCostInfo: "", modelIconBase64: "" });
       setShowModelForm(false);
       setShowModelHistory(true);
       await fetchModelRequests();
@@ -488,16 +488,73 @@ export default function Developer() {
                         <p className="text-xs text-black/30 mt-1">安全に暗号化して保存します</p>
                       </div>
                       <div>
-                        <label className="block text-xs text-black/40 mb-1.5">希望APIコスト（1リクエストあたり） <span className="text-red-400">*</span></label>
-                        <input
-                          type="text"
-                          placeholder="例: $0.002 / 1K tokens、$0.01 / リクエスト など"
-                          value={modelForm.providerCostInfo}
-                          onChange={e => setModelForm(f => ({ ...f, providerCostInfo: e.target.value }))}
-                          required
-                          className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25"
-                        />
-                        <p className="text-xs text-black/30 mt-1">SIN JAPAN AIからお支払いする金額の目安</p>
+                        <label className="block text-xs text-black/40 mb-1.5">希望APIコスト（円換算・1リクエストあたり） <span className="text-red-400">*</span></label>
+                        <div className="flex gap-2 items-center">
+                          <span className="text-sm text-black/40 pl-1">¥</span>
+                          <input
+                            type="text"
+                            placeholder="例: 0.3円/1Kトークン、1円/リクエスト など"
+                            value={modelForm.providerCostInfo}
+                            onChange={e => setModelForm(f => ({ ...f, providerCostInfo: e.target.value }))}
+                            required
+                            className="flex-1 rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25"
+                          />
+                        </div>
+                        <p className="text-xs text-black/30 mt-1">SIN JAPAN AIからお支払いする金額の目安（円換算で記入ください）</p>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs text-black/40 mb-1.5">モデルアイコン（任意）</label>
+                        <div className="flex items-center gap-3">
+                          {modelForm.modelIconBase64 ? (
+                            <div className="relative">
+                              <img
+                                src={modelForm.modelIconBase64}
+                                alt="モデルアイコン"
+                                className="w-14 h-14 rounded-xl object-cover border border-black/10"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setModelForm(f => ({ ...f, modelIconBase64: "" }))}
+                                className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-black text-white rounded-full text-xs flex items-center justify-center hover:bg-black/70"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          ) : (
+                            <label className="w-14 h-14 rounded-xl border-2 border-dashed border-black/15 flex flex-col items-center justify-center cursor-pointer hover:border-black/30 transition-colors group">
+                              <span className="text-black/25 text-xs group-hover:text-black/40">
+                                <svg className="w-5 h-5 mx-auto mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                                画像
+                              </span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={e => {
+                                  const file = e.target.files?.[0];
+                                  if (!file) return;
+                                  if (file.size > 512 * 1024) {
+                                    alert("画像は512KB以下にしてください");
+                                    return;
+                                  }
+                                  const reader = new FileReader();
+                                  reader.onload = ev => {
+                                    setModelForm(f => ({ ...f, modelIconBase64: ev.target?.result as string }));
+                                  };
+                                  reader.readAsDataURL(file);
+                                }}
+                              />
+                            </label>
+                          )}
+                          <div className="text-xs text-black/35 space-y-0.5">
+                            <p>PNG / JPG / SVG</p>
+                            <p>推奨: 64×64px 以上</p>
+                            <p>最大: 512KB</p>
+                          </div>
+                        </div>
                       </div>
                       <div>
                         <label className="block text-xs text-black/40 mb-1.5">モデルの説明・特徴</label>
