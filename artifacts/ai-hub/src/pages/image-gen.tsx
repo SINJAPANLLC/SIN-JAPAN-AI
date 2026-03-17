@@ -107,7 +107,7 @@ export default function ImageGen() {
   });
   const [isRecording, setIsRecording]     = useState(false);
   const [showWelcome, setShowWelcome]     = useState(true);
-  const [sessionStartTime, setSessionStartTime] = useState<number>(0);
+  const [sessionStartTime, setSessionStartTime] = useState<number>(() => Date.now());
 
   /* ── Refs ── */
   const scrollRef    = useRef<HTMLDivElement>(null);
@@ -141,10 +141,8 @@ export default function ImageGen() {
     });
   })();
 
-  /* セッション内のjobsのみフィルタリング（sessionStartTime=0なら全件） */
-  const sessionJobs = sessionStartTime === 0
-    ? imageJobs
-    : imageJobs.filter(j => new Date(j.createdAt).getTime() >= sessionStartTime);
+  /* ページロード/新しい画像クリック以降に生成したjobsのみ表示 */
+  const sessionJobs = imageJobs.filter(j => new Date(j.createdAt).getTime() >= sessionStartTime);
 
   /* セッション内のjobがある場合は会話ビューに切替、ない場合はウェルカム */
   useEffect(() => {
