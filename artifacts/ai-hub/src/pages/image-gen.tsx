@@ -109,6 +109,10 @@ export default function ImageGen() {
   const [showWelcome, setShowWelcome]     = useState(true);
   const [sessionStartTime, setSessionStartTime] = useState<number>(() => Date.now());
   const hasSubmittedRef = useRef(false);
+  /* セッション境界（「新しい画像」を押した時刻）のリスト */
+  const [sessionBounds, setSessionBounds] = useState<number[]>(() => {
+    try { return JSON.parse(localStorage.getItem("image_session_bounds") || "[]"); } catch { return []; }
+  });
 
   /* ── Refs ── */
   const scrollRef    = useRef<HTMLDivElement>(null);
@@ -131,14 +135,29 @@ export default function ImageGen() {
     ? imageModels.filter(m => m.name.toLowerCase().includes(modelSearch.toLowerCase()))
     : imageModels;
 
-  const filteredHistory = (() => {
-    const base = histSearch.trim()
-      ? imageJobs.filter(j => (customTitles[j.id] || j.prompt).toLowerCase().includes(histSearch.toLowerCase()))
-      : imageJobs;
-    return [...base].sort((a, b) => {
-      const ap = pinnedJobIds.has(a.id) ? 0 : 1;
-      const bp = pinnedJobIds.has(b.id) ? 0 : 1;
-      return ap - bp;
+  /* セッション単位でグループ化（現在のセッションは除く） */
+  const sidebarSessions = (() => {
+    // 境界点：0, ...sessionBounds(昇順), sessionStartTime
+    const bounds = [0, ...sessionBounds.filter(b => b < sessionStartTime).sort((a, b) => a - b), sessionStartTime];
+    const groups: { startTime: number; endTime: number; jobs: typeof imageJobs }[] = [];
+    for (let i = 0; i < bounds.length - 1; i++) {
+      const start = bounds[i];
+      const end   = bounds[i + 1];
+      const jobs  = imageJobs.filter(j => {
+        const t = new Date(j.createdAt).getTime();
+        return t >= start && t < end;
+      });
+      const searchOk = !histSearch.trim() || jobs.some(j =>
+        (customTitles[j.id] || j.prompt).toLowerCase().includes(histSearch.toLowerCase())
+      );
+      if (jobs.length > 0 && searchOk) groups.push({ startTime: start, endTime: end, jobs });
+    }
+    // ピン留めセッション（最初のjobのIDで判定）を上に、他は新しい順
+    return groups.sort((a, b) => {
+      const ap = pinnedJobIds.has(a.jobs[0].id) ? 0 : 1;
+      const bp = pinnedJobIds.has(b.jobs[0].id) ? 0 : 1;
+      if (ap !== bp) return ap - bp;
+      return b.startTime - a.startTime;
     });
   })();
 
@@ -374,7 +393,20 @@ export default function ImageGen() {
               {/* 新しい画像 + 検索 */}
               <div className="px-2 py-1 space-y-1">
                 <button
-                  onClick={() => { setPrompt(""); hasSubmittedRef.current = false; setShowWelcome(true); setSessionStartTime(Date.now()); setTimeout(() => textareaRef.current?.focus(), 50); }}
+                  onClick={() => {
+                    setPrompt("");
+                    hasSubmittedRef.current = false;
+                    setShowWelcome(true);
+                    const now = Date.now();
+                    // 現在のセッション起点を過去セッション境界として保存
+                    setSessionBounds(prev => {
+                      const next = [...prev.filter(b => b !== sessionStartTime), sessionStartTime];
+                      try { localStorage.setItem("image_session_bounds", JSON.stringify(next)); } catch {}
+                      return next;
+                    });
+                    setSessionStartTime(now);
+                    setTimeout(() => textareaRef.current?.focus(), 50);
+                  }}
                   className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-black/70 hover:text-black hover:bg-black/6 transition-colors font-medium"
                 >
                   <PenSquare className="w-4 h-4 flex-shrink-0" />
@@ -428,19 +460,23 @@ export default function ImageGen() {
                 </button>
                 <div className={`flex-1 min-h-0 overflow-y-auto ${!historyOpen ? 'hidden' : ''}`}>
                   <div className="space-y-0.5 pr-1" onClick={() => setJobMenuId(null)}>
-                    {filteredHistory.length === 0 ? (
+                    {sidebarSessions.length === 0 ? (
                       <div className="px-3 py-2 text-xs text-black/30">
                         {histSearch ? "見つかりません" : "まだ画像がありません"}
                       </div>
                     ) : (
-                      filteredHistory.map(job => {
-                        const isMenuOpen = jobMenuId === job.id;
-                        const isRenaming = renamingJobId === job.id;
+                      sidebarSessions.map(session => {
+                        const firstJob = session.jobs[session.jobs.length - 1]; /* 最古 = 最初のプロンプト */
+                        const thumbJob = session.jobs.slice().reverse().find(j => j.resultUrls?.[0]);
+                        const isMenuOpen = jobMenuId === firstJob.id;
+                        const isRenaming = renamingJobId === firstJob.id;
+                        const title = customTitles[firstJob.id] || firstJob.prompt;
+                        const count = session.jobs.length;
                         return (
-                          <div key={job.id} className="relative group">
+                          <div key={session.startTime} className="relative group">
                             {isRenaming ? (
                               <form
-                                onSubmit={e => { e.preventDefault(); saveRename(job.id); }}
+                                onSubmit={e => { e.preventDefault(); saveRename(firstJob.id); }}
                                 className="flex items-center gap-1 px-2 py-1"
                               >
                                 <input
@@ -462,26 +498,29 @@ export default function ImageGen() {
                               <button
                                 onClick={() => {
                                   setJobMenuId(null);
+                                  hasSubmittedRef.current = true;
                                   setShowWelcome(false);
-                                  /* そのjobとそれ以降が会話ビューに表示されるようセッション起点を設定 */
-                                  setSessionStartTime(new Date(job.createdAt).getTime() - 1);
+                                  setSessionStartTime(session.startTime);
                                 }}
                                 className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors text-black/55 hover:text-black hover:bg-black/6"
                               >
-                                {pinnedJobIds.has(job.id) && <Pin className="w-3 h-3 flex-shrink-0 text-black" />}
-                                {job.resultUrls?.[0] ? (
-                                  <img src={job.resultUrls[0]} alt="" className="w-5 h-5 rounded object-cover flex-shrink-0 border border-black/8" />
+                                {pinnedJobIds.has(firstJob.id) && <Pin className="w-3 h-3 flex-shrink-0 text-black" />}
+                                {thumbJob?.resultUrls?.[0] ? (
+                                  <img src={thumbJob.resultUrls[0]} alt="" className="w-5 h-5 rounded object-cover flex-shrink-0 border border-black/8" />
                                 ) : (
                                   <Image className="w-3.5 h-3.5 flex-shrink-0 opacity-40" />
                                 )}
-                                <span className="truncate flex-1">{customTitles[job.id] || job.prompt}</span>
+                                <span className="truncate flex-1">{title}</span>
+                                {count > 1 && (
+                                  <span className="flex-shrink-0 text-[10px] bg-black/8 text-black/40 rounded-full px-1.5 py-0.5">{count}</span>
+                                )}
                               </button>
                             )}
 
-                            {/* 3点ボタン（絶対配置、chat.tsxと同一） */}
+                            {/* 3点ボタン */}
                             {!isRenaming && (
                               <button
-                                onClick={e => { e.stopPropagation(); setJobMenuId(isMenuOpen ? null : job.id); }}
+                                onClick={e => { e.stopPropagation(); setJobMenuId(isMenuOpen ? null : firstJob.id); }}
                                 className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded-md transition-colors ${
                                   isMenuOpen
                                     ? "opacity-100 bg-black/10 text-black"
@@ -492,36 +531,45 @@ export default function ImageGen() {
                               </button>
                             )}
 
-                            {/* ドロップダウン（chat.tsxと同一） */}
+                            {/* ドロップダウン */}
                             {isMenuOpen && (
                               <>
                                 <div className="fixed inset-0 z-40" onClick={() => setJobMenuId(null)} />
                                 <motion.div
                                   initial={{ opacity: 0, scale: 0.95, y: -4 }}
                                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                                  className="absolute right-0 top-full mt-0.5 w-40 bg-white border border-black/10 rounded-xl shadow-lg z-50 overflow-hidden py-1"
+                                  className="absolute right-0 top-full mt-0.5 w-44 bg-white border border-black/10 rounded-xl shadow-lg z-50 overflow-hidden py-1"
                                 >
                                   <button
-                                    onClick={() => startRename(job)}
+                                    onClick={() => startRename(firstJob)}
                                     className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-black/70 hover:text-black hover:bg-black/5 transition-colors"
                                   >
                                     <Pencil className="w-3.5 h-3.5" />
                                     名前を変更
                                   </button>
                                   <button
-                                    onClick={() => togglePin(job.id)}
+                                    onClick={() => togglePin(firstJob.id)}
                                     className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-black/70 hover:text-black hover:bg-black/5 transition-colors"
                                   >
-                                    {pinnedJobIds.has(job.id) ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
-                                    {pinnedJobIds.has(job.id) ? "ピン留め解除" : "ピン留め"}
+                                    {pinnedJobIds.has(firstJob.id) ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
+                                    {pinnedJobIds.has(firstJob.id) ? "ピン留め解除" : "ピン留め"}
                                   </button>
                                   <div className="h-px bg-black/8 mx-2 my-1" />
                                   <button
-                                    onClick={() => deleteJob(job.id)}
+                                    onClick={async () => {
+                                      setJobMenuId(null);
+                                      for (const j of session.jobs) await deleteJob(j.id);
+                                      /* セッション境界も削除 */
+                                      setSessionBounds(prev => {
+                                        const next = prev.filter(b => b !== session.startTime);
+                                        try { localStorage.setItem("image_session_bounds", JSON.stringify(next)); } catch {}
+                                        return next;
+                                      });
+                                    }}
                                     className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-red-500 hover:text-red-600 hover:bg-red-50 transition-colors"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
-                                    削除
+                                    削除{count > 1 ? `（${count}枚）` : ""}
                                   </button>
                                 </motion.div>
                               </>
