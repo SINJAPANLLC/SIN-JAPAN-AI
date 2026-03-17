@@ -1,9 +1,10 @@
 import { Router, type IRouter } from "express";
-import { db, conversationsTable, messagesTable, aiModelsTable, agentsTable, categoriesTable, providersTable, creditWalletsTable, usageLogsTable } from "@workspace/db";
+import { db, conversationsTable, messagesTable, aiModelsTable, agentsTable, categoriesTable, providersTable, creditWalletsTable, usageLogsTable, integrationProvidersTable, userIntegrationsTable } from "@workspace/db";
 import { eq, and, desc, count } from "drizzle-orm";
 import { requireAuth } from "../lib/auth.js";
 import { deductCredits } from "../lib/credits.js";
 import { openrouter, DEFAULT_MODEL } from "../lib/ai-client.js";
+import { TOOL_CATALOG, executeTool, type ToolDefinition } from "../lib/tools.js";
 import type OpenAI from "openai";
 
 const router: IRouter = Router();
@@ -24,7 +25,11 @@ async function conversationWithRelations(conv: any) {
 
   if (conv.agentId) {
     const [ag] = await db.select().from(agentsTable).where(eq(agentsTable.id, conv.agentId));
-    if (ag) agent = { ...ag, requiredIntegrations: JSON.parse(ag.requiredIntegrationsJson || "[]") };
+    if (ag) agent = {
+      ...ag,
+      tools: JSON.parse(ag.toolsJson || "[]"),
+      requiredIntegrations: JSON.parse(ag.requiredIntegrationsJson || "[]"),
+    };
   }
 
   return { ...conv, messageCount: msgCount?.count ?? 0, model, agent };
@@ -119,77 +124,160 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req, 
   const { content } = req.body;
   if (!content) { res.status(400).json({ error: "Content is required" }); return; }
 
-  // Get model info
+  // Model info
   let creditCost = 1;
   let modelName = "AI";
   let modelKey = DEFAULT_MODEL;
 
   if (conv.aiModelId) {
     const [model] = await db.select().from(aiModelsTable).where(eq(aiModelsTable.id, conv.aiModelId));
-    if (model) {
-      creditCost = model.creditCost;
-      modelName = model.name;
-      modelKey = model.modelKey || DEFAULT_MODEL;
-    }
+    if (model) { creditCost = model.creditCost; modelName = model.name; modelKey = model.modelKey || DEFAULT_MODEL; }
   }
 
-  // Check wallet
+  // Credit check
   const [wallet] = await db.select().from(creditWalletsTable).where(eq(creditWalletsTable.userId, user.id));
-  if (!wallet || wallet.balance < creditCost) {
-    res.status(402).json({ error: "Insufficient credits" });
-    return;
-  }
+  if (!wallet || wallet.balance < creditCost) { res.status(402).json({ error: "Insufficient credits" }); return; }
 
   // Save user message
   const [userMessage] = await db.insert(messagesTable).values({
-    conversationId,
-    role: "user",
-    content,
-    creditUsed: 0,
-    rawCost: 0,
+    conversationId, role: "user", content, creditUsed: 0, rawCost: 0,
   }).returning();
 
-  // Load prior messages for context (up to 30 most recent)
+  // Prior messages
   const priorMessages = await db.select().from(messagesTable)
     .where(eq(messagesTable.conversationId, conversationId))
     .orderBy(messagesTable.createdAt);
 
-  // Get agent system prompt if applicable
+  // System prompt + agent tools
   let systemPrompt = `あなたは「SIN JAPAN AI」の汎用AIアシスタントです。丁寧でわかりやすい回答をしてください。`;
+  let agentTools: ToolDefinition[] = [];
+
   if (conv.agentId) {
     const [agent] = await db.select().from(agentsTable).where(eq(agentsTable.id, conv.agentId));
-    if (agent?.systemPrompt) systemPrompt = agent.systemPrompt;
+    if (agent) {
+      if (agent.systemPrompt) systemPrompt = agent.systemPrompt;
+      // Parse tool names from agent's toolsJson
+      const toolNames: string[] = JSON.parse(agent.toolsJson || "[]");
+      agentTools = toolNames.map(name => TOOL_CATALOG[name]).filter(Boolean);
+    }
   } else {
     const prompts: Record<string, string> = {
       chat:    `あなたは「SIN JAPAN AI」の汎用AIアシスタントです。丁寧でわかりやすい回答をしてください。`,
-      writing: `あなたは「SIN JAPAN AI」のプロライターです。ユーザーの要望に応じて、構成・表現・文体に優れた文章を作成してください。`,
+      writing: `あなたは「SIN JAPAN AI」のプロライターです。`,
       code:    `あなたは「SIN JAPAN AI」の上級エンジニアです。正確で読みやすいコードを生成・解説してください。コードはコードブロックで出力してください。`,
       agent:   `あなたは「SIN JAPAN AI」の自律型AIエージェントです。ユーザーのタスクを分解し、ステップバイステップで解決策を提示してください。`,
     };
     systemPrompt = prompts[conv.type] ?? prompts["chat"];
   }
 
-  const chatMessages: OpenAI.ChatCompletionMessageParam[] = [
-    { role: "system", content: systemPrompt },
-    ...priorMessages.map((m) => ({
-      role: m.role as "user" | "assistant",
-      content: m.content,
-    })),
-  ];
+  // Get user's integration tokens
+  const userIntegrationRows = await db.select({ ui: userIntegrationsTable, provider: integrationProvidersTable })
+    .from(userIntegrationsTable)
+    .leftJoin(integrationProvidersTable, eq(userIntegrationsTable.integrationProviderId, integrationProvidersTable.id))
+    .where(and(eq(userIntegrationsTable.userId, user.id), eq(userIntegrationsTable.status, "connected")));
+
+  const userTokens: Record<string, string | null> = {};
+  for (const row of userIntegrationRows) {
+    if (row.provider?.slug) userTokens[row.provider.slug] = row.ui.accessToken;
+  }
+
+  // Build message history
+  const buildHistory = (msgs: typeof priorMessages): OpenAI.ChatCompletionMessageParam[] =>
+    msgs.map(m => {
+      if (m.role === "tool") {
+        const parsed = (() => { try { return JSON.parse(m.content); } catch { return { tool_call_id: "unknown", content: m.content }; } })();
+        return { role: "tool" as const, tool_call_id: parsed.tool_call_id || "unknown", content: parsed.content || m.content };
+      }
+      if (m.role === "assistant" && m.content.startsWith("__tool_calls__:")) {
+        const calls = JSON.parse(m.content.replace("__tool_calls__:", ""));
+        return { role: "assistant" as const, content: null, tool_calls: calls };
+      }
+      return { role: m.role as "user" | "assistant", content: m.content };
+    });
 
   const startTime = Date.now();
   let aiResponse = "";
+  let toolCallMessages: any[] = [];
+
   try {
-    const completion = await openrouter.chat.completions.create({
-      model: modelKey,
-      max_tokens: 8192,
-      messages: chatMessages,
-    });
-    aiResponse = completion.choices[0]?.message?.content ?? "（応答を取得できませんでした）";
+    const chatMessages: OpenAI.ChatCompletionMessageParam[] = [
+      { role: "system", content: systemPrompt },
+      ...buildHistory(priorMessages),
+    ];
+
+    if (agentTools.length > 0) {
+      // ── Function Calling ループ ───────────────────────────────────────
+      let loopMessages = [...chatMessages];
+      const MAX_LOOPS = 5;
+
+      for (let i = 0; i < MAX_LOOPS; i++) {
+        const completion = await openrouter.chat.completions.create({
+          model: modelKey,
+          max_tokens: 8192,
+          messages: loopMessages,
+          tools: agentTools,
+          tool_choice: "auto",
+        });
+
+        const choice = completion.choices[0];
+        const msg = choice.message;
+
+        if (choice.finish_reason === "tool_calls" && msg.tool_calls && msg.tool_calls.length > 0) {
+          // 1. AIのツール呼び出し要求を保存（表示用）
+          const toolCallsJson = JSON.stringify(msg.tool_calls);
+          const [toolCallRecord] = await db.insert(messagesTable).values({
+            conversationId,
+            role: "assistant",
+            content: "__tool_calls__:" + toolCallsJson,
+            creditUsed: 0,
+            rawCost: 0,
+          }).returning();
+          toolCallMessages.push(toolCallRecord);
+
+          // 2. 各ツールを実行
+          loopMessages.push({ role: "assistant" as const, content: null, tool_calls: msg.tool_calls });
+          for (const toolCall of msg.tool_calls) {
+            let args: Record<string, any> = {};
+            try { args = JSON.parse(toolCall.function.arguments); } catch {}
+
+            const result = await executeTool(toolCall.function.name, args, userTokens);
+
+            // ツール結果を保存
+            const [toolResultRecord] = await db.insert(messagesTable).values({
+              conversationId,
+              role: "tool",
+              content: JSON.stringify({ tool_call_id: toolCall.id, content: result }),
+              creditUsed: 0,
+              rawCost: 0,
+            }).returning();
+            toolCallMessages.push(toolResultRecord);
+
+            loopMessages.push({ role: "tool" as const, tool_call_id: toolCall.id, content: result });
+          }
+          // 次のループへ
+          continue;
+        }
+
+        // finish_reason が stop: 最終応答
+        aiResponse = msg.content ?? "（応答を取得できませんでした）";
+        break;
+      }
+
+      if (!aiResponse) aiResponse = "（最大ループ回数に達しました）";
+    } else {
+      // ── 通常のチャット ────────────────────────────────────────────────
+      const completion = await openrouter.chat.completions.create({
+        model: modelKey,
+        max_tokens: 8192,
+        messages: chatMessages,
+      });
+      aiResponse = completion.choices[0]?.message?.content ?? "（応答を取得できませんでした）";
+    }
   } catch (err: any) {
-    console.error("OpenRouter error:", err?.message);
+    console.error("AI error:", err?.message);
     aiResponse = `申し訳ありません。AIの応答中にエラーが発生しました。(${err?.message ?? "Unknown error"})`;
   }
+
   const latencyMs = Date.now() - startTime;
 
   const [assistantMessage] = await db.insert(messagesTable).values({
@@ -201,9 +289,7 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req, 
   }).returning();
 
   const deducted = await deductCredits(user.id, creditCost, `Chat with ${modelName}`);
-  if (!deducted) {
-    console.warn(`[credits] deduction failed for user ${user.id} (creditCost=${creditCost}) — possible concurrent request`);
-  }
+  if (!deducted) console.warn(`[credits] deduction failed for user ${user.id}`);
 
   await db.insert(usageLogsTable).values({
     userId: user.id,
@@ -222,7 +308,7 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req, 
     .set({ updatedAt: new Date() })
     .where(eq(conversationsTable.id, conversationId));
 
-  res.status(201).json({ userMessage, assistantMessage });
+  res.status(201).json({ userMessage, assistantMessage, toolCallMessages });
 });
 
 export default router;

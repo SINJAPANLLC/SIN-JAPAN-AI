@@ -7,6 +7,7 @@ const router: IRouter = Router();
 function parseAgent(agent: any) {
   return {
     ...agent,
+    tools: JSON.parse(agent.toolsJson || "[]"),
     requiredIntegrations: JSON.parse(agent.requiredIntegrationsJson || "[]"),
   };
 }

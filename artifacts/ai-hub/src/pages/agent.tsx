@@ -21,9 +21,11 @@ import {
   Settings, HelpCircle, Menu, ChevronDown, ArrowUp,
   User as UserIcon, ChevronRight, Copy, Check, Share2,
   MoreHorizontal, Pin, Pencil, Trash2,
+  Wrench, Link2, Link2Off, ChevronUp, Eye, EyeOff, AlertCircle,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
+const API_BASE = "/api";
 
 const NAV_ITEMS = [
   { label: "チャット",     icon: MessageSquare, href: "/chat" },
@@ -39,6 +41,284 @@ function roleBadge(role?: string) {
   if (role === "pro")   return { label: "Pro",    cls: "bg-black/10 text-black" };
   return { label: "無料", cls: "bg-black/8 text-black/50" };
 }
+
+// ── Integration hooks ──────────────────────────────────────────────────────
+
+function useListProviders() {
+  return useQuery({
+    queryKey: ["integrationProviders"],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/integrations`, { credentials: "include" });
+      return res.json();
+    },
+  });
+}
+
+function useUserIntegrations() {
+  return useQuery({
+    queryKey: ["userIntegrations"],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/integrations/user`, { credentials: "include" });
+      return res.json();
+    },
+    staleTime: 30000,
+  });
+}
+
+function useConnectApiKey(onSuccess: () => void) {
+  return useMutation({
+    mutationFn: async ({ slug, apiKey }: { slug: string; apiKey: string }) => {
+      const res = await fetch(`${API_BASE}/integrations/connect/api-key`, {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug, apiKey }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error || "接続に失敗しました");
+      return res.json();
+    },
+    onSuccess,
+  });
+}
+
+function useConnectOAuth(onSuccess: () => void) {
+  return useMutation({
+    mutationFn: async ({ slug }: { slug: string }) => {
+      const res = await fetch(`${API_BASE}/integrations/connect/oauth`, {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error || "接続に失敗しました");
+      return res.json();
+    },
+    onSuccess,
+  });
+}
+
+function useDisconnect(onSuccess: () => void) {
+  return useMutation({
+    mutationFn: async ({ slug }: { slug: string }) => {
+      const res = await fetch(`${API_BASE}/integrations/disconnect`, {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error || "切断に失敗しました");
+      return res.json();
+    },
+    onSuccess,
+  });
+}
+
+// ── ToolCallBubble ────────────────────────────────────────────────────────
+
+function ToolCallBubble({ msg }: { msg: any }) {
+  const [expanded, setExpanded] = useState(false);
+
+  if (msg.role === "tool") {
+    let content = msg.content;
+    let parsed: any = null;
+    try { parsed = JSON.parse(content); content = parsed.content || content; } catch {}
+    let result: any = null;
+    try { result = JSON.parse(content); } catch {}
+    return (
+      <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
+        className="w-full pl-8">
+        <div className="border border-black/8 rounded-xl bg-black/2 overflow-hidden">
+          <button onClick={() => setExpanded(v => !v)}
+            className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-black/4 transition-colors">
+            <Wrench className="w-3.5 h-3.5 text-black/40 flex-shrink-0" />
+            <span className="text-xs font-medium text-black/50">ツール結果</span>
+            <div className="ml-auto">{expanded ? <ChevronUp className="w-3 h-3 text-black/30" /> : <ChevronDown className="w-3 h-3 text-black/30" />}</div>
+          </button>
+          {expanded && (
+            <div className="px-3 pb-3">
+              <pre className="text-xs text-black/60 whitespace-pre-wrap break-all font-mono bg-black/4 rounded-lg p-2">
+                {result ? JSON.stringify(result, null, 2) : content}
+              </pre>
+            </div>
+          )}
+        </div>
+      </motion.div>
+    );
+  }
+
+  if (msg.role === "assistant" && msg.content.startsWith("__tool_calls__:")) {
+    let calls: any[] = [];
+    try { calls = JSON.parse(msg.content.replace("__tool_calls__:", "")); } catch {}
+    return (
+      <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
+        className="w-full pl-8">
+        <div className="border border-black/8 rounded-xl bg-black/2 overflow-hidden">
+          <button onClick={() => setExpanded(v => !v)}
+            className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-black/4 transition-colors">
+            <Loader2 className="w-3.5 h-3.5 text-black/40 flex-shrink-0 animate-spin" />
+            <span className="text-xs font-medium text-black/50">ツール呼び出し中…</span>
+            <div className="flex gap-1 ml-2 flex-wrap">
+              {calls.map((c, i) => (
+                <span key={i} className="text-[10px] bg-black/8 text-black/50 px-1.5 py-0.5 rounded-full">{c.function?.name}</span>
+              ))}
+            </div>
+            <div className="ml-auto">{expanded ? <ChevronUp className="w-3 h-3 text-black/30" /> : <ChevronDown className="w-3 h-3 text-black/30" />}</div>
+          </button>
+          {expanded && (
+            <div className="px-3 pb-3 space-y-1">
+              {calls.map((c, i) => (
+                <div key={i} className="text-xs font-mono bg-black/4 rounded-lg p-2">
+                  <span className="text-black/60 font-semibold">{c.function?.name}</span>
+                  <pre className="text-black/40 whitespace-pre-wrap break-all mt-1">
+                    {c.function?.arguments ? JSON.stringify(JSON.parse(c.function.arguments), null, 2) : ""}
+                  </pre>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </motion.div>
+    );
+  }
+
+  return null;
+}
+
+// ── IntegrationPanel ──────────────────────────────────────────────────────
+
+function IntegrationPanel({ agent, onClose }: { agent: any; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const { data: providers = [] } = useListProviders();
+  const { data: userIntgs = [] } = useUserIntegrations();
+  const [apiKeyInputs, setApiKeyInputs] = useState<Record<string, string>>({});
+  const [showKey, setShowKey] = useState<Record<string, boolean>>({});
+  const [connecting, setConnecting] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["userIntegrations"] });
+    setConnecting(null);
+    setError(null);
+  };
+  const connectApiKey = useConnectApiKey(refresh);
+  const connectOAuth  = useConnectOAuth(refresh);
+  const disconnect    = useDisconnect(refresh);
+
+  const requiredSlugs: string[] = agent.requiredIntegrations ?? [];
+  const requiredProviders = providers.filter((p: any) => requiredSlugs.includes(p.slug));
+  const connectedMap: Record<string, boolean> = {};
+  for (const ui of (userIntgs as any[])) {
+    if (ui.status === "connected") connectedMap[ui.provider?.slug] = true;
+  }
+
+  const handleConnect = async (provider: any) => {
+    setConnecting(provider.slug); setError(null);
+    try {
+      if (provider.authType === "oauth") {
+        await connectOAuth.mutateAsync({ slug: provider.slug });
+      } else {
+        const key = apiKeyInputs[provider.slug]?.trim();
+        if (!key) { setError(`${provider.name} の API Key を入力してください`); setConnecting(null); return; }
+        await connectApiKey.mutateAsync({ slug: provider.slug, apiKey: key });
+        setApiKeyInputs(v => ({ ...v, [provider.slug]: "" }));
+      }
+    } catch (e: any) { setError(e.message); }
+    setConnecting(null);
+  };
+
+  const handleDisconnect = async (provider: any) => {
+    setConnecting(provider.slug); setError(null);
+    try { await disconnect.mutateAsync({ slug: provider.slug }); }
+    catch (e: any) { setError(e.message); }
+    setConnecting(null);
+  };
+
+  return (
+    <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}
+      className="w-72 flex-shrink-0 border-l border-black/6 bg-[#fafafa] flex flex-col overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-black/6">
+        <div className="flex items-center gap-2">
+          <Link2 className="w-4 h-4 text-black/50" />
+          <span className="text-sm font-semibold text-black">インテグレーション</span>
+        </div>
+        <button onClick={onClose} className="w-6 h-6 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/8 transition-colors">
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {error && (
+          <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-100 rounded-xl text-xs text-red-600">
+            <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />{error}
+          </div>
+        )}
+
+        {requiredProviders.length === 0 ? (
+          <p className="text-xs text-black/40 text-center py-4">このエージェントはインテグレーションを必要としません。</p>
+        ) : (
+          <>
+            <p className="text-xs text-black/40">このエージェントが使用する外部サービスを接続してください。</p>
+            {requiredProviders.map((provider: any) => {
+              const isConnected = !!connectedMap[provider.slug];
+              const isBusy = connecting === provider.slug;
+              return (
+                <div key={provider.slug} className="border border-black/8 rounded-xl bg-white p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-7 h-7 rounded-lg bg-black/5 flex items-center justify-center">
+                        <Link2 className="w-3.5 h-3.5 text-black/40" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-black">{provider.name}</p>
+                        <p className="text-[10px] text-black/40">{provider.authType === "oauth" ? "OAuth" : "API Key"}</p>
+                      </div>
+                    </div>
+                    <div className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${isConnected ? "bg-green-50 text-green-600" : "bg-black/6 text-black/40"}`}>
+                      {isConnected ? "接続済み" : "未接続"}
+                    </div>
+                  </div>
+
+                  {provider.description && (
+                    <p className="text-[10px] text-black/40">{provider.description}</p>
+                  )}
+
+                  {!isConnected && provider.authType === "api_key" && (
+                    <div className="relative">
+                      <input
+                        type={showKey[provider.slug] ? "text" : "password"}
+                        placeholder="API Key を入力"
+                        value={apiKeyInputs[provider.slug] || ""}
+                        onChange={e => setApiKeyInputs(v => ({ ...v, [provider.slug]: e.target.value }))}
+                        className="w-full text-xs px-3 py-2 pr-8 border border-black/10 rounded-lg outline-none focus:border-black/30 bg-white font-mono"
+                      />
+                      <button onClick={() => setShowKey(v => ({ ...v, [provider.slug]: !v[provider.slug] }))}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-black/30 hover:text-black transition-colors">
+                        {showKey[provider.slug] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+                  )}
+
+                  {isConnected ? (
+                    <button onClick={() => handleDisconnect(provider)} disabled={isBusy}
+                      className="w-full flex items-center justify-center gap-1.5 py-1.5 text-xs text-red-500 hover:bg-red-50 border border-red-100 rounded-lg transition-colors disabled:opacity-50">
+                      {isBusy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Link2Off className="w-3 h-3" />}
+                      切断する
+                    </button>
+                  ) : (
+                    <button onClick={() => handleConnect(provider)} disabled={isBusy}
+                      className="w-full flex items-center justify-center gap-1.5 py-1.5 text-xs text-black bg-black/8 hover:bg-black/12 rounded-lg transition-colors disabled:opacity-50">
+                      {isBusy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Link2 className="w-3 h-3" />}
+                      {provider.authType === "oauth" ? "OAuth で接続" : "接続する"}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+// ── Main Component ────────────────────────────────────────────────────────
 
 export default function AgentPage() {
   const { user, logout, isAuthenticated } = useAuth();
@@ -56,16 +336,17 @@ export default function AgentPage() {
   const toggleHistory   = () => setHistoryOpen(v => { const n = !v; try { localStorage.setItem("ag_hist", n ? "1" : "0"); } catch {} return n; });
   const toggleAgentList = () => setAgentListOpen(v => { const n = !v; try { localStorage.setItem("ag_list", n ? "1" : "0"); } catch {} return n; });
 
-  const [showUserMenu, setShowUserMenu]   = useState(false);
-  const [showWelcome, setShowWelcome]     = useState(true);
-  const [selectedAgent, setSelectedAgent] = useState<any>(null);
-  const [activeConvId, setActiveConvId]   = useState<number | null>(null);
-  const [isRecording, setIsRecording]     = useState(false);
-  const [pendingMsg, setPendingMsg]       = useState<string | null>(null);
-  const [copiedId, setCopiedId]           = useState<number | null>(null);
-  const [menuOpenId, setMenuOpenId]       = useState<number | null>(null);
-  const [renamingId, setRenamingId]       = useState<number | null>(null);
-  const [renameValue, setRenameValue]     = useState("");
+  const [showUserMenu, setShowUserMenu]         = useState(false);
+  const [showWelcome, setShowWelcome]           = useState(true);
+  const [selectedAgent, setSelectedAgent]       = useState<any>(null);
+  const [activeConvId, setActiveConvId]         = useState<number | null>(null);
+  const [isRecording, setIsRecording]           = useState(false);
+  const [pendingMsg, setPendingMsg]             = useState<string | null>(null);
+  const [copiedId, setCopiedId]                 = useState<number | null>(null);
+  const [menuOpenId, setMenuOpenId]             = useState<number | null>(null);
+  const [renamingId, setRenamingId]             = useState<number | null>(null);
+  const [renameValue, setRenameValue]           = useState("");
+  const [showIntegPanel, setShowIntegPanel]     = useState(false);
 
   const scrollRef   = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -98,9 +379,17 @@ export default function AgentPage() {
   const msgList = messages ?? [];
   const isStreaming = sendMsg.isPending;
 
+  // Split into display messages (user/assistant) and tool-call messages
   const displayMsgList = pendingMsg
     ? (() => { let ex = false; return msgList.filter((m: any) => { if (!ex && m.role === "user" && m.content === pendingMsg) { ex = true; return false; } return true; }); })()
     : msgList;
+
+  // Separate tool call messages from normal messages for inline display
+  const toolCallMsgIds = new Set(
+    (msgList as any[])
+      .filter((m: any) => m.role === "tool" || (m.role === "assistant" && m.content?.startsWith("__tool_calls__:")))
+      .map((m: any) => m.id)
+  );
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
@@ -109,6 +398,7 @@ export default function AgentPage() {
   const handleSelectAgent = (agent: any) => {
     setSelectedAgent(agent); setShowWelcome(false); setActiveConvId(null);
     setPrompt(""); setPendingMsg(null);
+    if (agent.requiredIntegrations?.length > 0) setShowIntegPanel(true);
     setTimeout(() => textareaRef.current?.focus(), 100);
   };
 
@@ -123,7 +413,8 @@ export default function AgentPage() {
   };
 
   const handleNewConv = () => {
-    setActiveConvId(null); setShowWelcome(true); setSelectedAgent(null); setPrompt(""); setPendingMsg(null);
+    setActiveConvId(null); setShowWelcome(true); setSelectedAgent(null);
+    setPrompt(""); setPendingMsg(null); setShowIntegPanel(false);
   };
 
   const handleRenameStart = (id: number, title: string) => { setRenamingId(id); setRenameValue(title || ""); setMenuOpenId(null); };
@@ -395,13 +686,21 @@ export default function AgentPage() {
               <span className="font-semibold text-sm text-black/50">エージェントを選択</span>
             )}
           </div>
-          {wallet && (
-            <Link href="/credits">
-              <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-black/50 hover:text-black hover:bg-black/5 transition-colors">
-                <Zap className="w-3.5 h-3.5" />{wallet.balance.toLocaleString()}
+          <div className="flex items-center gap-1">
+            {selectedAgent && (
+              <button onClick={() => setShowIntegPanel(v => !v)}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors ${showIntegPanel ? "bg-black text-white" : "text-black/50 hover:text-black hover:bg-black/5"}`}>
+                <Link2 className="w-3.5 h-3.5" />連携
               </button>
-            </Link>
-          )}
+            )}
+            {wallet && (
+              <Link href="/credits">
+                <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-black/50 hover:text-black hover:bg-black/5 transition-colors">
+                  <Zap className="w-3.5 h-3.5" />{wallet.balance.toLocaleString()}
+                </button>
+              </Link>
+            )}
+          </div>
         </div>
 
         {/* Content */}
@@ -430,6 +729,12 @@ export default function AgentPage() {
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-black">{agent.name}</p>
                           {agent.description && <p className="text-xs text-black/40 truncate mt-0.5">{agent.description}</p>}
+                          {agent.tools?.length > 0 && (
+                            <div className="flex items-center gap-1 mt-1">
+                              <Wrench className="w-3 h-3 text-black/25" />
+                              <span className="text-[10px] text-black/30">{agent.tools.length} ツール</span>
+                            </div>
+                          )}
                         </div>
                         <ChevronRight className="w-4 h-4 text-black/20 group-hover:text-black/40 transition-colors" />
                       </button>
@@ -442,52 +747,59 @@ export default function AgentPage() {
               <>
                 <div ref={scrollRef} className="flex-1 overflow-y-auto">
                   <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
-                    {displayMsgList.map((msg: any) => (
-                      <motion.div key={msg.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-                        className={msg.role === "user" ? "flex justify-end" : "w-full"}>
-                        {msg.role === "user" ? (
-                          <div className="flex flex-col items-end gap-1 max-w-[80%]">
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-xs text-black/25">{format(new Date(msg.createdAt), "H:mm", { locale: ja })}</span>
-                              <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0">
-                                <AvatarImage src={user?.avatarUrl || undefined} />
-                                <AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback>
-                              </Avatar>
-                            </div>
-                            <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm bg-black/8 text-black/80 leading-relaxed">
-                              {msg.content.split("\n").map((line: string, i: number) => (
-                                <p key={i} className="mb-0.5 last:mb-0">{line || "\u00A0"}</p>
-                              ))}
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="w-full">
-                            <div className="flex items-center gap-2 mb-2">
-                              <div className="w-6 h-6 rounded-full bg-black/8 flex items-center justify-center flex-shrink-0">
-                                <Bot className="w-3.5 h-3.5 text-black/50" />
+                    {displayMsgList.map((msg: any) => {
+                      // Tool call bubbles
+                      if (msg.role === "tool" || (msg.role === "assistant" && msg.content?.startsWith("__tool_calls__:"))) {
+                        return <ToolCallBubble key={msg.id} msg={msg} />;
+                      }
+
+                      return (
+                        <motion.div key={msg.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+                          className={msg.role === "user" ? "flex justify-end" : "w-full"}>
+                          {msg.role === "user" ? (
+                            <div className="flex flex-col items-end gap-1 max-w-[80%]">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs text-black/25">{format(new Date(msg.createdAt), "H:mm", { locale: ja })}</span>
+                                <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0">
+                                  <AvatarImage src={user?.avatarUrl || undefined} />
+                                  <AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback>
+                                </Avatar>
                               </div>
-                              <span className="text-xs font-medium text-black/50">{selectedAgent?.name || "AI"}</span>
-                              <span className="text-xs text-black/25">{format(new Date(msg.createdAt), "H:mm", { locale: ja })}</span>
+                              <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm bg-black/8 text-black/80 leading-relaxed">
+                                {msg.content.split("\n").map((line: string, i: number) => (
+                                  <p key={i} className="mb-0.5 last:mb-0">{line || "\u00A0"}</p>
+                                ))}
+                              </div>
                             </div>
-                            <div className="pl-8 prose prose-sm max-w-none text-black/80">
-                              <ReactMarkdown remarkPlugins={[remarkGfm]} components={mdComponents}>
-                                {preprocessAIContent(msg.content)}
-                              </ReactMarkdown>
+                          ) : (
+                            <div className="w-full">
+                              <div className="flex items-center gap-2 mb-2">
+                                <div className="w-6 h-6 rounded-full bg-black/8 flex items-center justify-center flex-shrink-0">
+                                  <Bot className="w-3.5 h-3.5 text-black/50" />
+                                </div>
+                                <span className="text-xs font-medium text-black/50">{selectedAgent?.name || "AI"}</span>
+                                <span className="text-xs text-black/25">{format(new Date(msg.createdAt), "H:mm", { locale: ja })}</span>
+                              </div>
+                              <div className="pl-8 prose prose-sm max-w-none text-black/80">
+                                <ReactMarkdown remarkPlugins={[remarkGfm]} components={mdComponents}>
+                                  {preprocessAIContent(msg.content)}
+                                </ReactMarkdown>
+                              </div>
+                              <div className="pl-8 flex items-center gap-2 mt-2">
+                                <button onClick={() => handleCopy(msg.content, msg.id)}
+                                  className="flex items-center gap-1 text-xs text-black/25 hover:text-black/60 transition-colors">
+                                  {copiedId === msg.id ? <><Check className="w-3 h-3" />コピー済み</> : <><Copy className="w-3 h-3" />コピー</>}
+                                </button>
+                                <button onClick={() => handleShare(msg.content)}
+                                  className="flex items-center gap-1 text-xs text-black/25 hover:text-black/60 transition-colors">
+                                  <Share2 className="w-3 h-3" />共有
+                                </button>
+                              </div>
                             </div>
-                            <div className="pl-8 flex items-center gap-2 mt-2">
-                              <button onClick={() => handleCopy(msg.content, msg.id)}
-                                className="flex items-center gap-1 text-xs text-black/25 hover:text-black/60 transition-colors">
-                                {copiedId === msg.id ? <><Check className="w-3 h-3" />コピー済み</> : <><Copy className="w-3 h-3" />コピー</>}
-                              </button>
-                              <button onClick={() => handleShare(msg.content)}
-                                className="flex items-center gap-1 text-xs text-black/25 hover:text-black/60 transition-colors">
-                                <Share2 className="w-3 h-3" />共有
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </motion.div>
-                    ))}
+                          )}
+                        </motion.div>
+                      );
+                    })}
 
                     {/* Pending user message */}
                     {pendingMsg && (
@@ -516,6 +828,7 @@ export default function AgentPage() {
                             <Bot className="w-3.5 h-3.5 text-black/50" />
                           </div>
                           <span className="text-xs font-medium text-black/50">{selectedAgent?.name || "AI"}</span>
+                          <span className="text-xs text-black/30 animate-pulse">処理中…</span>
                         </div>
                         <div className="pl-8">
                           <div className="bg-black/5 border border-black/8 rounded-2xl rounded-tl-sm px-4 py-4 flex items-center gap-1.5 w-fit">
@@ -561,6 +874,13 @@ export default function AgentPage() {
               </>
             )}
           </div>
+
+          {/* Integration side panel */}
+          <AnimatePresence>
+            {showIntegPanel && selectedAgent && !showWelcome && (
+              <IntegrationPanel agent={selectedAgent} onClose={() => setShowIntegPanel(false)} />
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </div>

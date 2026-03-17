@@ -118,6 +118,23 @@ Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client insta
 - `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
 - Exports: `.` (pool, db, schema), `./schema` (schema only)
 
+## Agent Tool Execution & Integrations
+
+### Tool Catalog (`artifacts/api-server/src/lib/tools.ts`)
+- 7 tools: `gmail_send`, `calendar_create_event`, `github_create_issue`, `github_list_issues`, `slack_send_message`, `notion_create_page`, `web_search`
+- `executeTool(name, args, userTokens)` — dispatches to stub/real implementations
+- Function Calling loop in `conversations.ts`: max 5 loops, saves `__tool_calls__:` and `tool` role messages to DB
+
+### Integration Providers (seeded)
+- Google (OAuth), GitHub (API Key), Slack (OAuth), Notion (API Key), Discord (API Key)
+- Endpoints: `GET /api/integrations`, `GET /api/integrations/user`, `POST /api/integrations/connect/api-key`, `POST /api/integrations/connect/oauth`, `POST /api/integrations/disconnect`
+
+### Agent Page (`artifacts/ai-hub/src/pages/agent.tsx`)
+- `ToolCallBubble` component: collapsible display for `__tool_calls__` and `tool` role messages
+- `IntegrationPanel` right-side panel: connect/disconnect integrations per agent
+- "連携" button in header toggles the integration panel
+- Agent cards on welcome screen show tool count badge
+
 Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
 
 ### `lib/api-spec` (`@workspace/api-spec`)
