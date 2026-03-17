@@ -93,7 +93,7 @@ export default function WritingPage() {
   const msgList = messages ?? [];
   const isStreaming = sendMsg.isPending;
 
-  useEffect(() => { if (textModels.length > 0 && !selectedModelId) setSelectedModelId(textModels[0].id.toString()); }, [textModels.length]);
+  useEffect(() => { if (textModels.length > 0 && !selectedModelId) { const gpt4o = textModels.find((m: any) => m.name === "GPT-4o") ?? textModels[0]; setSelectedModelId(gpt4o.id.toString()); } }, [textModels.length]);
   useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight; }, [msgList.length, isStreaming]);
 
   const handleMic = () => {

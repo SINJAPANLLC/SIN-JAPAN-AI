@@ -183,7 +183,8 @@ export default function Chat() {
     } else if (requestedModelId) {
       setSelectedModelId(requestedModelId);
     } else if (availableModels.length > 0 && !selectedModelId) {
-      setSelectedModelId(availableModels[0].id.toString());
+      const gpt4o = availableModels.find(m => m.name === "GPT-4o") ?? availableModels[0];
+      setSelectedModelId(gpt4o.id.toString());
     }
   }, [activeConversation, availableModels, requestedModelId]);
 
