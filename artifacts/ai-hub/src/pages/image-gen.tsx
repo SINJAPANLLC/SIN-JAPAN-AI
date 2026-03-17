@@ -17,6 +17,7 @@ import {
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
   Settings, HelpCircle, Menu, ChevronDown, X, ArrowUp,
   Download, ZoomIn, User as UserIcon, MoreHorizontal, Trash2,
+  Pin, PinOff, Pencil, Share2, Check,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -95,6 +96,15 @@ export default function ImageGen() {
   const [histSearch, setHistSearch]       = useState("");
   const [previewJob, setPreviewJob]       = useState<number | null>(null);
   const [jobMenuId, setJobMenuId]         = useState<number | null>(null);
+  const [renamingJobId, setRenamingJobId] = useState<number | null>(null);
+  const [renameText, setRenameText]       = useState("");
+  const [copiedJobId, setCopiedJobId]     = useState<number | null>(null);
+  const [pinnedJobIds, setPinnedJobIds]   = useState<Set<number>>(() => {
+    try { return new Set(JSON.parse(localStorage.getItem("pinned_images") || "[]")); } catch { return new Set(); }
+  });
+  const [customTitles, setCustomTitles]   = useState<Record<number, string>>(() => {
+    try { return JSON.parse(localStorage.getItem("image_titles") || "{}"); } catch { return {}; }
+  });
   const [isRecording, setIsRecording]     = useState(false);
   const [showWelcome, setShowWelcome]     = useState(true);
 
@@ -119,9 +129,16 @@ export default function ImageGen() {
     ? imageModels.filter(m => m.name.toLowerCase().includes(modelSearch.toLowerCase()))
     : imageModels;
 
-  const filteredHistory = histSearch.trim()
-    ? imageJobs.filter(j => j.prompt.toLowerCase().includes(histSearch.toLowerCase()))
-    : imageJobs;
+  const filteredHistory = (() => {
+    const base = histSearch.trim()
+      ? imageJobs.filter(j => (customTitles[j.id] || j.prompt).toLowerCase().includes(histSearch.toLowerCase()))
+      : imageJobs;
+    return [...base].sort((a, b) => {
+      const ap = pinnedJobIds.has(a.id) ? 0 : 1;
+      const bp = pinnedJobIds.has(b.id) ? 0 : 1;
+      return ap - bp;
+    });
+  })();
 
   /* 履歴が空ならウェルカム画面に固定 */
   useEffect(() => {
@@ -211,6 +228,45 @@ export default function ImageGen() {
       queryClient.invalidateQueries({ queryKey: getListGenerationJobsQueryKey({ type: "image" }) });
       if (previewJob === id) setPreviewJob(null);
     } catch (err) { console.error(err); }
+  };
+
+  const togglePin = (jobId: number) => {
+    setPinnedJobIds(prev => {
+      const next = new Set(prev);
+      next.has(jobId) ? next.delete(jobId) : next.add(jobId);
+      try { localStorage.setItem("pinned_images", JSON.stringify([...next])); } catch {}
+      return next;
+    });
+    setJobMenuId(null);
+  };
+
+  const startRename = (job: any) => {
+    setRenameText(customTitles[job.id] || job.prompt);
+    setRenamingJobId(job.id);
+    setJobMenuId(null);
+  };
+
+  const saveRename = (jobId: number) => {
+    if (renameText.trim()) {
+      setCustomTitles(prev => {
+        const next = { ...prev, [jobId]: renameText.trim() };
+        try { localStorage.setItem("image_titles", JSON.stringify(next)); } catch {}
+        return next;
+      });
+    }
+    setRenamingJobId(null);
+  };
+
+  const shareImage = async (url: string, jobId: number) => {
+    try {
+      if (navigator.share && url.startsWith("http")) {
+        await navigator.share({ url, title: "SIN JAPAN AI 生成画像" });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setCopiedJobId(jobId);
+        setTimeout(() => setCopiedJobId(null), 2000);
+      }
+    } catch {}
   };
 
   /* ── 共通インプットボックス（chat.tsx と同一構造） ── */
@@ -369,29 +425,59 @@ export default function ImageGen() {
                     ) : (
                       filteredHistory.map(job => (
                         <div key={job.id} className="relative group">
-                          <div
-                            className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors cursor-pointer ${
-                              previewJob === job.id
-                                ? "bg-black/10 text-black font-medium"
-                                : "text-black/55 hover:text-black hover:bg-black/6"
-                            }`}
-                            onClick={() => { setShowWelcome(false); setPreviewJob(previewJob === job.id ? null : job.id); setJobMenuId(null); }}
-                          >
-                            {job.resultUrls?.[0] ? (
-                              <img src={job.resultUrls[0]} alt="" className="w-6 h-6 rounded object-cover flex-shrink-0 border border-black/8" />
-                            ) : (
-                              <Image className="w-3.5 h-3.5 flex-shrink-0 opacity-40" />
-                            )}
-                            <span className="flex-1 truncate min-w-0">{job.prompt}</span>
-                            <button
-                              onClick={e => { e.stopPropagation(); setJobMenuId(jobMenuId === job.id ? null : job.id); }}
-                              className={`flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-md transition-all hover:bg-black/12 ${jobMenuId === job.id ? "opacity-100 bg-black/8" : "opacity-0 group-hover:opacity-100"}`}
+                          {renamingJobId === job.id ? (
+                            <div className="px-3 py-2">
+                              <input
+                                autoFocus
+                                value={renameText}
+                                onChange={e => setRenameText(e.target.value)}
+                                onKeyDown={e => { if (e.key === "Enter") saveRename(job.id); if (e.key === "Escape") setRenamingJobId(null); }}
+                                onBlur={() => saveRename(job.id)}
+                                className="w-full text-sm bg-black/5 border border-black/15 rounded-lg px-2 py-1 outline-none focus:border-black/30"
+                              />
+                            </div>
+                          ) : (
+                            <div
+                              className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors cursor-pointer ${
+                                previewJob === job.id
+                                  ? "bg-black/10 text-black font-medium"
+                                  : "text-black/55 hover:text-black hover:bg-black/6"
+                              }`}
+                              onClick={() => { setShowWelcome(false); setPreviewJob(previewJob === job.id ? null : job.id); setJobMenuId(null); }}
                             >
-                              <MoreHorizontal className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
+                              {job.resultUrls?.[0] ? (
+                                <img src={job.resultUrls[0]} alt="" className="w-6 h-6 rounded object-cover flex-shrink-0 border border-black/8" />
+                              ) : (
+                                <Image className="w-3.5 h-3.5 flex-shrink-0 opacity-40" />
+                              )}
+                              {pinnedJobIds.has(job.id) && <Pin className="w-2.5 h-2.5 flex-shrink-0 text-black/30" />}
+                              <span className="flex-1 truncate min-w-0">{customTitles[job.id] || job.prompt}</span>
+                              <button
+                                onClick={e => { e.stopPropagation(); setJobMenuId(jobMenuId === job.id ? null : job.id); }}
+                                className={`flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-md transition-all hover:bg-black/12 ${jobMenuId === job.id ? "opacity-100 bg-black/8" : "opacity-0 group-hover:opacity-100"}`}
+                              >
+                                <MoreHorizontal className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          )}
                           {jobMenuId === job.id && (
-                            <div className="absolute right-1 top-full mt-0.5 bg-white border border-black/10 rounded-xl shadow-lg overflow-hidden z-50 w-32">
+                            <div className="absolute right-1 top-full mt-0.5 bg-white border border-black/10 rounded-xl shadow-lg overflow-hidden z-50 w-36">
+                              <button
+                                onClick={e => { e.stopPropagation(); togglePin(job.id); }}
+                                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-black/70 hover:bg-black/5 transition-colors"
+                              >
+                                {pinnedJobIds.has(job.id)
+                                  ? <><PinOff className="w-3.5 h-3.5" /> ピン解除</>
+                                  : <><Pin className="w-3.5 h-3.5" /> ピン留め</>
+                                }
+                              </button>
+                              <button
+                                onClick={e => { e.stopPropagation(); startRename(job); }}
+                                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-black/70 hover:bg-black/5 transition-colors"
+                              >
+                                <Pencil className="w-3.5 h-3.5" /> 名前を変更
+                              </button>
+                              <div className="border-t border-black/6" />
                               <button
                                 onClick={e => { e.stopPropagation(); deleteJob(job.id); }}
                                 className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-red-50 transition-colors"
@@ -573,12 +659,19 @@ export default function ImageGen() {
 
                         {/* AI応答（左） */}
                         <div className="flex flex-col gap-2 w-full">
-                          <div className="flex items-center gap-1.5">
-                            {selectedModel?.thumbnailUrl && (
-                              <img src={selectedModel.thumbnailUrl.startsWith("http") ? selectedModel.thumbnailUrl : `/${selectedModel.thumbnailUrl}`} alt="" className="w-4 h-4 rounded object-cover" />
-                            )}
-                            <span className="text-xs font-medium text-black/40">{selectedModel?.name || "AI"}</span>
-                          </div>
+                          {(() => {
+                            const jobModel = job.model ?? selectedModel;
+                            const iconSrc = jobModel?.thumbnailUrl
+                              ? (jobModel.thumbnailUrl.startsWith("http") ? jobModel.thumbnailUrl : `/${jobModel.thumbnailUrl}`)
+                              : null;
+                            return (
+                              <div className="flex items-center gap-1.5">
+                                {iconSrc && <img src={iconSrc} alt="" className="w-4 h-4 rounded object-cover" />}
+                                <span className="text-xs font-medium text-black/40">{jobModel?.name || "AI"}</span>
+                                <span className="text-xs text-black/25">{format(new Date(job.createdAt), "H:mm", { locale: ja })}</span>
+                              </div>
+                            );
+                          })()}
                           <div className="flex flex-col gap-1 min-w-0 items-start">
                             {job.status === "pending" || job.status === "processing" ? (
                               <div className="bg-black/5 border border-black/8 rounded-2xl rounded-tl-sm px-4 py-4 flex items-center gap-1.5">
@@ -618,6 +711,15 @@ export default function ImageGen() {
                                     >
                                       <Download className="w-3 h-3" /> 保存
                                     </a>
+                                    <button
+                                      onClick={e => { e.stopPropagation(); shareImage(job.resultUrls![0], job.id); }}
+                                      className="flex items-center gap-1 hover:text-black/60 transition-colors"
+                                    >
+                                      {copiedJobId === job.id
+                                        ? <><Check className="w-3 h-3 text-green-500" /> <span className="text-green-500">コピー済み</span></>
+                                        : <><Share2 className="w-3 h-3" /> 共有</>
+                                      }
+                                    </button>
                                   </div>
                                 </div>
                               ) : (
@@ -634,8 +736,11 @@ export default function ImageGen() {
                     {generateMutation.isPending && (
                       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
                         <div className="flex justify-end">
-                          <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm leading-relaxed bg-black/8 text-black/50 max-w-[80%]">
-                            生成中...
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs text-black/25">{format(new Date(), "H:mm", { locale: ja })}</span>
+                            <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0">
+                              <AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback>
+                            </Avatar>
                           </div>
                         </div>
                         <div className="flex flex-col gap-2 w-full">
@@ -644,6 +749,7 @@ export default function ImageGen() {
                               <img src={selectedModel.thumbnailUrl.startsWith("http") ? selectedModel.thumbnailUrl : `/${selectedModel.thumbnailUrl}`} alt="" className="w-4 h-4 rounded object-cover" />
                             )}
                             <span className="text-xs font-medium text-black/40">{selectedModel?.name || "AI"}</span>
+                            <span className="text-xs text-black/25">{format(new Date(), "H:mm", { locale: ja })}</span>
                           </div>
                           <div className="flex items-center gap-1.5 py-1">
                             {[0, 150, 300].map(d => (

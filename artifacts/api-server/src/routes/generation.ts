@@ -286,8 +286,13 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
   } catch (err: any) {
     console.error(`[generation] ${type} error with model ${modelKey}:`, err?.message, err?.status, err?.body ?? "");
     if (err?.message === "Forbidden" || err?.status === 403) {
-      errorMessage = `モデル「${modelName}」はFal.ai側でToS同意が必要です。https://fal.ai にログインして該当モデルページで同意してください。`;
-      console.error(`[generation] Fal.ai 403 Forbidden: The model "${modelKey}" may require Terms of Service agreement at https://fal.ai`);
+      const detail = err?.body?.detail ?? "";
+      if (detail.toLowerCase().includes("exhausted balance") || detail.toLowerCase().includes("balance")) {
+        errorMessage = `Fal.aiアカウントの残高が不足しています。https://fal.ai/dashboard/billing でチャージしてください。`;
+      } else {
+        errorMessage = `モデル「${modelName}」へのアクセスが拒否されました。Fal.aiでのToS同意または残高確認が必要な場合があります。`;
+      }
+      console.error(`[generation] Fal.ai 403 Forbidden for "${modelKey}": ${detail}`);
     } else {
       errorMessage = err?.message ?? "不明なエラーが発生しました";
     }
