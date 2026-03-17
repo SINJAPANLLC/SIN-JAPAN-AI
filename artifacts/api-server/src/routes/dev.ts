@@ -101,7 +101,7 @@ router.get("/dev/model-requests", requireAuth, async (req, res): Promise<void> =
 
 router.post("/dev/model-requests", requireAuth, async (req, res): Promise<void> => {
   const user = (req as any).user;
-  const { modelName, providerName, useCase } = req.body;
+  const { modelName, providerName, useCase, usageType, estimatedMonthlyRequests } = req.body;
   if (!modelName?.trim()) {
     res.status(400).json({ error: "モデル名は必須です" });
     return;
@@ -111,6 +111,8 @@ router.post("/dev/model-requests", requireAuth, async (req, res): Promise<void> 
     modelName: modelName.trim(),
     providerName: providerName?.trim() || null,
     useCase: useCase?.trim() || null,
+    usageType: usageType || null,
+    estimatedMonthlyRequests: estimatedMonthlyRequests?.trim() || null,
   }).returning();
   res.status(201).json(created);
 });

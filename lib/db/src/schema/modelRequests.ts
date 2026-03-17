@@ -7,6 +7,8 @@ export const modelRequestsTable = pgTable("model_requests", {
   modelName: text("model_name").notNull(),
   providerName: text("provider_name"),
   useCase: text("use_case"),
+  usageType: text("usage_type", { enum: ["personal", "commercial"] }),
+  estimatedMonthlyRequests: text("estimated_monthly_requests"),
   status: text("status", { enum: ["pending", "approved", "rejected"] }).notNull().default("pending"),
   adminNote: text("admin_note"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

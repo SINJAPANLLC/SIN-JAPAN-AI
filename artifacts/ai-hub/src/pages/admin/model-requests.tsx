@@ -13,6 +13,8 @@ interface ModelRequest {
   modelName: string;
   providerName: string | null;
   useCase: string | null;
+  usageType: "personal" | "commercial" | null;
+  estimatedMonthlyRequests: string | null;
   status: "pending" | "approved" | "rejected";
   adminNote: string | null;
   createdAt: string;
@@ -118,6 +120,19 @@ export default function AdminModelRequests() {
                   </p>
                 </div>
                 <StatusBadge status={req.status} />
+              </div>
+
+              <div className="flex flex-wrap gap-2 mb-3">
+                {req.usageType && (
+                  <span className={`text-xs px-2.5 py-0.5 rounded-full ${req.usageType === "commercial" ? "bg-blue-50 text-blue-600" : "bg-black/6 text-black/50"}`}>
+                    {req.usageType === "commercial" ? "商用利用" : "個人利用"}
+                  </span>
+                )}
+                {req.estimatedMonthlyRequests && (
+                  <span className="text-xs bg-black/4 text-black/50 px-2.5 py-0.5 rounded-full">
+                    {req.estimatedMonthlyRequests}/月
+                  </span>
+                )}
               </div>
 
               {req.useCase && (

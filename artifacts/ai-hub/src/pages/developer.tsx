@@ -41,6 +41,8 @@ interface ModelRequest {
   modelName: string;
   providerName: string | null;
   useCase: string | null;
+  usageType: "personal" | "commercial" | null;
+  estimatedMonthlyRequests: string | null;
   status: "pending" | "approved" | "rejected";
   adminNote: string | null;
   createdAt: string;
@@ -61,7 +63,7 @@ export default function Developer() {
 
   const [modelRequests, setModelRequests] = useState<ModelRequest[]>([]);
   const [showModelForm, setShowModelForm] = useState(false);
-  const [modelForm, setModelForm] = useState({ modelName: "", providerName: "", useCase: "" });
+  const [modelForm, setModelForm] = useState({ modelName: "", providerName: "", usageType: "", estimatedMonthlyRequests: "", useCase: "" });
   const [submittingModel, setSubmittingModel] = useState(false);
   const [showModelHistory, setShowModelHistory] = useState(false);
 
@@ -106,7 +108,7 @@ export default function Developer() {
         return;
       }
       toast({ title: "モデル申請を受け付けました", description: "審査後にご連絡します" });
-      setModelForm({ modelName: "", providerName: "", useCase: "" });
+      setModelForm({ modelName: "", providerName: "", usageType: "", estimatedMonthlyRequests: "", useCase: "" });
       setShowModelForm(false);
       setShowModelHistory(true);
       await fetchModelRequests();
@@ -303,6 +305,23 @@ export default function Developer() {
             </p>
           </section>
 
+          {/* クレジット課金の説明 */}
+          <section>
+            <p className="text-xs font-semibold text-black/40 uppercase tracking-widest mb-4">課金について</p>
+            <div className="rounded-2xl border border-black/8 px-5 py-4 space-y-2">
+              {[
+                "APIリクエストごとにモデルのクレジットコストが消費されます",
+                "クレジット残高が不足すると 402 エラーが返ります",
+                "消費履歴はクレジットページの取引履歴で確認できます",
+              ].map((t, i) => (
+                <p key={i} className="text-sm text-black/60 flex items-start gap-2">
+                  <span className="text-black/20 mt-0.5 flex-shrink-0">•</span>
+                  {t}
+                </p>
+              ))}
+            </div>
+          </section>
+
           {/* モデル申請 */}
           <section>
             <div className="flex items-center justify-between mb-4">
@@ -322,38 +341,68 @@ export default function Developer() {
 
             {showModelForm && (
               <form onSubmit={handleModelRequest} className="rounded-2xl border border-black/8 p-5 mb-4 space-y-3">
-                <div>
-                  <label className="block text-xs text-black/40 mb-1.5">モデル名 <span className="text-black/30">*</span></label>
-                  <input
-                    type="text"
-                    placeholder="例: Claude 4 Opus"
-                    value={modelForm.modelName}
-                    onChange={e => setModelForm(f => ({ ...f, modelName: e.target.value }))}
-                    required
-                    className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25"
-                  />
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="col-span-2">
+                    <label className="block text-xs text-black/40 mb-1.5">モデル名 <span className="text-red-400">*</span></label>
+                    <input
+                      type="text"
+                      placeholder="例: Claude 4 Opus, Llama 4..."
+                      value={modelForm.modelName}
+                      onChange={e => setModelForm(f => ({ ...f, modelName: e.target.value }))}
+                      required
+                      className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-black/40 mb-1.5">プロバイダー</label>
+                    <input
+                      type="text"
+                      placeholder="例: Anthropic, Meta..."
+                      value={modelForm.providerName}
+                      onChange={e => setModelForm(f => ({ ...f, providerName: e.target.value }))}
+                      className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-black/40 mb-1.5">利用種別 <span className="text-red-400">*</span></label>
+                    <select
+                      value={modelForm.usageType}
+                      onChange={e => setModelForm(f => ({ ...f, usageType: e.target.value }))}
+                      required
+                      className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors bg-white text-black/70"
+                    >
+                      <option value="">選択...</option>
+                      <option value="personal">個人利用</option>
+                      <option value="commercial">商用利用</option>
+                    </select>
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-xs text-black/40 mb-1.5">想定月間リクエスト数 <span className="text-red-400">*</span></label>
+                    <select
+                      value={modelForm.estimatedMonthlyRequests}
+                      onChange={e => setModelForm(f => ({ ...f, estimatedMonthlyRequests: e.target.value }))}
+                      required
+                      className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors bg-white text-black/70"
+                    >
+                      <option value="">選択...</option>
+                      <option value="~1,000">〜1,000回/月</option>
+                      <option value="1,000~10,000">1,000〜10,000回/月</option>
+                      <option value="10,000~100,000">10,000〜100,000回/月</option>
+                      <option value="100,000+">100,000回以上/月</option>
+                    </select>
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-xs text-black/40 mb-1.5">具体的な利用用途</label>
+                    <textarea
+                      placeholder="どんなアプリ・サービスで使いたいか（例：カスタマーサポートBot、コード補完ツール...）"
+                      value={modelForm.useCase}
+                      onChange={e => setModelForm(f => ({ ...f, useCase: e.target.value }))}
+                      rows={2}
+                      className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 resize-none"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs text-black/40 mb-1.5">プロバイダー（任意）</label>
-                  <input
-                    type="text"
-                    placeholder="例: Anthropic, Google, Meta..."
-                    value={modelForm.providerName}
-                    onChange={e => setModelForm(f => ({ ...f, providerName: e.target.value }))}
-                    className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-black/40 mb-1.5">利用用途（任意）</label>
-                  <textarea
-                    placeholder="どんな用途で使いたいか..."
-                    value={modelForm.useCase}
-                    onChange={e => setModelForm(f => ({ ...f, useCase: e.target.value }))}
-                    rows={2}
-                    className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 resize-none"
-                  />
-                </div>
-                <div className="flex gap-2 justify-end">
+                <div className="flex gap-2 justify-end pt-1">
                   <button
                     type="button"
                     onClick={() => setShowModelForm(false)}
@@ -363,7 +412,7 @@ export default function Developer() {
                   </button>
                   <button
                     type="submit"
-                    disabled={submittingModel || !modelForm.modelName.trim()}
+                    disabled={submittingModel || !modelForm.modelName.trim() || !modelForm.usageType || !modelForm.estimatedMonthlyRequests}
                     className="flex items-center gap-1.5 bg-black text-white text-sm px-4 py-2 rounded-xl hover:bg-black/80 disabled:opacity-50 transition-colors"
                   >
                     {submittingModel && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
@@ -407,22 +456,6 @@ export default function Developer() {
             )}
           </section>
 
-          {/* クレジット課金の説明 */}
-          <section>
-            <p className="text-xs font-semibold text-black/40 uppercase tracking-widest mb-4">課金について</p>
-            <div className="rounded-2xl border border-black/8 px-5 py-4 space-y-2">
-              {[
-                "APIリクエストごとにモデルのクレジットコストが消費されます",
-                "クレジット残高が不足すると 402 エラーが返ります",
-                "消費履歴はクレジットページの取引履歴で確認できます",
-              ].map((t, i) => (
-                <p key={i} className="text-sm text-black/60 flex items-start gap-2">
-                  <span className="text-black/20 mt-0.5 flex-shrink-0">•</span>
-                  {t}
-                </p>
-              ))}
-            </div>
-          </section>
         </div>
       </div>
     </AppSidebarLayout>
