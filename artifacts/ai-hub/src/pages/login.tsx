@@ -26,17 +26,6 @@ function AppleIcon() {
   );
 }
 
-function MicrosoftIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-      <path d="M0 0h8.571v8.571H0z" fill="#F25022"/>
-      <path d="M9.429 0H18v8.571H9.429z" fill="#7FBA00"/>
-      <path d="M0 9.429h8.571V18H0z" fill="#00A4EF"/>
-      <path d="M9.429 9.429H18V18H9.429z" fill="#FFB900"/>
-    </svg>
-  );
-}
-
 export default function Login() {
   const { login } = useAuth();
   const { t } = useLanguage();
@@ -98,13 +87,6 @@ export default function Login() {
           >
             <AppleIcon />
             {t.continue_apple}
-          </button>
-          <button
-            onClick={() => handleSocial("microsoft")}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-black/12 bg-white hover:bg-black/3 transition-colors text-sm text-black font-medium"
-          >
-            <MicrosoftIcon />
-            {t.continue_microsoft}
           </button>
         </div>
 
