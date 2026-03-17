@@ -45,7 +45,7 @@ export default function Profile() {
                 <Avatar className="w-24 h-24 border-[3px] border-black/15">
                   <AvatarImage src={avatarUrl || undefined} />
                   <AvatarFallback className="bg-black text-white text-2xl font-bold">
-                    {name.slice(0, 2).toUpperCase() || "?"}
+                    {name.charAt(0).toUpperCase() || "?"}
                   </AvatarFallback>
                 </Avatar>
                 <button
