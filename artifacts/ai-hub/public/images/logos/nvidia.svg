@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="12" fill="#76B900"/>
+  <text x="32" y="44" font-family="Arial,sans-serif" font-weight="900" font-size="13" fill="white" text-anchor="middle" letter-spacing="0.5">NVIDIA</text>
+  <polygon points="12,14 12,36 22,36 22,20 36,36 48,36 48,14 38,14 38,30 24,14" fill="white"/>
+</svg>
