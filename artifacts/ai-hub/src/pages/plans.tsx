@@ -138,10 +138,10 @@ export default function Plans() {
         <div className="mt-6 text-center border-t border-black/6 pt-6">
           <p className="text-sm text-black/50 mb-3">大規模利用・カスタムプランをご希望の場合</p>
           <a
-            href="mailto:info@sinjapanai.com"
+            href="/contact"
             className="inline-block text-sm font-medium text-black underline underline-offset-2 hover:opacity-60 transition-opacity"
           >
-            お問い合わせ
+            お問い合わせフォームへ
           </a>
         </div>
 
