@@ -75,7 +75,29 @@ export function ModelPickerPanel({
     if (!grouped[key]) grouped[key] = [];
     grouped[key].push(m);
   }
-  const providerNames = Object.keys(grouped).sort((a, b) => grouped[b].length - grouped[a].length);
+
+  function modelSortKey(m: any): number {
+    const name: string = m.name ?? "";
+    const isAgent = m.modelType === "agent" || /agent/i.test(name);
+    const isSpecialized = /[\u3040-\u9fff]/.test(name) || /for Code|Reviewer|Analyst|Translator/i.test(name);
+    if (isAgent) return 2;
+    if (isSpecialized) return 1;
+    return 0;
+  }
+
+  for (const key of Object.keys(grouped)) {
+    grouped[key].sort((a, b) => {
+      const diff = modelSortKey(a) - modelSortKey(b);
+      return diff !== 0 ? diff : a.id - b.id;
+    });
+  }
+
+  const providerNames = Object.keys(grouped).sort((a, b) => {
+    const aHasBase = grouped[a].some(m => modelSortKey(m) === 0);
+    const bHasBase = grouped[b].some(m => modelSortKey(m) === 0);
+    if (aHasBase !== bHasBase) return aHasBase ? -1 : 1;
+    return grouped[b].length - grouped[a].length;
+  });
 
   const trimmed = search.trim().toLowerCase();
   const filteredFlat = trimmed
