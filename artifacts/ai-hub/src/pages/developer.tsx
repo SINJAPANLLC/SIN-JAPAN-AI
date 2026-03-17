@@ -38,12 +38,13 @@ interface NewKey extends ApiKey {
 
 interface ModelRequest {
   id: number;
-  requestType: "new_model" | "model_provider";
+  requestType: "new_model" | "model_provider" | "app_provider";
   modelName: string;
   providerName: string | null;
   useCase: string | null;
   usageType: "personal" | "commercial" | null;
   estimatedMonthlyRequests: string | null;
+  appUrl: string | null;
   apiEndpoint: string | null;
   providerCostInfo: string | null;
   status: "pending" | "approved" | "rejected";
@@ -66,7 +67,7 @@ export default function Developer() {
 
   const [modelRequests, setModelRequests] = useState<ModelRequest[]>([]);
   const [showModelForm, setShowModelForm] = useState(false);
-  const [modelForm, setModelForm] = useState({ requestType: "new_model", modelName: "", providerName: "", usageType: "", estimatedMonthlyRequests: "", useCase: "", apiEndpoint: "", externalApiKey: "", providerCostInfo: "", modelIconBase64: "" });
+  const [modelForm, setModelForm] = useState({ requestType: "new_model", modelName: "", providerName: "", usageType: "", estimatedMonthlyRequests: "", useCase: "", appUrl: "", apiEndpoint: "", externalApiKey: "", providerCostInfo: "", modelIconBase64: "" });
   const [submittingModel, setSubmittingModel] = useState(false);
   const [showModelHistory, setShowModelHistory] = useState(false);
 
@@ -111,7 +112,7 @@ export default function Developer() {
         return;
       }
       toast({ title: "モデル申請を受け付けました", description: "審査後にご連絡します" });
-      setModelForm({ requestType: "new_model", modelName: "", providerName: "", usageType: "", estimatedMonthlyRequests: "", useCase: "", apiEndpoint: "", externalApiKey: "", providerCostInfo: "", modelIconBase64: "" });
+      setModelForm({ requestType: "new_model", modelName: "", providerName: "", usageType: "", estimatedMonthlyRequests: "", useCase: "", appUrl: "", apiEndpoint: "", externalApiKey: "", providerCostInfo: "", modelIconBase64: "" });
       setShowModelForm(false);
       setShowModelHistory(true);
       await fetchModelRequests();
@@ -339,50 +340,49 @@ export default function Developer() {
             </div>
 
             <p className="text-sm text-black/50 mb-4">
-              利用したいモデルの追加申請、または自分が開発したモデルをSIN JAPAN AIで販売する申請ができます。
+              利用したいモデル・アプリの追加申請、または自分が開発したモデルやアプリをSIN JAPAN AIで販売する申請ができます。
             </p>
 
             {showModelForm && (
               <form onSubmit={handleModelRequest} className="rounded-2xl border border-black/8 p-5 mb-4 space-y-4">
                 {/* 申請タイプ選択 */}
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setModelForm(f => ({ ...f, requestType: "new_model" }))}
-                    className={`flex flex-col items-start px-4 py-3 rounded-xl border text-left transition-colors ${
-                      modelForm.requestType === "new_model"
-                        ? "border-black bg-black text-white"
-                        : "border-black/12 text-black hover:border-black/30"
-                    }`}
-                  >
-                    <span className="text-sm font-medium">モデル追加を希望</span>
-                    <span className={`text-xs mt-0.5 ${modelForm.requestType === "new_model" ? "text-white/60" : "text-black/40"}`}>
-                      既存サービスのモデルを追加してほしい
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setModelForm(f => ({ ...f, requestType: "model_provider" }))}
-                    className={`flex flex-col items-start px-4 py-3 rounded-xl border text-left transition-colors ${
-                      modelForm.requestType === "model_provider"
-                        ? "border-black bg-black text-white"
-                        : "border-black/12 text-black hover:border-black/30"
-                    }`}
-                  >
-                    <span className="text-sm font-medium">自分のモデルを提供する</span>
-                    <span className={`text-xs mt-0.5 ${modelForm.requestType === "model_provider" ? "text-white/60" : "text-black/40"}`}>
-                      開発したモデルをSIN JAPAN AIで販売
-                    </span>
-                  </button>
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    { value: "new_model", label: "モデル追加を希望", sub: "既存サービスのモデルを追加してほしい" },
+                    { value: "model_provider", label: "自分のモデルを提供", sub: "開発したモデルをSIN JAPAN AIで販売" },
+                    { value: "app_provider", label: "自分のアプリを提供", sub: "開発したアプリをSIN JAPAN AIに掲載" },
+                  ] as const).map(opt => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setModelForm(f => ({ ...f, requestType: opt.value }))}
+                      className={`flex flex-col items-start px-3 py-3 rounded-xl border text-left transition-colors ${
+                        modelForm.requestType === opt.value
+                          ? "border-black bg-black text-white"
+                          : "border-black/12 text-black hover:border-black/30"
+                      }`}
+                    >
+                      <span className="text-xs font-semibold">{opt.label}</span>
+                      <span className={`text-xs mt-0.5 leading-snug ${modelForm.requestType === opt.value ? "text-white/55" : "text-black/35"}`}>
+                        {opt.sub}
+                      </span>
+                    </button>
+                  ))}
                 </div>
 
                 <div className="space-y-3">
-                  {/* 共通：モデル名 */}
+                  {/* 共通：名前 */}
                   <div>
-                    <label className="block text-xs text-black/40 mb-1.5">モデル名 <span className="text-red-400">*</span></label>
+                    <label className="block text-xs text-black/40 mb-1.5">
+                      {modelForm.requestType === "app_provider" ? "アプリ名" : "モデル名"} <span className="text-red-400">*</span>
+                    </label>
                     <input
                       type="text"
-                      placeholder={modelForm.requestType === "model_provider" ? "例: MyModel-v2, FinanceGPT..." : "例: Claude 4 Opus, GPT-5..."}
+                      placeholder={
+                        modelForm.requestType === "model_provider" ? "例: MyModel-v2, FinanceGPT..." :
+                        modelForm.requestType === "app_provider" ? "例: PDF Summarizer, Voice Translator..." :
+                        "例: Claude 4 Opus, GPT-5..."
+                      }
                       value={modelForm.modelName}
                       onChange={e => setModelForm(f => ({ ...f, modelName: e.target.value }))}
                       required
@@ -503,14 +503,86 @@ export default function Developer() {
                         <p className="text-xs text-black/30 mt-1">SIN JAPAN AIからお支払いする金額の目安（円換算で記入ください）</p>
                       </div>
 
+                    </>
+                  )}
+
+                  {/* パターン3：アプリ提供者 */}
+                  {modelForm.requestType === "app_provider" && (
+                    <>
+                      <div className="rounded-xl bg-black/3 px-4 py-3 text-xs text-black/50 space-y-1">
+                        <p className="font-medium text-black/60">提供の流れ</p>
+                        <p>あなたのアプリをSIN JAPAN AIに掲載 → SIN JAPAN AIがユーザーに紹介・販売 → 利用量に応じてお支払い</p>
+                      </div>
                       <div>
-                        <label className="block text-xs text-black/40 mb-1.5">モデルアイコン（任意）</label>
+                        <label className="block text-xs text-black/40 mb-1.5">開発者・会社名</label>
+                        <input
+                          type="text"
+                          placeholder="例: Your Company Inc."
+                          value={modelForm.providerName}
+                          onChange={e => setModelForm(f => ({ ...f, providerName: e.target.value }))}
+                          className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-black/40 mb-1.5">アプリURL（UIがある場合）</label>
+                        <input
+                          type="url"
+                          placeholder="https://your-app.com"
+                          value={modelForm.appUrl}
+                          onChange={e => setModelForm(f => ({ ...f, appUrl: e.target.value }))}
+                          className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 font-mono text-xs"
+                        />
+                        <p className="text-xs text-black/30 mt-1">iframe埋め込みまたはリンクとして掲載します</p>
+                      </div>
+                      <div>
+                        <label className="block text-xs text-black/40 mb-1.5">APIエンドポイント（APIがある場合）</label>
+                        <input
+                          type="url"
+                          placeholder="https://api.your-app.com/v1/..."
+                          value={modelForm.apiEndpoint}
+                          onChange={e => setModelForm(f => ({ ...f, apiEndpoint: e.target.value }))}
+                          className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 font-mono text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-black/40 mb-1.5">APIキー（APIがある場合）</label>
+                        <input
+                          type="password"
+                          placeholder="SIN JAPAN AIがAPIを呼び出す際に使用するキー"
+                          value={modelForm.externalApiKey}
+                          onChange={e => setModelForm(f => ({ ...f, externalApiKey: e.target.value }))}
+                          className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 font-mono"
+                        />
+                        <p className="text-xs text-black/30 mt-1">安全に暗号化して保存します</p>
+                      </div>
+                      <div>
+                        <label className="block text-xs text-black/40 mb-1.5">希望コスト（円換算・任意）</label>
+                        <div className="flex gap-2 items-center">
+                          <span className="text-sm text-black/40 pl-1">¥</span>
+                          <input
+                            type="text"
+                            placeholder="例: 1円/リクエスト、月額固定500円 など"
+                            value={modelForm.providerCostInfo}
+                            onChange={e => setModelForm(f => ({ ...f, providerCostInfo: e.target.value }))}
+                            className="flex-1 rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25"
+                          />
+                        </div>
+                        <p className="text-xs text-black/30 mt-1">未定の場合は相談欄に記入ください</p>
+                      </div>
+                    </>
+                  )}
+
+                  {/* 共通：アイコン・説明（提供者タイプのみ） */}
+                  {(modelForm.requestType === "model_provider" || modelForm.requestType === "app_provider") && (
+                    <>
+                      <div>
+                        <label className="block text-xs text-black/40 mb-1.5">アイコン（任意）</label>
                         <div className="flex items-center gap-3">
                           {modelForm.modelIconBase64 ? (
                             <div className="relative">
                               <img
                                 src={modelForm.modelIconBase64}
-                                alt="モデルアイコン"
+                                alt="アイコン"
                                 className="w-14 h-14 rounded-xl object-cover border border-black/10"
                               />
                               <button
@@ -557,9 +629,11 @@ export default function Developer() {
                         </div>
                       </div>
                       <div>
-                        <label className="block text-xs text-black/40 mb-1.5">モデルの説明・特徴</label>
+                        <label className="block text-xs text-black/40 mb-1.5">
+                          {modelForm.requestType === "app_provider" ? "アプリの説明・特徴" : "モデルの説明・特徴"}
+                        </label>
                         <textarea
-                          placeholder="モデルの得意分野、対応言語、精度など..."
+                          placeholder={modelForm.requestType === "app_provider" ? "アプリの機能、対象ユーザー、特徴など..." : "モデルの得意分野、対応言語、精度など..."}
                           value={modelForm.useCase}
                           onChange={e => setModelForm(f => ({ ...f, useCase: e.target.value }))}
                           rows={3}

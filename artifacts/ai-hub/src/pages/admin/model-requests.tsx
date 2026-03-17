@@ -10,7 +10,7 @@ interface ModelRequest {
   userId: number;
   userName: string;
   userEmail: string;
-  requestType: "new_model" | "model_provider";
+  requestType: "new_model" | "model_provider" | "app_provider";
   apiEndpoint: string | null;
   providerCostInfo: string | null;
   modelName: string;
@@ -19,6 +19,7 @@ interface ModelRequest {
   usageType: "personal" | "commercial" | null;
   estimatedMonthlyRequests: string | null;
   externalApiKey: string | null;
+  appUrl: string | null;
   modelIconBase64: string | null;
   status: "pending" | "approved" | "rejected";
   adminNote: string | null;
@@ -125,11 +126,11 @@ export default function AdminModelRequests() {
                   <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                     <p className="text-base font-semibold text-black">{req.modelName}</p>
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                      req.requestType === "model_provider"
-                        ? "bg-blue-50 text-blue-600"
-                        : "bg-black/6 text-black/50"
+                      req.requestType === "model_provider" ? "bg-blue-50 text-blue-600" :
+                      req.requestType === "app_provider" ? "bg-purple-50 text-purple-600" :
+                      "bg-black/6 text-black/50"
                     }`}>
-                      {req.requestType === "model_provider" ? "モデル提供者" : "追加希望"}
+                      {req.requestType === "model_provider" ? "モデル提供者" : req.requestType === "app_provider" ? "アプリ提供者" : "追加希望"}
                     </span>
                     {req.providerName && (
                       <span className="text-xs bg-black/6 text-black/50 px-2 py-0.5 rounded-full">{req.providerName}</span>
@@ -156,8 +157,14 @@ export default function AdminModelRequests() {
                 )}
               </div>
 
-              {req.requestType === "model_provider" && (
+              {(req.requestType === "model_provider" || req.requestType === "app_provider") && (
                 <div className="mb-3 space-y-2">
+                  {req.appUrl && (
+                    <div className="flex items-center gap-2 bg-purple-50/60 border border-purple-100 rounded-xl px-3 py-2">
+                      <span className="text-xs text-purple-500 flex-shrink-0">アプリURL</span>
+                      <a href={req.appUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-mono text-purple-600 truncate hover:underline">{req.appUrl}</a>
+                    </div>
+                  )}
                   {req.apiEndpoint && (
                     <div className="flex items-center gap-2 bg-black/2 rounded-xl px-3 py-2">
                       <span className="text-xs text-black/40 flex-shrink-0">エンドポイント</span>
