@@ -573,8 +573,8 @@ export default function Chat() {
                         )}
                         {[
                           { href: "/profile",  icon: UserIcon,        label: "プロフィール" },
-                          { href: "/credits",  icon: Zap,             label: "クレジット" },
                           { href: "/plans",    icon: CreditCard,      label: "料金プラン" },
+                          { href: "/credits",  icon: Zap,             label: "クレジット追加" },
                           { href: "/settings", icon: Settings, label: "設定" },
                           { href: "/help",     icon: HelpCircle,  label: "ヘルプ" },
                           ...(user?.role === "admin" ? [{ href: "/admin", icon: LayoutDashboard, label: "管理ダッシュボード" }] : []),

@@ -637,8 +637,8 @@ export default function AgentPage() {
                       {wallet && <div className="px-3 py-2 border-b border-black/6 flex items-center gap-2 text-xs text-black/50"><Zap className="w-3.5 h-3.5" />{wallet.balance.toLocaleString()} クレジット</div>}
                       {[
                         { href: "/profile",  icon: UserIcon,       label: "プロフィール" },
-                        { href: "/credits",  icon: Zap,            label: "クレジット" },
                         { href: "/plans",    icon: CreditCard,     label: "料金プラン" },
+                        { href: "/credits",  icon: Zap,            label: "クレジット追加" },
                         { href: "/settings", icon: Settings,       label: "設定" },
                         { href: "/help",     icon: HelpCircle,     label: "ヘルプ" },
                         ...(user?.role === "admin" ? [{ href: "/admin", icon: LayoutDashboard, label: "管理ダッシュボード" }] : []),
