@@ -129,7 +129,13 @@ export default function CodePage() {
   const { data: models }  = useListModels({});
   const { data: wallet }  = useGetCreditWallet({ query: { enabled: isAuthenticated } });
   const { data: convList } = useListConversations();
-  const { data: messages } = useListMessages(activeConvId!, { query: { enabled: !!activeConvId } });
+  const { data: messages } = useListMessages(activeConvId!, {
+    query: {
+      enabled: !!activeConvId,
+      staleTime: Infinity,
+      refetchOnWindowFocus: false,
+    }
+  });
   const createConv   = useCreateConversation();
   const sendMsg      = useSendMessage();
   const updateConv   = useUpdateConversation();
@@ -146,6 +152,10 @@ export default function CodePage() {
   const isMobile = useIsMobile();
   const msgList = messages ?? [];
   const isStreaming = sendMsg.isPending;
+  // pendingMsg 表示中はサーバーから取得した同内容ユーザーメッセージを除外して二重表示を防ぐ
+  const displayMsgList = pendingMsg
+    ? (() => { let excluded = false; return msgList.filter((m: any) => { if (!excluded && m.role === "user" && m.content === pendingMsg) { excluded = true; return false; } return true; }); })()
+    : msgList;
   const activeBlocks = editedBlocks.length > 0 ? editedBlocks : previewBlocks;
   const activeBlock  = activeBlocks[activeBlockIdx] ?? null;
 
@@ -220,17 +230,20 @@ export default function CodePage() {
     if (!prompt.trim() || !selectedModelId || isStreaming) return;
     const p = prompt.trim(); setPrompt(""); setShowWelcome(false); setPendingMsg(p);
     if (textareaRef.current) textareaRef.current.style.height = "24px";
+    let convId = activeConvId;
     try {
-      let convId = activeConvId;
       if (!convId) {
         const conv = await createConv.mutateAsync({ data: { type: "code", aiModelId: parseInt(selectedModelId, 10), title: p.slice(0, 60) } });
         convId = conv.id; setActiveConvId(convId);
         queryClient.invalidateQueries({ queryKey: getListConversationsQueryKey() });
       }
       await sendMsg.mutateAsync({ conversationId: convId!, data: { content: p } });
+      queryClient.invalidateQueries({ queryKey: getListMessagesQueryKey(convId!) });
+    } catch (e) {
+      console.error(e);
+    } finally {
       setPendingMsg(null);
-      await queryClient.refetchQueries({ queryKey: getListMessagesQueryKey(convId!) });
-    } catch (e) { console.error(e); setPendingMsg(null); }
+    }
   };
   const onKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => { if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); handleSubmit(); } };
   const onTxa = (e: React.ChangeEvent<HTMLTextAreaElement>) => { setPrompt(e.target.value); e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 180) + "px"; };
@@ -440,7 +453,7 @@ export default function CodePage() {
               <>
                 <div ref={scrollRef} className="flex-1 overflow-y-auto">
                   <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
-                    {msgList.map((msg: any) => {
+                    {displayMsgList.map((msg: any) => {
                       const blocks = msg.role === "assistant" ? extractCodeBlocks(msg.content) : [];
                       return (
                         <motion.div key={msg.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}

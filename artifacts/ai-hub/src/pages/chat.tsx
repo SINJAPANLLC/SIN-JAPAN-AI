@@ -238,7 +238,7 @@ export default function Chat() {
   );
   const { data: messages, isLoading: isLoadingMessages } = useListMessages(
     activeConversationId as number,
-    { query: { enabled: !!activeConversationId } }
+    { query: { enabled: !!activeConversationId, staleTime: Infinity, refetchOnWindowFocus: false } }
   );
   const { data: allModels } = useListModels({ query: { queryKey: ["/api/models"] } });
   const { data: wallet } = useGetCreditWallet({ query: { enabled: isAuthenticated } });
@@ -768,7 +768,7 @@ export default function Chat() {
             </div>
           ) : (
             <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
-              {messages?.map((msg) => (
+              {(pendingUserMsg ? (() => { let ex = false; return (messages ?? []).filter(m => { if (!ex && m.role === "user" && m.content === pendingUserMsg) { ex = true; return false; } return true; }); })() : (messages ?? [])).map((msg) => (
                 <motion.div
                   key={msg.id}
                   initial={{ opacity: 0, y: 6 }}
