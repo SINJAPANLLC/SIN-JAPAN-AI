@@ -489,11 +489,14 @@ export default function Chat() {
                                   autoFocus
                                   value={renameValue}
                                   onChange={e => setRenameValue(e.target.value)}
-                                  onBlur={() => setRenamingId(null)}
                                   onKeyDown={e => e.key === "Escape" && setRenamingId(null)}
-                                  className="flex-1 text-sm px-2 py-1 rounded-lg border border-black/20 outline-none bg-white text-black"
+                                  className="flex-1 min-w-0 text-sm px-2 py-1 rounded-lg border border-black/20 outline-none bg-white text-black"
                                 />
-                                <button type="submit" className="text-xs px-2 py-1 bg-black text-white rounded-lg">
+                                <button
+                                  type="submit"
+                                  onMouseDown={e => e.preventDefault()}
+                                  className="flex-shrink-0 text-xs px-2 py-1 bg-black text-white rounded-lg whitespace-nowrap"
+                                >
                                   保存
                                 </button>
                               </form>
@@ -506,10 +509,7 @@ export default function Chat() {
                                     : "text-black/55 hover:text-black hover:bg-black/6"
                                 }`}
                               >
-                                {convo.isPinned
-                                  ? <Pin className="w-3 h-3 flex-shrink-0 opacity-50" />
-                                  : <MessageSquare className="w-3.5 h-3.5 flex-shrink-0 opacity-50" />
-                                }
+                                {convo.isPinned && <Pin className="w-3 h-3 flex-shrink-0 opacity-40" />}
                                 <span className="truncate flex-1">{convo.title || "無題のチャット"}</span>
                               </button>
                             )}
