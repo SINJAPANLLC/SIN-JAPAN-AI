@@ -22,7 +22,7 @@ import {
   Search, Image, Video, Mic, FileText, Code2,
   User as UserIcon, Zap,
   LayoutDashboard, LogOut, CreditCard, Settings, HelpCircle, Menu,
-  ChevronDown, X, ArrowUp, Paperclip, Download
+  ChevronDown, X, ArrowUp, Paperclip, Copy, Share2, Check
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -118,6 +118,22 @@ export default function Chat() {
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [isRecording, setIsRecording] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [copiedId, setCopiedId] = useState<number | null>(null);
+
+  const handleCopy = (content: string, id: number) => {
+    navigator.clipboard.writeText(content).then(() => {
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    });
+  };
+
+  const handleShare = (content: string) => {
+    if (navigator.share) {
+      navigator.share({ text: content }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(content);
+    }
+  };
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -641,18 +657,18 @@ export default function Chat() {
                   className={`${msg.role === "user" ? "flex justify-end" : "w-full"}`}
                 >
                   {msg.role === "user" ? (
-                    /* ユーザーメッセージ：右寄せバブル */
-                    <div className="flex flex-col items-end gap-1 max-w-[72%]">
+                    /* ユーザーメッセージ：右寄せ・吹き出しなし */
+                    <div className="flex flex-col items-end gap-1 max-w-[80%]">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs text-black/30">{format(new Date(msg.createdAt), "H:mm", { locale: ja })}</span>
-                        <Avatar className="w-6 h-6 border border-black/10 flex-shrink-0">
+                        <span className="text-xs text-black/25">{format(new Date(msg.createdAt), "H:mm", { locale: ja })}</span>
+                        <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0">
                           <AvatarImage src={user?.avatarUrl || undefined} />
-                          <AvatarFallback className="bg-black/10 text-black text-[10px] font-bold">
+                          <AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">
                             {user?.name?.charAt(0) || "U"}
                           </AvatarFallback>
                         </Avatar>
                       </div>
-                      <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm bg-black text-white leading-relaxed select-text">
+                      <div className="text-sm text-black/80 text-right leading-relaxed select-text">
                         {msg.content.split("\n").map((line, i) => (
                           <p key={i} className="mb-0.5 last:mb-0">{line || "\u00A0"}</p>
                         ))}
@@ -675,12 +691,23 @@ export default function Chat() {
                           {msg.content}
                         </ReactMarkdown>
                       </div>
-                      <button
-                        onClick={() => downloadText(msg.content, `チャット_${msg.id}.txt`)}
-                        className="self-start flex items-center gap-1 text-xs text-black/25 hover:text-black/50 transition-colors mt-0.5"
-                      >
-                        <Download className="w-3 h-3" /> .txtで保存
-                      </button>
+                      <div className="flex items-center gap-3 mt-0.5">
+                        <button
+                          onClick={() => handleCopy(msg.content, msg.id)}
+                          className="flex items-center gap-1 text-xs text-black/25 hover:text-black/60 transition-colors"
+                        >
+                          {copiedId === msg.id
+                            ? <><Check className="w-3 h-3 text-green-600" /><span className="text-green-600">コピー済み</span></>
+                            : <><Copy className="w-3 h-3" />コピー</>
+                          }
+                        </button>
+                        <button
+                          onClick={() => handleShare(msg.content)}
+                          className="flex items-center gap-1 text-xs text-black/25 hover:text-black/60 transition-colors"
+                        >
+                          <Share2 className="w-3 h-3" />共有
+                        </button>
+                      </div>
                     </div>
                   )}
                 </motion.div>
