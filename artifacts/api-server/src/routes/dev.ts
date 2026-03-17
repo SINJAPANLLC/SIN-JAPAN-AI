@@ -101,18 +101,24 @@ router.get("/dev/model-requests", requireAuth, async (req, res): Promise<void> =
 
 router.post("/dev/model-requests", requireAuth, async (req, res): Promise<void> => {
   const user = (req as any).user;
-  const { modelName, providerName, useCase, usageType, estimatedMonthlyRequests } = req.body;
+  const { requestType, modelName, providerName, useCase, usageType, estimatedMonthlyRequests, externalApiKey } = req.body;
   if (!modelName?.trim()) {
     res.status(400).json({ error: "モデル名は必須です" });
     return;
   }
+  if (requestType === "bring_own_key" && !externalApiKey?.trim()) {
+    res.status(400).json({ error: "APIキーは必須です" });
+    return;
+  }
   const [created] = await db.insert(modelRequestsTable).values({
     userId: user.id,
+    requestType: requestType === "bring_own_key" ? "bring_own_key" : "new_model",
     modelName: modelName.trim(),
     providerName: providerName?.trim() || null,
     useCase: useCase?.trim() || null,
     usageType: usageType || null,
     estimatedMonthlyRequests: estimatedMonthlyRequests?.trim() || null,
+    externalApiKey: externalApiKey?.trim() || null,
   }).returning();
   res.status(201).json(created);
 });

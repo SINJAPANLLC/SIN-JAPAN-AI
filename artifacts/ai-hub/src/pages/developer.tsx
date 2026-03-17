@@ -38,6 +38,7 @@ interface NewKey extends ApiKey {
 
 interface ModelRequest {
   id: number;
+  requestType: "new_model" | "bring_own_key";
   modelName: string;
   providerName: string | null;
   useCase: string | null;
@@ -63,7 +64,7 @@ export default function Developer() {
 
   const [modelRequests, setModelRequests] = useState<ModelRequest[]>([]);
   const [showModelForm, setShowModelForm] = useState(false);
-  const [modelForm, setModelForm] = useState({ modelName: "", providerName: "", usageType: "", estimatedMonthlyRequests: "", useCase: "" });
+  const [modelForm, setModelForm] = useState({ requestType: "new_model", modelName: "", providerName: "", usageType: "", estimatedMonthlyRequests: "", useCase: "", externalApiKey: "" });
   const [submittingModel, setSubmittingModel] = useState(false);
   const [showModelHistory, setShowModelHistory] = useState(false);
 
@@ -108,7 +109,7 @@ export default function Developer() {
         return;
       }
       toast({ title: "モデル申請を受け付けました", description: "審査後にご連絡します" });
-      setModelForm({ modelName: "", providerName: "", usageType: "", estimatedMonthlyRequests: "", useCase: "" });
+      setModelForm({ requestType: "new_model", modelName: "", providerName: "", usageType: "", estimatedMonthlyRequests: "", useCase: "", externalApiKey: "" });
       setShowModelForm(false);
       setShowModelHistory(true);
       await fetchModelRequests();
@@ -340,61 +341,125 @@ export default function Developer() {
             </p>
 
             {showModelForm && (
-              <form onSubmit={handleModelRequest} className="rounded-2xl border border-black/8 p-5 mb-4 space-y-3">
+              <form onSubmit={handleModelRequest} className="rounded-2xl border border-black/8 p-5 mb-4 space-y-4">
+                {/* 申請タイプ選択 */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModelForm(f => ({ ...f, requestType: "new_model" }))}
+                    className={`flex flex-col items-start px-4 py-3 rounded-xl border text-left transition-colors ${
+                      modelForm.requestType === "new_model"
+                        ? "border-black bg-black text-white"
+                        : "border-black/12 text-black hover:border-black/30"
+                    }`}
+                  >
+                    <span className="text-sm font-medium">モデル追加を希望</span>
+                    <span className={`text-xs mt-0.5 ${modelForm.requestType === "new_model" ? "text-white/60" : "text-black/40"}`}>
+                      プラットフォームに追加してほしい
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModelForm(f => ({ ...f, requestType: "bring_own_key" }))}
+                    className={`flex flex-col items-start px-4 py-3 rounded-xl border text-left transition-colors ${
+                      modelForm.requestType === "bring_own_key"
+                        ? "border-black bg-black text-white"
+                        : "border-black/12 text-black hover:border-black/30"
+                    }`}
+                  >
+                    <span className="text-sm font-medium">自分のAPIキーを使う</span>
+                    <span className={`text-xs mt-0.5 ${modelForm.requestType === "bring_own_key" ? "text-white/60" : "text-black/40"}`}>
+                      自分のキーで利用したい
+                    </span>
+                  </button>
+                </div>
+
                 <div className="grid grid-cols-2 gap-3">
                   <div className="col-span-2">
                     <label className="block text-xs text-black/40 mb-1.5">モデル名 <span className="text-red-400">*</span></label>
                     <input
                       type="text"
-                      placeholder="例: Claude 4 Opus, Llama 4..."
+                      placeholder="例: Claude 4 Opus, GPT-5..."
                       value={modelForm.modelName}
                       onChange={e => setModelForm(f => ({ ...f, modelName: e.target.value }))}
                       required
                       className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs text-black/40 mb-1.5">プロバイダー</label>
+
+                  <div className={modelForm.requestType === "bring_own_key" ? "col-span-2" : ""}>
+                    <label className="block text-xs text-black/40 mb-1.5">
+                      プロバイダー {modelForm.requestType === "bring_own_key" && <span className="text-red-400">*</span>}
+                    </label>
                     <input
                       type="text"
-                      placeholder="例: Anthropic, Meta..."
+                      placeholder="例: OpenAI, Anthropic, Meta..."
                       value={modelForm.providerName}
                       onChange={e => setModelForm(f => ({ ...f, providerName: e.target.value }))}
+                      required={modelForm.requestType === "bring_own_key"}
                       className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs text-black/40 mb-1.5">利用種別 <span className="text-red-400">*</span></label>
-                    <select
-                      value={modelForm.usageType}
-                      onChange={e => setModelForm(f => ({ ...f, usageType: e.target.value }))}
-                      required
-                      className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors bg-white text-black/70"
-                    >
-                      <option value="">選択...</option>
-                      <option value="personal">個人利用</option>
-                      <option value="commercial">商用利用</option>
-                    </select>
-                  </div>
+
+                  {modelForm.requestType === "new_model" && (
+                    <div>
+                      <label className="block text-xs text-black/40 mb-1.5">利用種別 <span className="text-red-400">*</span></label>
+                      <select
+                        value={modelForm.usageType}
+                        onChange={e => setModelForm(f => ({ ...f, usageType: e.target.value }))}
+                        required
+                        className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors bg-white text-black/70"
+                      >
+                        <option value="">選択...</option>
+                        <option value="personal">個人利用</option>
+                        <option value="commercial">商用利用</option>
+                      </select>
+                    </div>
+                  )}
+
+                  {modelForm.requestType === "new_model" && (
+                    <div className="col-span-2">
+                      <label className="block text-xs text-black/40 mb-1.5">想定月間リクエスト数 <span className="text-red-400">*</span></label>
+                      <select
+                        value={modelForm.estimatedMonthlyRequests}
+                        onChange={e => setModelForm(f => ({ ...f, estimatedMonthlyRequests: e.target.value }))}
+                        required
+                        className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors bg-white text-black/70"
+                      >
+                        <option value="">選択...</option>
+                        <option value="~1,000">〜1,000回/月</option>
+                        <option value="1,000~10,000">1,000〜10,000回/月</option>
+                        <option value="10,000~100,000">10,000〜100,000回/月</option>
+                        <option value="100,000+">100,000回以上/月</option>
+                      </select>
+                    </div>
+                  )}
+
+                  {modelForm.requestType === "bring_own_key" && (
+                    <div className="col-span-2">
+                      <label className="block text-xs text-black/40 mb-1.5">APIキー <span className="text-red-400">*</span></label>
+                      <input
+                        type="password"
+                        placeholder="sk-..."
+                        value={modelForm.externalApiKey}
+                        onChange={e => setModelForm(f => ({ ...f, externalApiKey: e.target.value }))}
+                        required
+                        className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 font-mono"
+                      />
+                      <p className="text-xs text-black/35 mt-1">キーは暗号化して安全に保存されます</p>
+                    </div>
+                  )}
+
                   <div className="col-span-2">
-                    <label className="block text-xs text-black/40 mb-1.5">想定月間リクエスト数 <span className="text-red-400">*</span></label>
-                    <select
-                      value={modelForm.estimatedMonthlyRequests}
-                      onChange={e => setModelForm(f => ({ ...f, estimatedMonthlyRequests: e.target.value }))}
-                      required
-                      className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none focus:border-black/40 transition-colors bg-white text-black/70"
-                    >
-                      <option value="">選択...</option>
-                      <option value="~1,000">〜1,000回/月</option>
-                      <option value="1,000~10,000">1,000〜10,000回/月</option>
-                      <option value="10,000~100,000">10,000〜100,000回/月</option>
-                      <option value="100,000+">100,000回以上/月</option>
-                    </select>
-                  </div>
-                  <div className="col-span-2">
-                    <label className="block text-xs text-black/40 mb-1.5">具体的な利用用途</label>
+                    <label className="block text-xs text-black/40 mb-1.5">
+                      {modelForm.requestType === "bring_own_key" ? "備考（任意）" : "具体的な利用用途"}
+                    </label>
                     <textarea
-                      placeholder="どんなアプリ・サービスで使いたいか（例：カスタマーサポートBot、コード補完ツール...）"
+                      placeholder={
+                        modelForm.requestType === "bring_own_key"
+                          ? "特記事項があれば..."
+                          : "どんなアプリ・サービスで使いたいか（例：カスタマーサポートBot...）"
+                      }
                       value={modelForm.useCase}
                       onChange={e => setModelForm(f => ({ ...f, useCase: e.target.value }))}
                       rows={2}
@@ -402,7 +467,8 @@ export default function Developer() {
                     />
                   </div>
                 </div>
-                <div className="flex gap-2 justify-end pt-1">
+
+                <div className="flex gap-2 justify-end">
                   <button
                     type="button"
                     onClick={() => setShowModelForm(false)}
@@ -412,7 +478,12 @@ export default function Developer() {
                   </button>
                   <button
                     type="submit"
-                    disabled={submittingModel || !modelForm.modelName.trim() || !modelForm.usageType || !modelForm.estimatedMonthlyRequests}
+                    disabled={
+                      submittingModel ||
+                      !modelForm.modelName.trim() ||
+                      (modelForm.requestType === "new_model" && (!modelForm.usageType || !modelForm.estimatedMonthlyRequests)) ||
+                      (modelForm.requestType === "bring_own_key" && (!modelForm.providerName.trim() || !modelForm.externalApiKey.trim()))
+                    }
                     className="flex items-center gap-1.5 bg-black text-white text-sm px-4 py-2 rounded-xl hover:bg-black/80 disabled:opacity-50 transition-colors"
                   >
                     {submittingModel && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
@@ -437,7 +508,16 @@ export default function Developer() {
                 {modelRequests.map(req => (
                   <div key={req.id} className="flex items-start gap-3 px-4 py-3 border border-black/6 rounded-xl">
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-black">{req.modelName}</p>
+                      <div className="flex items-center gap-2 mb-0.5">
+                        <p className="text-sm font-medium text-black">{req.modelName}</p>
+                        <span className={`text-xs px-1.5 py-0.5 rounded-full ${
+                          req.requestType === "bring_own_key"
+                            ? "bg-blue-50 text-blue-500"
+                            : "bg-black/5 text-black/40"
+                        }`}>
+                          {req.requestType === "bring_own_key" ? "自APIキー" : "追加申請"}
+                        </span>
+                      </div>
                       {req.providerName && <p className="text-xs text-black/40">{req.providerName}</p>}
                       {req.adminNote && (
                         <p className="text-xs text-black/50 mt-1 bg-black/3 rounded-lg px-2 py-1">{req.adminNote}</p>

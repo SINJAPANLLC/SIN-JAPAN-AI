@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { AdminLayout } from "@/components/layout";
-import { CheckCircle, XCircle, Clock, MessageSquare } from "lucide-react";
+import { CheckCircle, XCircle, Clock, MessageSquare, Key } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const tk = () => localStorage.getItem("token");
@@ -10,11 +10,13 @@ interface ModelRequest {
   userId: number;
   userName: string;
   userEmail: string;
+  requestType: "new_model" | "bring_own_key";
   modelName: string;
   providerName: string | null;
   useCase: string | null;
   usageType: "personal" | "commercial" | null;
   estimatedMonthlyRequests: string | null;
+  externalApiKey: string | null;
   status: "pending" | "approved" | "rejected";
   adminNote: string | null;
   createdAt: string;
@@ -109,8 +111,15 @@ export default function AdminModelRequests() {
             <div key={req.id} className="bg-white border border-black/8 rounded-2xl p-5">
               <div className="flex items-start justify-between gap-4 mb-3">
                 <div>
-                  <div className="flex items-center gap-2 mb-0.5">
+                  <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                     <p className="text-base font-semibold text-black">{req.modelName}</p>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                      req.requestType === "bring_own_key"
+                        ? "bg-blue-50 text-blue-600"
+                        : "bg-black/6 text-black/50"
+                    }`}>
+                      {req.requestType === "bring_own_key" ? "自分のAPIキー" : "モデル追加希望"}
+                    </span>
                     {req.providerName && (
                       <span className="text-xs bg-black/6 text-black/50 px-2 py-0.5 rounded-full">{req.providerName}</span>
                     )}
@@ -134,6 +143,16 @@ export default function AdminModelRequests() {
                   </span>
                 )}
               </div>
+
+              {req.externalApiKey && (
+                <div className="flex items-center gap-2 mb-3 bg-blue-50/50 border border-blue-100 rounded-xl px-3 py-2">
+                  <Key className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
+                  <span className="text-xs text-blue-600 font-mono">
+                    {req.externalApiKey.slice(0, 8)}{"•".repeat(Math.min(20, req.externalApiKey.length - 8))}
+                  </span>
+                  <span className="text-xs text-blue-400 ml-auto">APIキー提供済み</span>
+                </div>
+              )}
 
               {req.useCase && (
                 <div className="flex items-start gap-2 mb-3 bg-black/2 rounded-xl px-3 py-2">
