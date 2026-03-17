@@ -12,6 +12,8 @@ import {
   useListMessages,
   useSendMessage,
   useCreateConversation,
+  useUpdateConversation,
+  useDeleteConversation,
   useListModels,
   useGetCreditWallet,
   getListMessagesQueryKey,
@@ -23,7 +25,8 @@ import {
   Search, Image, Video, Mic, FileText, Code2,
   User as UserIcon, Zap,
   LayoutDashboard, LogOut, CreditCard, Settings, HelpCircle, Menu,
-  ChevronDown, X, ArrowUp, Paperclip, Copy, Share2, Check
+  ChevronDown, X, ArrowUp, Paperclip, Copy, Share2, Check,
+  MoreHorizontal, Pin, PinOff, Pencil, Trash2
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -154,6 +157,38 @@ export default function Chat() {
   const [isDragging, setIsDragging] = useState(false);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [pendingUserMsg, setPendingUserMsg] = useState<string | null>(null);
+  const [menuOpenId, setMenuOpenId] = useState<number | null>(null);
+  const [renamingId, setRenamingId] = useState<number | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+
+  const updateConvoMutation = useUpdateConversation();
+  const deleteConvoMutation = useDeleteConversation();
+
+  const handleRenameStart = (id: number, currentTitle: string) => {
+    setRenamingId(id);
+    setRenameValue(currentTitle || "");
+    setMenuOpenId(null);
+  };
+
+  const handleRenameSubmit = async (id: number) => {
+    if (!renameValue.trim()) return;
+    await updateConvoMutation.mutateAsync({ id, data: { title: renameValue.trim() } });
+    queryClient.invalidateQueries({ queryKey: getListConversationsQueryKey() });
+    setRenamingId(null);
+  };
+
+  const handlePin = async (id: number, isPinned: boolean) => {
+    await updateConvoMutation.mutateAsync({ id, data: { isPinned: !isPinned } });
+    queryClient.invalidateQueries({ queryKey: getListConversationsQueryKey() });
+    setMenuOpenId(null);
+  };
+
+  const handleDelete = async (id: number) => {
+    await deleteConvoMutation.mutateAsync({ id });
+    queryClient.invalidateQueries({ queryKey: getListConversationsQueryKey() });
+    if (activeConversationId === id) setLocation("/chat");
+    setMenuOpenId(null);
+  };
 
   const handleCopy = (content: string, id: number) => {
     navigator.clipboard.writeText(content).then(() => {
@@ -332,7 +367,11 @@ export default function Chat() {
   const filteredConvos = conversations?.filter(c =>
     !convSearch.trim() ||
     c.title?.toLowerCase().includes(convSearch.toLowerCase())
-  );
+  ).sort((a, b) => {
+    if (a.isPinned && !b.isPinned) return -1;
+    if (!a.isPinned && b.isPinned) return 1;
+    return 0;
+  });
 
   return (
     <div className="flex h-screen bg-white overflow-hidden select-none">
@@ -437,19 +476,93 @@ export default function Chat() {
                     ) : (
                       filteredConvos?.map(convo => {
                         const isActive = convo.id === activeConversationId;
+                        const isMenuOpen = menuOpenId === convo.id;
+                        const isRenaming = renamingId === convo.id;
                         return (
-                          <button
-                            key={convo.id}
-                            onClick={() => setLocation(`/chat?id=${convo.id}`)}
-                            className={`w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors truncate ${
-                              isActive
-                                ? "bg-black/10 text-black font-medium"
-                                : "text-black/55 hover:text-black hover:bg-black/6"
-                            }`}
-                          >
-                            <MessageSquare className="w-3.5 h-3.5 flex-shrink-0 opacity-50" />
-                            <span className="truncate">{convo.title || "無題のチャット"}</span>
-                          </button>
+                          <div key={convo.id} className="relative group">
+                            {isRenaming ? (
+                              <form
+                                onSubmit={e => { e.preventDefault(); handleRenameSubmit(convo.id); }}
+                                className="flex items-center gap-1 px-2 py-1"
+                              >
+                                <input
+                                  autoFocus
+                                  value={renameValue}
+                                  onChange={e => setRenameValue(e.target.value)}
+                                  onBlur={() => setRenamingId(null)}
+                                  onKeyDown={e => e.key === "Escape" && setRenamingId(null)}
+                                  className="flex-1 text-sm px-2 py-1 rounded-lg border border-black/20 outline-none bg-white text-black"
+                                />
+                                <button type="submit" className="text-xs px-2 py-1 bg-black text-white rounded-lg">
+                                  保存
+                                </button>
+                              </form>
+                            ) : (
+                              <button
+                                onClick={() => { setMenuOpenId(null); setLocation(`/chat?id=${convo.id}`); }}
+                                className={`w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors ${
+                                  isActive
+                                    ? "bg-black/10 text-black font-medium"
+                                    : "text-black/55 hover:text-black hover:bg-black/6"
+                                }`}
+                              >
+                                {convo.isPinned
+                                  ? <Pin className="w-3 h-3 flex-shrink-0 opacity-50" />
+                                  : <MessageSquare className="w-3.5 h-3.5 flex-shrink-0 opacity-50" />
+                                }
+                                <span className="truncate flex-1">{convo.title || "無題のチャット"}</span>
+                              </button>
+                            )}
+
+                            {/* 3-dot menu button */}
+                            {!isRenaming && (
+                              <button
+                                onClick={e => { e.stopPropagation(); setMenuOpenId(isMenuOpen ? null : convo.id); }}
+                                className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded-md transition-colors ${
+                                  isMenuOpen
+                                    ? "opacity-100 bg-black/10 text-black"
+                                    : "opacity-0 group-hover:opacity-100 text-black/40 hover:text-black hover:bg-black/8"
+                                }`}
+                              >
+                                <MoreHorizontal className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+
+                            {/* Dropdown menu */}
+                            {isMenuOpen && (
+                              <>
+                                <div className="fixed inset-0 z-40" onClick={() => setMenuOpenId(null)} />
+                                <motion.div
+                                  initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                                  className="absolute right-0 top-full mt-0.5 w-40 bg-white border border-black/10 rounded-xl shadow-lg z-50 overflow-hidden py-1"
+                                >
+                                  <button
+                                    onClick={() => handleRenameStart(convo.id, convo.title || "")}
+                                    className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-black/70 hover:text-black hover:bg-black/5 transition-colors"
+                                  >
+                                    <Pencil className="w-3.5 h-3.5" />
+                                    名前を変更
+                                  </button>
+                                  <button
+                                    onClick={() => handlePin(convo.id, convo.isPinned)}
+                                    className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-black/70 hover:text-black hover:bg-black/5 transition-colors"
+                                  >
+                                    {convo.isPinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
+                                    {convo.isPinned ? "ピン留め解除" : "ピン留め"}
+                                  </button>
+                                  <div className="h-px bg-black/8 mx-2 my-1" />
+                                  <button
+                                    onClick={() => handleDelete(convo.id)}
+                                    className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-red-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    削除
+                                  </button>
+                                </motion.div>
+                              </>
+                            )}
+                          </div>
                         );
                       })
                     )}
