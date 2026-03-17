@@ -16,7 +16,7 @@ import {
   Search, Image, Video, Mic, FileText, Code2,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
   Settings, HelpCircle, Menu, ChevronDown, X, ArrowUp,
-  Download, ZoomIn, User as UserIcon,
+  Download, ZoomIn, User as UserIcon, MoreHorizontal, Trash2,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -94,6 +94,7 @@ export default function ImageGen() {
   const [showUserMenu, setShowUserMenu]   = useState(false);
   const [histSearch, setHistSearch]       = useState("");
   const [previewJob, setPreviewJob]       = useState<number | null>(null);
+  const [jobMenuId, setJobMenuId]         = useState<number | null>(null);
   const [isRecording, setIsRecording]     = useState(false);
   const [showWelcome, setShowWelcome]     = useState(true);
 
@@ -201,6 +202,15 @@ export default function ImageGen() {
     setPrompt(e.target.value);
     e.target.style.height = "auto";
     e.target.style.height = Math.min(e.target.scrollHeight, 180) + "px";
+  };
+
+  const deleteJob = async (id: number) => {
+    setJobMenuId(null);
+    try {
+      await fetch(`${import.meta.env.BASE_URL}api/generation/${id}`, { method: "DELETE", credentials: "include" });
+      queryClient.invalidateQueries({ queryKey: getListGenerationJobsQueryKey({ type: "image" }) });
+      if (previewJob === id) setPreviewJob(null);
+    } catch (err) { console.error(err); }
   };
 
   /* ── 共通インプットボックス（chat.tsx と同一構造） ── */
@@ -351,33 +361,46 @@ export default function ImageGen() {
                   />
                 </button>
                 <div className={`flex-1 min-h-0 overflow-y-auto ${!historyOpen ? 'hidden' : ''}`}>
-                  <div className="space-y-0.5 pr-1">
+                  <div className="space-y-0.5 pr-1" onClick={() => setJobMenuId(null)}>
                     {filteredHistory.length === 0 ? (
                       <div className="px-3 py-2 text-xs text-black/30">
                         {histSearch ? "見つかりません" : "まだ画像がありません"}
                       </div>
                     ) : (
                       filteredHistory.map(job => (
-                        <button
-                          key={job.id}
-                          onClick={() => { setShowWelcome(false); setPreviewJob(previewJob === job.id ? null : job.id); }}
-                          className={`w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors truncate ${
-                            previewJob === job.id
-                              ? "bg-black/10 text-black font-medium"
-                              : "text-black/55 hover:text-black hover:bg-black/6"
-                          }`}
-                        >
-                          {job.resultUrls?.[0] ? (
-                            <img
-                              src={job.resultUrls[0]}
-                              alt=""
-                              className="w-6 h-6 rounded object-cover flex-shrink-0 border border-black/8"
-                            />
-                          ) : (
-                            <Image className="w-3.5 h-3.5 flex-shrink-0 opacity-40" />
+                        <div key={job.id} className="relative group">
+                          <div
+                            className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors cursor-pointer ${
+                              previewJob === job.id
+                                ? "bg-black/10 text-black font-medium"
+                                : "text-black/55 hover:text-black hover:bg-black/6"
+                            }`}
+                            onClick={() => { setShowWelcome(false); setPreviewJob(previewJob === job.id ? null : job.id); setJobMenuId(null); }}
+                          >
+                            {job.resultUrls?.[0] ? (
+                              <img src={job.resultUrls[0]} alt="" className="w-6 h-6 rounded object-cover flex-shrink-0 border border-black/8" />
+                            ) : (
+                              <Image className="w-3.5 h-3.5 flex-shrink-0 opacity-40" />
+                            )}
+                            <span className="flex-1 truncate min-w-0">{job.prompt}</span>
+                            <button
+                              onClick={e => { e.stopPropagation(); setJobMenuId(jobMenuId === job.id ? null : job.id); }}
+                              className={`flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-md transition-all hover:bg-black/12 ${jobMenuId === job.id ? "opacity-100 bg-black/8" : "opacity-0 group-hover:opacity-100"}`}
+                            >
+                              <MoreHorizontal className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                          {jobMenuId === job.id && (
+                            <div className="absolute right-1 top-full mt-0.5 bg-white border border-black/10 rounded-xl shadow-lg overflow-hidden z-50 w-32">
+                              <button
+                                onClick={e => { e.stopPropagation(); deleteJob(job.id); }}
+                                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-red-50 transition-colors"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" /> 削除
+                              </button>
+                            </div>
                           )}
-                          <span className="truncate">{job.prompt}</span>
-                        </button>
+                        </div>
                       ))
                     )}
                   </div>
@@ -564,8 +587,11 @@ export default function ImageGen() {
                                 ))}
                               </div>
                             ) : job.status === "failed" ? (
-                              <div className="bg-red-50 border border-red-100 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-red-400">
-                                生成に失敗しました。
+                              <div className="bg-red-50 border border-red-100 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-red-500 max-w-xs">
+                                <div className="font-medium mb-1">生成に失敗しました</div>
+                                {job.errorMessage && (
+                                  <div className="text-red-400 text-xs leading-relaxed">{job.errorMessage}</div>
+                                )}
                               </div>
                             ) : job.resultUrls?.[0] ? (
                               (job.resultUrls[0].startsWith("http") || job.resultUrls[0].startsWith("data:image")) ? (

@@ -217,6 +217,7 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
   const startTime = Date.now();
   let resultData: string[] = [];
   let status = "completed";
+  let errorMessage: string | null = null;
 
   try {
     if (type === "image") {
@@ -283,7 +284,13 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
       resultData = [content];
     }
   } catch (err: any) {
-    console.error(`[generation] ${type} error with model ${modelKey}:`, err?.message);
+    console.error(`[generation] ${type} error with model ${modelKey}:`, err?.message, err?.status, err?.body ?? "");
+    if (err?.message === "Forbidden" || err?.status === 403) {
+      errorMessage = `モデル「${modelName}」はFal.ai側でToS同意が必要です。https://fal.ai にログインして該当モデルページで同意してください。`;
+      console.error(`[generation] Fal.ai 403 Forbidden: The model "${modelKey}" may require Terms of Service agreement at https://fal.ai`);
+    } else {
+      errorMessage = err?.message ?? "不明なエラーが発生しました";
+    }
     status = "failed";
     resultData = [];
   }
@@ -298,13 +305,16 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
     paramsJson: JSON.stringify(allParams),
     status,
     resultJson: JSON.stringify(resultData),
-    creditUsed: creditCost,
-    rawCost: creditCost * 0.01,
+    errorMessage,
+    creditUsed: status === "completed" ? creditCost : 0,
+    rawCost: status === "completed" ? creditCost * 0.01 : 0,
   }).returning();
 
-  const deducted = await deductCredits(user.id, creditCost, `${type} generation`);
-  if (!deducted) {
-    console.warn(`[credits] deduction failed for user ${user.id} (creditCost=${creditCost})`);
+  if (status === "completed") {
+    const deducted = await deductCredits(user.id, creditCost, `${type} generation`);
+    if (!deducted) {
+      console.warn(`[credits] deduction failed for user ${user.id} (creditCost=${creditCost})`);
+    }
   }
   await db.insert(usageLogsTable).values({
     userId: user.id,
@@ -331,6 +341,17 @@ router.get("/generation/:id", requireAuth, async (req, res): Promise<void> => {
   if (!job) { res.status(404).json({ error: "Job not found" }); return; }
   const result = await jobWithModel(job);
   res.json(result);
+});
+
+router.delete("/generation/:id", requireAuth, async (req, res): Promise<void> => {
+  const user = (req as any).user;
+  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = parseInt(rawId, 10);
+  const [job] = await db.select().from(generationJobsTable)
+    .where(and(eq(generationJobsTable.id, id), eq(generationJobsTable.userId, user.id)));
+  if (!job) { res.status(404).json({ error: "Job not found" }); return; }
+  await db.delete(generationJobsTable).where(and(eq(generationJobsTable.id, id), eq(generationJobsTable.userId, user.id)));
+  res.status(204).end();
 });
 
 export default router;

@@ -10,7 +10,7 @@ import {
 } from "@workspace/api-client-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
-  Plus, Loader2, PenSquare, Search,
+  Bot, Plus, Loader2, PenSquare, Search,
   Image, Video, Mic, FileText, Code2,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
   Settings, HelpCircle, Menu, ChevronDown, X, ArrowUp, Download,
@@ -298,7 +298,7 @@ export default function VideoGen() {
                           {job.status === "pending" || job.status === "processing"
                             ? <div className="flex items-center gap-1.5 py-1">{[0,150,300].map(d => <div key={d} className="w-1.5 h-1.5 rounded-full bg-black/30 animate-bounce" style={{ animationDelay: `${d}ms` }} />)}</div>
                             : job.status === "failed"
-                            ? <div className="text-sm text-red-400">生成に失敗しました。</div>
+                            ? <div className="bg-red-50 border border-red-100 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-red-500 max-w-xs"><div className="font-medium mb-1">生成に失敗しました</div>{job.errorMessage && <div className="text-red-400 text-xs leading-relaxed">{job.errorMessage}</div>}</div>
                             : job.resultUrls?.[0]
                             ? job.resultUrls[0].startsWith("http")
                               ? <div className="space-y-2"><video src={job.resultUrls[0]} controls className="max-w-sm rounded-2xl border border-black/8" /><a href={job.resultUrls[0]} download className="flex items-center gap-1 text-xs text-black/30 hover:text-black/60"><Download className="w-3 h-3" />保存</a></div>
