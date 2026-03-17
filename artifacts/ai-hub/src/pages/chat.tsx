@@ -115,10 +115,12 @@ export default function Chat() {
   const [modelSearch, setModelSearch] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [isRecording, setIsRecording] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
+  const dragCounterRef = useRef(0);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -127,6 +129,26 @@ export default function Chat() {
   };
 
   const removeFile = (idx: number) => setAttachedFiles(prev => prev.filter((_, i) => i !== idx));
+
+  const handleDragEnter = (e: React.DragEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    dragCounterRef.current++;
+    if (e.dataTransfer.items && e.dataTransfer.items.length > 0) setIsDragging(true);
+  };
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    dragCounterRef.current--;
+    if (dragCounterRef.current === 0) setIsDragging(false);
+  };
+  const handleDragOver = (e: React.DragEvent) => { e.preventDefault(); e.stopPropagation(); };
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    setIsDragging(false);
+    dragCounterRef.current = 0;
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length > 0) setAttachedFiles(prev => [...prev, ...files]);
+  };
+  const dropHandlers = { onDragEnter: handleDragEnter, onDragLeave: handleDragLeave, onDragOver: handleDragOver, onDrop: handleDrop };
 
   const handleMicClick = () => {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -522,7 +544,20 @@ export default function Chat() {
                 transition={{ duration: 0.35, delay: 0.1 }}
                 className="w-full max-w-2xl"
               >
-                <div className="border border-black/12 rounded-2xl bg-white shadow-sm focus-within:border-black/25 focus-within:shadow-md transition-all overflow-hidden">
+                <div
+                  {...dropHandlers}
+                  className={`border rounded-2xl bg-white shadow-sm transition-all overflow-hidden ${
+                    isDragging
+                      ? "border-black/40 shadow-md ring-2 ring-black/10"
+                      : "border-black/12 focus-within:border-black/25 focus-within:shadow-md"
+                  }`}
+                >
+                  {isDragging && (
+                    <div className="flex items-center justify-center gap-2 py-3 text-sm text-black/40 border-b border-dashed border-black/15">
+                      <Paperclip className="w-4 h-4" />
+                      <span>ここにドロップしてファイルを添付</span>
+                    </div>
+                  )}
                   {/* File chips */}
                   {attachedFiles.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 px-4 pt-3 pb-1">
@@ -671,7 +706,20 @@ export default function Chat() {
         {activeConversationId && (
           <div className="border-t border-black/6 px-4 py-4 bg-white">
             <div className="max-w-3xl mx-auto">
-              <div className="border border-black/12 rounded-2xl bg-white focus-within:border-black/25 focus-within:shadow-md transition-all overflow-hidden">
+              <div
+                  {...dropHandlers}
+                  className={`border rounded-2xl bg-white transition-all overflow-hidden ${
+                    isDragging
+                      ? "border-black/40 shadow-md ring-2 ring-black/10"
+                      : "border-black/12 focus-within:border-black/25 focus-within:shadow-md"
+                  }`}
+                >
+                  {isDragging && (
+                    <div className="flex items-center justify-center gap-2 py-3 text-sm text-black/40 border-b border-dashed border-black/15">
+                      <Paperclip className="w-4 h-4" />
+                      <span>ここにドロップしてファイルを添付</span>
+                    </div>
+                  )}
                 {/* File chips */}
                 {attachedFiles.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 px-4 pt-3 pb-1">
