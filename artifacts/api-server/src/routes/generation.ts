@@ -348,6 +348,32 @@ router.get("/generation/:id", requireAuth, async (req, res): Promise<void> => {
   res.json(result);
 });
 
+/* 画像生成ページ専用 AI テキストチャット */
+router.post("/generation/ai-chat", requireAuth, async (req, res): Promise<void> => {
+  const { messages } = req.body;
+  if (!messages || !Array.isArray(messages) || messages.length === 0) {
+    res.status(400).json({ error: "messages required" }); return;
+  }
+  try {
+    const completion = await openrouter.chat.completions.create({
+      model: DEFAULT_MODEL,
+      messages: [
+        {
+          role: "system",
+          content: "あなたは画像生成AIアシスタントです。ユーザーが画像のプロンプト作成や生成結果の改善について相談できます。回答は簡潔に2〜3文でお願いします。日本語で答えてください。",
+        },
+        ...messages,
+      ],
+      max_tokens: 400,
+    });
+    const content = completion.choices[0]?.message?.content || "";
+    res.json({ content });
+  } catch (err: any) {
+    console.error("[ai-chat]", err);
+    res.status(500).json({ error: "AI response failed" });
+  }
+});
+
 router.delete("/generation/:id", requireAuth, async (req, res): Promise<void> => {
   const user = (req as any).user;
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
