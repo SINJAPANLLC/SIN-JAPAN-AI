@@ -24,11 +24,96 @@ const categoryPath: Record<string, string> = {
 
 const FALLBACK_ICON = `${import.meta.env.BASE_URL}images/model-fallback.jpg`;
 
+const COMPANY_ORDER = [
+  "OpenAI", "Anthropic", "Google", "xAI", "Meta", "DeepSeek", "Mistral",
+  "Amazon", "Cohere", "Perplexity", "NVIDIA", "Alibaba", "01.AI", "Moonshot",
+  "Black Forest Labs", "Stability AI", "Ideogram", "Recraft",
+  "Kling AI", "MiniMax", "Luma AI", "LTX Video",
+  "ElevenLabs", "Suno", "Unreal Speech", "Cartesia",
+  "Other",
+];
+
+function getCompany(model: any): string {
+  const key = (model.modelKey || model.model_key || "").toLowerCase();
+  // Prefix-based checks first (most reliable)
+  if (key.startsWith("openai/")) return "OpenAI";
+  if (key.startsWith("anthropic/")) return "Anthropic";
+  if (key.startsWith("google/")) return "Google";
+  if (key.startsWith("x-ai/")) return "xAI";
+  if (key.startsWith("deepseek/")) return "DeepSeek";
+  if (key.startsWith("nvidia/")) return "NVIDIA";
+  if (key.startsWith("mistralai/")) return "Mistral";
+  if (key.startsWith("amazon/")) return "Amazon";
+  if (key.startsWith("cohere/")) return "Cohere";
+  if (key.startsWith("perplexity/")) return "Perplexity";
+  if (key.startsWith("meta-llama/")) return "Meta";
+  if (key.startsWith("qwen/") || key.startsWith("alibaba/")) return "Alibaba";
+  if (key.startsWith("01-ai/")) return "01.AI";
+  if (key.startsWith("moonshot/")) return "Moonshot";
+  if (key.startsWith("el:")) return "ElevenLabs";
+  // Fal.ai models
+  if (key.startsWith("fal:fal-ai/flux") || key.startsWith("fal:fal-ai/recraft")) return "Black Forest Labs";
+  if (key.startsWith("fal:fal-ai/stable-diffusion")) return "Stability AI";
+  if (key.startsWith("fal:fal-ai/ideogram")) return "Ideogram";
+  if (key.startsWith("fal:fal-ai/kling")) return "Kling AI";
+  if (key.startsWith("fal:fal-ai/minimax") || key.startsWith("fal:fal-ai/hailuo")) return "MiniMax";
+  if (key.startsWith("fal:fal-ai/luma")) return "Luma AI";
+  if (key.startsWith("fal:fal-ai/ltx")) return "LTX Video";
+  if (key.startsWith("fal:fal-ai/wan")) return "Alibaba";
+  // Keyword fallbacks
+  if (key.includes("gpt") || key.includes("o1-") || key.includes("o3-") || key.includes("o4-")) return "OpenAI";
+  if (key.includes("claude")) return "Anthropic";
+  if (key.includes("gemini") || key.includes("palm")) return "Google";
+  if (key.includes("grok")) return "xAI";
+  if (key.includes("deepseek")) return "DeepSeek";
+  if (key.includes("mistral") || key.includes("mixtral")) return "Mistral";
+  if (key.includes("nova") && !key.includes("gemini")) return "Amazon";
+  if (key.includes("command")) return "Cohere";
+  if (key.includes("sonar")) return "Perplexity";
+  if (key.includes("llama") || key.includes("meta")) return "Meta";
+  if (key.includes("qwen") || key.includes("wan")) return "Alibaba";
+  if (key.includes("kimi")) return "Moonshot";
+  if (key.includes("suno")) return "Suno";
+  if (key.includes("unrealspeech")) return "Unreal Speech";
+  if (key.includes("cartesia")) return "Cartesia";
+  if (key.includes("elevenlabs")) return "ElevenLabs";
+
+  const thumb = (model.thumbnailUrl || model.thumbnail_url || "");
+  if (thumb.includes("openai")) return "OpenAI";
+  if (thumb.includes("anthropic")) return "Anthropic";
+  if (thumb.includes("google")) return "Google";
+  if (thumb.includes("xai")) return "xAI";
+  if (thumb.includes("meta")) return "Meta";
+  if (thumb.includes("deepseek")) return "DeepSeek";
+  if (thumb.includes("mistral")) return "Mistral";
+  if (thumb.includes("amazon")) return "Amazon";
+  if (thumb.includes("cohere")) return "Cohere";
+  if (thumb.includes("perplexity")) return "Perplexity";
+  if (thumb.includes("elevenlabs")) return "ElevenLabs";
+  if (thumb.includes("blackforestlabs")) return "Black Forest Labs";
+  if (thumb.includes("stability")) return "Stability AI";
+  if (thumb.includes("ideogram")) return "Ideogram";
+  if (thumb.includes("klingai")) return "Kling AI";
+  if (thumb.includes("minimaxi")) return "MiniMax";
+  if (thumb.includes("lumalabs")) return "Luma AI";
+  if (thumb.includes("alibaba")) return "Alibaba";
+
+  return "Other";
+}
+
+function getCompanyLogo(models: any[]): string {
+  const m = models.find(m => m.thumbnailUrl || m.thumbnail_url);
+  if (!m) return FALLBACK_ICON;
+  const url = m.thumbnailUrl || m.thumbnail_url || "";
+  return url.startsWith("http") ? url : import.meta.env.BASE_URL + url;
+}
+
 function AppIcon({ model }: { model: any }) {
   const [imgFailed, setImgFailed] = useState(false);
   const [fallbackFailed, setFallbackFailed] = useState(false);
 
-  const rawSrc = (model.thumbnailUrl && !imgFailed) ? model.thumbnailUrl : FALLBACK_ICON;
+  const thumbUrl = model.thumbnailUrl || model.thumbnail_url || "";
+  const rawSrc = (thumbUrl && !imgFailed) ? thumbUrl : FALLBACK_ICON;
   const src = rawSrc.startsWith("http") ? rawSrc : import.meta.env.BASE_URL + rawSrc;
 
   if (!fallbackFailed) {
@@ -38,11 +123,8 @@ function AppIcon({ model }: { model: any }) {
         alt={model.name}
         className="w-full h-full object-cover mix-blend-multiply"
         onError={() => {
-          if (model.thumbnailUrl && !imgFailed) {
-            setImgFailed(true);
-          } else {
-            setFallbackFailed(true);
-          }
+          if (thumbUrl && !imgFailed) setImgFailed(true);
+          else setFallbackFailed(true);
         }}
       />
     );
@@ -52,6 +134,40 @@ function AppIcon({ model }: { model: any }) {
   return (
     <div className="w-full h-full flex items-center justify-center bg-white">
       <span className="text-base font-bold text-black/30 select-none">{initial}</span>
+    </div>
+  );
+}
+
+function CompanyRow({ company, models, modelHref }: { company: string; models: any[]; modelHref: (m: any) => string }) {
+  const logoSrc = getCompanyLogo(models);
+
+  return (
+    <div className="mb-5">
+      <div className="flex items-center gap-2 mb-3">
+        <div className="w-5 h-5 rounded-md overflow-hidden border border-black/8 bg-white flex-shrink-0">
+          <img
+            src={logoSrc}
+            alt={company}
+            className="w-full h-full object-contain mix-blend-multiply p-0.5"
+            onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+          />
+        </div>
+        <span className="text-xs font-semibold text-black/50 tracking-wide">{company}</span>
+      </div>
+      <div className="flex gap-4 overflow-x-auto pb-1 no-scrollbar -mx-1 px-1">
+        {models.map((model) => (
+          <Link key={model.id} href={modelHref(model)}>
+            <div className="flex flex-col items-center gap-1.5 w-[60px] flex-shrink-0 cursor-pointer group">
+              <div className="w-[60px] h-[60px] rounded-[14px] overflow-hidden border border-black/8 group-hover:scale-105 transition-transform duration-200 shadow-sm bg-white">
+                <AppIcon model={model} />
+              </div>
+              <span className="text-[10px] text-center text-black/50 line-clamp-2 leading-tight w-full group-hover:text-black transition-colors">
+                {model.name}
+              </span>
+            </div>
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }
@@ -82,7 +198,7 @@ function LandingPage() {
     return allModels?.filter(m =>
       m.name.toLowerCase().includes(q) ||
       m.description?.toLowerCase().includes(q) ||
-      m.tags?.some((t: string) => t.toLowerCase().includes(q))
+      m.tags?.some((tag: string) => tag.toLowerCase().includes(q))
     );
   }, [search, allModels]);
 
@@ -100,6 +216,16 @@ function LandingPage() {
     if (model.modelType === "image") return `/images/${model.id}`;
     if (model.modelType === "video") return `/videos/${model.id}`;
     return `/chat?model=${model.id}`;
+  }
+
+  function groupByCompany(models: any[]): Record<string, any[]> {
+    const groups: Record<string, any[]> = {};
+    for (const m of models) {
+      const company = getCompany(m);
+      if (!groups[company]) groups[company] = [];
+      groups[company].push(m);
+    }
+    return groups;
   }
 
   return (
@@ -232,11 +358,18 @@ function LandingPage() {
                   <Skeleton className="h-5 w-28" />
                   <Skeleton className="h-4 w-16" />
                 </div>
-                <div className="flex gap-5">
-                  {Array.from({ length: 8 }).map((_, j) => (
-                    <div key={j} className="flex flex-col items-center gap-2 w-16 flex-shrink-0">
-                      <Skeleton className="w-16 h-16 rounded-[18px]" />
-                      <Skeleton className="h-3 w-12" />
+                <div className="space-y-4">
+                  {Array.from({ length: 2 }).map((_, j) => (
+                    <div key={j}>
+                      <Skeleton className="h-3 w-20 mb-2" />
+                      <div className="flex gap-4">
+                        {Array.from({ length: 6 }).map((_, k) => (
+                          <div key={k} className="flex flex-col items-center gap-2 w-[60px] flex-shrink-0">
+                            <Skeleton className="w-[60px] h-[60px] rounded-[14px]" />
+                            <Skeleton className="h-2.5 w-10" />
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -257,6 +390,10 @@ function LandingPage() {
               if (catModels.length === 0) return null;
               const label = categoryLabel[cat.slug] ?? cat.name;
               const path  = categoryPath[cat.slug]  ?? "/";
+              const groups = groupByCompany(catModels);
+              const sortedCompanies = COMPANY_ORDER.filter(c => groups[c]).concat(
+                Object.keys(groups).filter(c => !COMPANY_ORDER.includes(c)).sort()
+              );
 
               return (
                 <motion.div
@@ -265,7 +402,7 @@ function LandingPage() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.4, delay: catIndex * 0.08 }}
                 >
-                  <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center justify-between mb-5">
                     <h2 className="text-base font-semibold text-black">{label}</h2>
                     <Link href={path}>
                       <span className="text-sm text-black/40 hover:text-black transition-colors flex items-center gap-0.5 cursor-pointer">
@@ -274,22 +411,18 @@ function LandingPage() {
                     </Link>
                   </div>
 
-                  <div className="flex gap-5 overflow-x-auto pb-2 no-scrollbar -mx-1 px-1">
-                    {catModels.map((model) => (
-                      <Link key={model.id} href={modelHref(model)}>
-                        <div className="flex flex-col items-center gap-1.5 w-[68px] flex-shrink-0 cursor-pointer group">
-                          <div className="w-[68px] h-[68px] rounded-[16px] overflow-hidden border border-black/8 group-hover:scale-105 transition-transform duration-200 shadow-sm bg-white">
-                            <AppIcon model={model} />
-                          </div>
-                          <span className="text-[11px] text-center text-black/55 line-clamp-2 leading-tight w-full group-hover:text-black transition-colors">
-                            {model.name}
-                          </span>
-                        </div>
-                      </Link>
+                  <div className="space-y-1">
+                    {sortedCompanies.map((company) => (
+                      <CompanyRow
+                        key={company}
+                        company={company}
+                        models={groups[company]}
+                        modelHref={modelHref}
+                      />
                     ))}
                   </div>
 
-                  <div className="mt-10 border-b border-black/6" />
+                  <div className="mt-8 border-b border-black/6" />
                 </motion.div>
               );
             })}
