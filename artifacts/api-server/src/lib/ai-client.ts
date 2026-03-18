@@ -14,4 +14,4 @@ export const openrouter = new OpenAI({
 });
 
 // Default model used as fallback
-export const DEFAULT_MODEL = "openai/gpt-4o-mini";
+export const DEFAULT_MODEL = "anthropic/claude-3.7-sonnet";
