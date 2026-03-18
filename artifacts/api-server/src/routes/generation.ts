@@ -146,6 +146,107 @@ async function generateAudioWithElevenLabs(modelId: string, text: string, voiceI
   return `data:audio/mp3;base64,${audioBuffer.toString("base64")}`;
 }
 
+// Venice.ai 画像生成
+async function generateImageWithVenice(modelId: string, prompt: string, negativePrompt?: string, params?: any): Promise<string[]> {
+  const sizeMap: Record<string, { width: number; height: number }> = {
+    "portrait_4_3":  { width: 768,  height: 1024 },
+    "landscape_4_3": { width: 1024, height: 768  },
+    "square_hd":     { width: 1024, height: 1024 },
+  };
+  const size = sizeMap[params?.imageSize] ?? { width: 1024, height: 1024 };
+
+  const body: any = {
+    model: modelId,
+    prompt,
+    width: size.width,
+    height: size.height,
+    steps: params?.steps || 20,
+    guidance_scale: params?.guidance || 7.5,
+    safe_mode: false,
+    return_binary: false,
+    format: "webp",
+  };
+  if (negativePrompt) body.negative_prompt = negativePrompt;
+
+  const res = await fetch("https://api.venice.ai/api/v1/image/generate", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${process.env.VENICE_API_KEY}`,
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Venice image generation failed: ${res.status} ${errText}`);
+  }
+
+  const data = await res.json() as any;
+  const images: any[] = data.images || [];
+
+  return images.map((img: any) => {
+    if (img.url) return img.url;
+    if (img.b64_json) return `data:image/webp;base64,${img.b64_json}`;
+    return "";
+  }).filter(Boolean);
+}
+
+// Venice.ai 動画生成
+async function generateVideoWithVenice(modelId: string, prompt: string, params?: any): Promise<string[]> {
+  const aspectMap: Record<string, string> = {
+    "16:9": "1280x720",
+    "9:16": "720x1280",
+    "1:1":  "720x720",
+  };
+  const resolution = aspectMap[params?.aspectRatio || "16:9"] ?? "1280x720";
+
+  const body: any = {
+    model: modelId,
+    prompt,
+    resolution,
+    duration: params?.duration || 5,
+  };
+
+  const res = await fetch("https://api.venice.ai/api/v1/video/generate", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${process.env.VENICE_API_KEY}`,
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Venice video generation failed: ${res.status} ${errText}`);
+  }
+
+  const data = await res.json() as any;
+
+  // 非同期ジョブの場合はポーリング
+  if (data.id && !data.videos) {
+    const jobId = data.id;
+    for (let i = 0; i < 60; i++) {
+      await new Promise(r => setTimeout(r, 5000));
+      const pollRes = await fetch(`https://api.venice.ai/api/v1/video/generate/${jobId}`, {
+        headers: { Authorization: `Bearer ${process.env.VENICE_API_KEY}` },
+      });
+      if (!pollRes.ok) continue;
+      const pollData = await pollRes.json() as any;
+      if (pollData.status === "completed" || pollData.videos?.length) {
+        const videos: any[] = pollData.videos || [];
+        return videos.map((v: any) => v.url || v).filter(Boolean);
+      }
+      if (pollData.status === "failed") throw new Error("Venice video generation failed");
+    }
+    throw new Error("Venice video generation timed out");
+  }
+
+  const videos: any[] = data.videos || [];
+  return videos.map((v: any) => v.url || v).filter(Boolean);
+}
+
 // OpenRouter 画像生成（GPT-5 Image / Gemini Image対応）
 async function generateImageWithOpenRouter(modelKey: string, prompt: string, negativePrompt?: string): Promise<string[]> {
   const completion = await openrouter.chat.completions.create({
@@ -222,10 +323,13 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
 
   try {
     if (type === "image") {
-      // fal: prefix → Fal.ai, それ以外 → OpenRouter
+      // fal: prefix → Fal.ai, venice: prefix → Venice AI, それ以外 → OpenRouter
       if (modelKey.startsWith("fal:")) {
         const endpoint = modelKey.slice(4); // "fal:" を除いた部分
         resultData = await generateImageWithFal(endpoint, prompt, negativePrompt, params);
+      } else if (modelKey.startsWith("venice:")) {
+        const veniceModel = modelKey.slice(7); // "venice:" を除いた部分
+        resultData = await generateImageWithVenice(veniceModel, prompt, negativePrompt, params);
       } else {
         resultData = await generateImageWithOpenRouter(modelKey, prompt, negativePrompt);
       }
@@ -265,13 +369,16 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
       }
 
     } else if (type === "video") {
-      // fal: prefix → Fal.ai
+      // fal: prefix → Fal.ai, venice: prefix → Venice AI
       if (modelKey.startsWith("fal:")) {
         const endpoint = modelKey.slice(4);
         resultData = await generateVideoWithFal(endpoint, prompt, params);
+      } else if (modelKey.startsWith("venice:")) {
+        const veniceModel = modelKey.slice(7);
+        resultData = await generateVideoWithVenice(veniceModel, prompt, params);
       } else {
         // OpenRouterは動画未対応 → エラー
-        throw new Error("動画生成にはFal.ai対応モデルが必要です");
+        throw new Error("動画生成にはFal.ai / Venice対応モデルが必要です");
       }
 
     } else {
