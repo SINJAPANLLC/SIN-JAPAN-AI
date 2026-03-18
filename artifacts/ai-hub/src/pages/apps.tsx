@@ -1,8 +1,22 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 import { useAuth } from "@/hooks/use-auth";
-import { ExternalLink, Search, LayoutGrid, Star, Gamepad2, Wrench, AppWindow } from "lucide-react";
+import { ExternalLink, Search, LayoutGrid, Star, Gamepad2, Wrench, AppWindow, Clock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+
+const HISTORY_KEY = "app_history";
+const MAX_HISTORY = 20;
+
+function loadHistory(): AppItem[] {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch { return []; }
+}
+function saveHistory(items: AppItem[]) {
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, MAX_HISTORY))); } catch {}
+}
+function addToHistory(app: AppItem) {
+  const prev = loadHistory().filter(a => a.id !== app.id);
+  saveHistory([app, ...prev]);
+}
 
 const API_BASE = "/api";
 
@@ -27,7 +41,7 @@ const CATEGORY_CONFIG: Record<string, { label: string; icon: React.ElementType }
   tool: { label: "ツール",   icon: Wrench     },
 };
 
-function AppCard({ app, onClick }: { app: AppItem; onClick: () => void }) {
+function AppCard({ app, onClick, onOpen }: { app: AppItem; onClick: () => void; onOpen?: () => void }) {
   return (
     <motion.div
       layout
@@ -73,7 +87,7 @@ function AppCard({ app, onClick }: { app: AppItem; onClick: () => void }) {
             href={app.url}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={e => e.stopPropagation()}
+            onClick={e => { e.stopPropagation(); onOpen?.(); }}
             className="flex items-center justify-center gap-1.5 w-full rounded-xl bg-black text-white text-xs font-medium py-2 hover:bg-black/80 transition-colors"
           >
             <ExternalLink className="w-3.5 h-3.5" />
@@ -163,6 +177,12 @@ export default function AppsPage() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [selectedApp, setSelectedApp] = useState<AppItem | null>(null);
+  const [history, setHistory] = useState<AppItem[]>(loadHistory);
+
+  const handleOpen = useCallback((app: AppItem) => {
+    addToHistory(app);
+    setHistory(loadHistory());
+  }, []);
 
   useEffect(() => {
     fetch(`${API_BASE}/apps`)
@@ -184,8 +204,52 @@ export default function AppsPage() {
   const featured = filtered.filter(a => a.isFeatured);
   const normal   = filtered.filter(a => !a.isFeatured);
 
+  const historySlot = (
+    <>
+      <div className="flex items-center justify-between px-3 py-1.5 mb-0.5 flex-shrink-0">
+        <span className="text-[10px] font-bold text-black/50 uppercase tracking-wider">アプリ履歴</span>
+        {history.length > 0 && (
+          <button
+            onClick={() => { saveHistory([]); setHistory([]); }}
+            className="text-[10px] text-black/30 hover:text-black transition-colors"
+          >
+            クリア
+          </button>
+        )}
+      </div>
+      <div className="flex-1 min-h-0 overflow-y-auto">
+        <div className="space-y-0.5 pr-1">
+          {history.length === 0 ? (
+            <div className="px-3 py-2 text-xs text-black/30">アプリ履歴はまだありません</div>
+          ) : (
+            history.map(app => (
+              <a
+                key={app.id}
+                href={app.url || "#"}
+                target={app.url ? "_blank" : undefined}
+                rel="noopener noreferrer"
+                onClick={() => handleOpen(app)}
+                className="w-full text-left flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-black/55 hover:text-black hover:bg-black/6 transition-colors"
+              >
+                {app.iconBase64 ? (
+                  <img src={app.iconBase64} alt={app.name} className="w-5 h-5 rounded-md object-cover flex-shrink-0" />
+                ) : (
+                  <div className="w-5 h-5 rounded-md bg-black/8 flex items-center justify-center flex-shrink-0">
+                    <span className="text-[9px] font-bold text-black/30">{app.name.charAt(0)}</span>
+                  </div>
+                )}
+                <span className="truncate">{app.name}</span>
+                <Clock className="w-3 h-3 flex-shrink-0 opacity-30 ml-auto" />
+              </a>
+            ))
+          )}
+        </div>
+      </div>
+    </>
+  );
+
   return (
-    <AppSidebarLayout user={user}>
+    <AppSidebarLayout historySlot={historySlot}>
       <div className="flex h-[calc(100vh-0px)] overflow-hidden">
         <div className="flex-1 overflow-y-auto">
           <div className="max-w-4xl mx-auto px-4 py-10">
@@ -254,7 +318,7 @@ export default function AppsPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       <AnimatePresence>
                         {featured.map(app => (
-                          <AppCard key={app.id} app={app} onClick={() => setSelectedApp(selectedApp?.id === app.id ? null : app)} />
+                          <AppCard key={app.id} app={app} onClick={() => setSelectedApp(selectedApp?.id === app.id ? null : app)} onOpen={() => handleOpen(app)} />
                         ))}
                       </AnimatePresence>
                     </div>
@@ -268,7 +332,7 @@ export default function AppsPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       <AnimatePresence>
                         {normal.map(app => (
-                          <AppCard key={app.id} app={app} onClick={() => setSelectedApp(selectedApp?.id === app.id ? null : app)} />
+                          <AppCard key={app.id} app={app} onClick={() => setSelectedApp(selectedApp?.id === app.id ? null : app)} onOpen={() => handleOpen(app)} />
                         ))}
                       </AnimatePresence>
                     </div>

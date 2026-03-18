@@ -45,9 +45,10 @@ interface AppSidebarLayoutProps {
   children: ReactNode;
   headerLeft?: ReactNode;
   headerRight?: ReactNode;
+  historySlot?: ReactNode;
 }
 
-export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSidebarLayoutProps) {
+export function AppSidebarLayout({ children, headerLeft, headerRight, historySlot }: AppSidebarLayoutProps) {
   const { user, logout, isAuthenticated } = useAuth();
   const [location, setLocation] = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== "undefined" ? window.innerWidth >= 768 : true);
@@ -125,25 +126,27 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
                 </button>
               </div>
 
-              <div className="px-2 py-1 space-y-1 flex-shrink-0">
-                <button
-                  onClick={() => setLocation("/chat")}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-black/70 hover:text-black hover:bg-black/6 transition-colors font-medium"
-                >
-                  <PenSquare className="w-4 h-4 flex-shrink-0" />
-                  新しいチャット
-                </button>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-black/25 pointer-events-none" />
-                  <input
-                    type="text"
-                    placeholder="チャットを検索"
-                    value={convSearch}
-                    onChange={e => setConvSearch(e.target.value)}
-                    className="w-full pl-8 pr-3 py-2 rounded-xl text-sm bg-black/5 border-0 outline-none placeholder:text-black/30 text-black focus:bg-black/8 transition-colors"
-                  />
+              {!historySlot && (
+                <div className="px-2 py-1 space-y-1 flex-shrink-0">
+                  <button
+                    onClick={() => setLocation("/chat")}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-black/70 hover:text-black hover:bg-black/6 transition-colors font-medium"
+                  >
+                    <PenSquare className="w-4 h-4 flex-shrink-0" />
+                    新しいチャット
+                  </button>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-black/25 pointer-events-none" />
+                    <input
+                      type="text"
+                      placeholder="チャットを検索"
+                      value={convSearch}
+                      onChange={e => setConvSearch(e.target.value)}
+                      className="w-full pl-8 pr-3 py-2 rounded-xl text-sm bg-black/5 border-0 outline-none placeholder:text-black/30 text-black focus:bg-black/8 transition-colors"
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="px-2 pt-3 pb-1 flex-shrink-0">
                 <button
@@ -211,42 +214,48 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
                 )}
               </div>
 
-              <div className={`${historyOpen ? "flex-1 min-h-0" : "flex-none"} overflow-hidden flex flex-col pt-3 px-2`}>
-                <button
-                  onClick={toggleHistory}
-                  className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-black/8 active:bg-black/12 transition-colors mb-0.5 flex-shrink-0 cursor-pointer"
-                >
-                  <span className="text-[10px] font-bold text-black/50 uppercase tracking-wider">チャット履歴</span>
-                  <ChevronDown
-                    className="w-4 h-4 text-black/50"
-                    style={{ transform: historyOpen ? "rotate(0deg)" : "rotate(-90deg)", transition: "transform 0.2s" }}
-                  />
-                </button>
-                {historyOpen && (
-                  <div className="flex-1 min-h-0 overflow-y-auto">
-                    <div className="space-y-0.5 pr-1">
-                      {isLoadingConvos ? (
-                        <div className="px-3 py-2 text-xs text-black/30">読み込み中...</div>
-                      ) : filteredConvos?.length === 0 ? (
-                        <div className="px-3 py-2 text-xs text-black/30">
-                          {convSearch ? "見つかりません" : "チャット履歴はまだありません"}
-                        </div>
-                      ) : (
-                        filteredConvos?.map((convo: any) => (
-                          <button
-                            key={convo.id}
-                            onClick={() => setLocation(`/chat?id=${convo.id}`)}
-                            className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-black/55 hover:text-black hover:bg-black/6 transition-colors"
-                          >
-                            <MessageSquare className="w-3.5 h-3.5 flex-shrink-0 opacity-50" />
-                            <span className="truncate">{convo.title || "無題のチャット"}</span>
-                          </button>
-                        ))
-                      )}
+              {historySlot ? (
+                <div className="flex-1 min-h-0 overflow-hidden flex flex-col pt-3 px-2">
+                  {historySlot}
+                </div>
+              ) : (
+                <div className={`${historyOpen ? "flex-1 min-h-0" : "flex-none"} overflow-hidden flex flex-col pt-3 px-2`}>
+                  <button
+                    onClick={toggleHistory}
+                    className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-black/8 active:bg-black/12 transition-colors mb-0.5 flex-shrink-0 cursor-pointer"
+                  >
+                    <span className="text-[10px] font-bold text-black/50 uppercase tracking-wider">チャット履歴</span>
+                    <ChevronDown
+                      className="w-4 h-4 text-black/50"
+                      style={{ transform: historyOpen ? "rotate(0deg)" : "rotate(-90deg)", transition: "transform 0.2s" }}
+                    />
+                  </button>
+                  {historyOpen && (
+                    <div className="flex-1 min-h-0 overflow-y-auto">
+                      <div className="space-y-0.5 pr-1">
+                        {isLoadingConvos ? (
+                          <div className="px-3 py-2 text-xs text-black/30">読み込み中...</div>
+                        ) : filteredConvos?.length === 0 ? (
+                          <div className="px-3 py-2 text-xs text-black/30">
+                            {convSearch ? "見つかりません" : "チャット履歴はまだありません"}
+                          </div>
+                        ) : (
+                          filteredConvos?.map((convo: any) => (
+                            <button
+                              key={convo.id}
+                              onClick={() => setLocation(`/chat?id=${convo.id}`)}
+                              className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-black/55 hover:text-black hover:bg-black/6 transition-colors"
+                            >
+                              <MessageSquare className="w-3.5 h-3.5 flex-shrink-0 opacity-50" />
+                              <span className="truncate">{convo.title || "無題のチャット"}</span>
+                            </button>
+                          ))
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
 
               <div className="mt-auto flex-shrink-0 px-2 pb-3 pt-2 border-t border-black/6 relative">
                 <button
