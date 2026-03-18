@@ -334,12 +334,12 @@ export default function AppsPage() {
             </div>
 
             {/* カテゴリタブ */}
-            <div className="flex gap-2 mb-7">
+            <div className="flex gap-2 mb-7 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] pb-1">
               {Object.entries(CATEGORY_CONFIG).map(([key, { label, icon: Icon }]) => (
                 <button
                   key={key}
                   onClick={() => setCategory(key)}
-                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap flex-shrink-0 transition-colors ${
                     category === key ? "bg-black text-white" : "bg-black/6 text-black/60 hover:bg-black/10"
                   }`}
                 >

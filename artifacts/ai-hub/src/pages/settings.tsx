@@ -27,12 +27,12 @@ function SettingRow({
   onClick?: () => void;
 }) {
   const inner = (
-    <div className={`flex items-center justify-between py-4 border-b border-black/6 last:border-0 ${onClick ? "cursor-pointer hover:bg-black/2 -mx-6 px-6 transition-colors rounded-xl" : ""}`} onClick={onClick}>
-      <div>
+    <div className={`flex items-center gap-4 py-4 border-b border-black/6 last:border-0 ${onClick ? "cursor-pointer hover:bg-black/2 -mx-6 px-6 transition-colors rounded-xl" : ""}`} onClick={onClick}>
+      <div className="flex-1 min-w-0">
         <p className="text-sm text-black">{label}</p>
-        {description && <p className="text-xs text-black/35 mt-0.5">{description}</p>}
+        {description && <p className="text-xs text-black/35 mt-0.5 leading-relaxed">{description}</p>}
       </div>
-      {children}
+      {children && <div className="flex-shrink-0">{children}</div>}
     </div>
   );
   return inner;
@@ -398,15 +398,15 @@ export default function Settings() {
             {/* パーソナライズ */}
             {activeTab === "persona" && (
               <div>
-                <div className="flex items-center justify-between mb-5">
-                  <div>
+                <div className="flex items-center gap-4 mb-5">
+                  <div className="flex-1 min-w-0">
                     <h2 className="text-base font-bold text-black">パーソナライズ</h2>
                     <p className="text-xs text-black/40 mt-0.5">AIがあなたに合わせた回答をするための設定</p>
                   </div>
                   <button
                     onClick={handlePersonaSave}
                     disabled={isSavingPersona}
-                    className="flex items-center gap-1.5 bg-black text-white text-xs px-4 py-2 rounded-xl hover:bg-black/80 transition-colors disabled:opacity-50"
+                    className="flex-shrink-0 flex items-center gap-1.5 bg-black text-white text-xs px-4 py-2 rounded-xl hover:bg-black/80 transition-colors disabled:opacity-50"
                   >
                     {isSavingPersona ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                     保存する

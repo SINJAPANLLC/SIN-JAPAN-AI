@@ -130,11 +130,11 @@ export default function Credits() {
         </div>
 
         {/* サブスク誘導 */}
-        <div className="flex items-center justify-between px-4 py-3 bg-black/3 rounded-xl mb-8">
-          <p className="text-xs text-black/50">
+        <div className="flex items-center gap-3 px-4 py-3 bg-black/3 rounded-xl mb-8">
+          <p className="text-xs text-black/50 flex-1 min-w-0">
             サブスクなら <strong className="text-black/70">最大 54% お得</strong>
           </p>
-          <a href="/plans" className="text-xs font-medium text-black hover:underline underline-offset-2">
+          <a href="/plans" className="text-xs font-medium text-black hover:underline underline-offset-2 flex-shrink-0 whitespace-nowrap">
             プランを見る →
           </a>
         </div>

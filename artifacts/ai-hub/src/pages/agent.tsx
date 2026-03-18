@@ -261,17 +261,17 @@ function IntegrationPanel({ agent, onClose }: { agent: any; onClose: () => void 
               const isBusy = connecting === provider.slug;
               return (
                 <div key={provider.slug} className="border border-black/8 rounded-xl bg-white p-3 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-lg bg-black/5 flex items-center justify-center">
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <div className="w-7 h-7 rounded-lg bg-black/5 flex items-center justify-center flex-shrink-0">
                         <Link2 className="w-3.5 h-3.5 text-black/40" />
                       </div>
-                      <div>
-                        <p className="text-sm font-medium text-black">{provider.name}</p>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-black truncate">{provider.name}</p>
                         <p className="text-[10px] text-black/40">{provider.authType === "oauth" ? "OAuth" : "API Key"}</p>
                       </div>
                     </div>
-                    <div className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${isConnected ? "bg-green-50 text-green-600" : "bg-black/6 text-black/40"}`}>
+                    <div className={`flex-shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${isConnected ? "bg-green-50 text-green-600" : "bg-black/6 text-black/40"}`}>
                       {isConnected ? "接続済み" : "未接続"}
                     </div>
                   </div>
