@@ -27,15 +27,37 @@ router.get("/users/me", requireAuth, async (req, res): Promise<void> => {
     updatedAt: user.updatedAt,
     wallet,
     subscription,
+    // パーソナライズ
+    nickname: user.nickname,
+    occupation: user.occupation,
+    aboutYou: user.aboutYou,
+    customInstructions: user.customInstructions,
+    personaMemory: user.personaMemory,
+    personaChatHistory: user.personaChatHistory,
+    personaRecordHistory: user.personaRecordHistory,
   });
 });
 
 router.patch("/users/me", requireAuth, async (req, res): Promise<void> => {
   const user = (req as any).user;
-  const { name, avatarUrl } = req.body;
+  const {
+    name, avatarUrl,
+    nickname, occupation, aboutYou, customInstructions,
+    personaMemory, personaChatHistory, personaRecordHistory,
+  } = req.body;
 
   const [updated] = await db.update(usersTable)
-    .set({ name: name || user.name, avatarUrl: avatarUrl !== undefined ? avatarUrl : user.avatarUrl })
+    .set({
+      name: name || user.name,
+      avatarUrl: avatarUrl !== undefined ? avatarUrl : user.avatarUrl,
+      nickname: nickname !== undefined ? nickname : user.nickname,
+      occupation: occupation !== undefined ? occupation : user.occupation,
+      aboutYou: aboutYou !== undefined ? aboutYou : user.aboutYou,
+      customInstructions: customInstructions !== undefined ? customInstructions : user.customInstructions,
+      personaMemory: personaMemory !== undefined ? personaMemory : user.personaMemory,
+      personaChatHistory: personaChatHistory !== undefined ? personaChatHistory : user.personaChatHistory,
+      personaRecordHistory: personaRecordHistory !== undefined ? personaRecordHistory : user.personaRecordHistory,
+    })
     .where(eq(usersTable.id, user.id))
     .returning();
 
@@ -48,6 +70,13 @@ router.patch("/users/me", requireAuth, async (req, res): Promise<void> => {
     isActive: updated.isActive,
     createdAt: updated.createdAt,
     updatedAt: updated.updatedAt,
+    nickname: updated.nickname,
+    occupation: updated.occupation,
+    aboutYou: updated.aboutYou,
+    customInstructions: updated.customInstructions,
+    personaMemory: updated.personaMemory,
+    personaChatHistory: updated.personaChatHistory,
+    personaRecordHistory: updated.personaRecordHistory,
   });
 });
 

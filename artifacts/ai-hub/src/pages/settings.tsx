@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import {
   Loader2, ChevronRight, Settings as SettingsIcon,
   Bell, UserCircle, Database, Shield, LogOut, Brain,
-  Download, Trash2,
+  Download, Trash2, Save,
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
@@ -104,8 +104,33 @@ export default function Settings() {
 
   const [persona, setPersona] = useState({
     memory: true,
-    customInstructions: false,
+    chatHistory: true,
+    recordHistory: false,
   });
+  const [personaText, setPersonaText] = useState({
+    customInstructions: "",
+    nickname: "",
+    occupation: "",
+    aboutYou: "",
+  });
+  const [isSavingPersona, setIsSavingPersona] = useState(false);
+
+  // ユーザーデータからパーソナライズ設定を初期化
+  useEffect(() => {
+    if (!user) return;
+    const u = user as any;
+    setPersona({
+      memory: u.personaMemory ?? true,
+      chatHistory: u.personaChatHistory ?? true,
+      recordHistory: u.personaRecordHistory ?? false,
+    });
+    setPersonaText({
+      customInstructions: u.customInstructions || "",
+      nickname: u.nickname || "",
+      occupation: u.occupation || "",
+      aboutYou: u.aboutYou || "",
+    });
+  }, [user]);
 
   const [dataCtrl, setDataCtrl] = useState({
     chatHistory: true,
@@ -134,6 +159,33 @@ export default function Settings() {
 
   const handleExportData = () => {
     toast({ title: "データのエクスポートをリクエストしました", description: "準備ができ次第メールでお送りします" });
+  };
+
+  const handlePersonaSave = async () => {
+    setIsSavingPersona(true);
+    try {
+      const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
+      const token = (() => { try { return localStorage.getItem("token"); } catch { return null; } })();
+      const res = await fetch(`${baseUrl}/api/users/me`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({
+          customInstructions: personaText.customInstructions,
+          nickname: personaText.nickname,
+          occupation: personaText.occupation,
+          aboutYou: personaText.aboutYou,
+          personaMemory: persona.memory,
+          personaChatHistory: persona.chatHistory,
+          personaRecordHistory: persona.recordHistory,
+        }),
+      });
+      if (!res.ok) throw new Error("save failed");
+      toast({ title: "パーソナライズ設定を保存しました" });
+    } catch {
+      toast({ title: "保存に失敗しました", variant: "destructive" });
+    } finally {
+      setIsSavingPersona(false);
+    }
   };
 
   const handleLogout = () => {
@@ -247,32 +299,104 @@ export default function Settings() {
             {/* パーソナライズ */}
             {activeTab === "persona" && (
               <div>
-                <h2 className="text-base font-bold text-black mb-5">パーソナライズ</h2>
+                <div className="flex items-center justify-between mb-5">
+                  <div>
+                    <h2 className="text-base font-bold text-black">パーソナライズ</h2>
+                    <p className="text-xs text-black/40 mt-0.5">AIがあなたに合わせた回答をするための設定</p>
+                  </div>
+                  <button
+                    onClick={handlePersonaSave}
+                    disabled={isSavingPersona}
+                    className="flex items-center gap-1.5 bg-black text-white text-xs px-4 py-2 rounded-xl hover:bg-black/80 transition-colors disabled:opacity-50"
+                  >
+                    {isSavingPersona ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                    保存する
+                  </button>
+                </div>
                 <div className="space-y-4">
+
+                  {/* ニックネーム */}
+                  <div className="rounded-2xl border border-black/8 p-5">
+                    <label className="block text-sm font-medium text-black mb-1">ニックネーム</label>
+                    <p className="text-xs text-black/40 mb-3">AIがあなたを呼ぶ際の名前</p>
+                    <input
+                      type="text"
+                      value={personaText.nickname}
+                      onChange={e => setPersonaText(p => ({ ...p, nickname: e.target.value }))}
+                      placeholder="例：田中様、山田さん"
+                      className="w-full rounded-xl border border-black/12 px-4 py-3 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 bg-white"
+                    />
+                  </div>
+
+                  {/* 職業 */}
+                  <div className="rounded-2xl border border-black/8 p-5">
+                    <label className="block text-sm font-medium text-black mb-1">職業</label>
+                    <p className="text-xs text-black/40 mb-3">AIが文脈を理解するために使用します</p>
+                    <textarea
+                      value={personaText.occupation}
+                      onChange={e => setPersonaText(p => ({ ...p, occupation: e.target.value }))}
+                      placeholder="例：フリーランスエンジニア、スタートアップ経営者、マーケター"
+                      rows={3}
+                      className="w-full rounded-xl border border-black/12 px-4 py-3 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 bg-white resize-none"
+                    />
+                  </div>
+
+                  {/* あなたについての詳細 */}
+                  <div className="rounded-2xl border border-black/8 p-5">
+                    <label className="block text-sm font-medium text-black mb-1">あなたについての詳細</label>
+                    <p className="text-xs text-black/40 mb-3">事業内容・思考スタイル・バックグラウンドなど。AIが深く理解するために活用します</p>
+                    <textarea
+                      value={personaText.aboutYou}
+                      onChange={e => setPersonaText(p => ({ ...p, aboutYou: e.target.value }))}
+                      placeholder="例：日本とフィリピンを拠点に法人設立支援や物流マッチングを展開。金融・心理・法制度の統合思考を重視しています。"
+                      rows={6}
+                      className="w-full rounded-xl border border-black/12 px-4 py-3 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 bg-white resize-none leading-relaxed"
+                    />
+                    <p className="text-xs text-black/25 mt-2 text-right">{personaText.aboutYou.length} 文字</p>
+                  </div>
+
+                  {/* カスタム指示 */}
+                  <div className="rounded-2xl border border-black/8 p-5">
+                    <label className="block text-sm font-medium text-black mb-1">カスタム指示</label>
+                    <p className="text-xs text-black/40 mb-3">AIの回答スタイル・構造・優先事項を詳細に指定できます。すべての会話に適用されます</p>
+                    <textarea
+                      value={personaText.customInstructions}
+                      onChange={e => setPersonaText(p => ({ ...p, customInstructions: e.target.value }))}
+                      placeholder={`例：
+抽象論より実務レベルの回答を構造的に提示してください。
+・複数選択肢の提示（メリット・デメリット・リスクを比較）
+・感情排除・ドライな判断補助
+・制度・心理・財務を統合した視点で回答
+・センシティブな話題にも合法性・制度背景を明示した上で最大限出力`}
+                      rows={10}
+                      className="w-full rounded-xl border border-black/12 px-4 py-3 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 bg-white resize-none leading-relaxed"
+                    />
+                    <p className="text-xs text-black/25 mt-2 text-right">{personaText.customInstructions.length} 文字</p>
+                  </div>
+
+                  {/* 管理する */}
                   <div className="rounded-2xl border border-black/8 px-6">
+                    <p className="text-xs font-semibold text-black/40 uppercase tracking-widest pt-4 pb-2">管理する</p>
                     <SettingRow
-                      label="メモリ"
-                      description="AIがチャットから情報を記憶し、将来の会話に活かします。"
+                      label="保存されたメモリを参照する"
+                      description="AIが回答するときにメモリを保存して使用できるようにします。"
                     >
                       <Toggle checked={persona.memory} onChange={v => setPersona(p => ({ ...p, memory: v }))} />
                     </SettingRow>
                     <SettingRow
-                      label="カスタム指示"
-                      description="AIの応答スタイルや優先事項を事前に設定します。"
+                      label="チャット履歴を参照する"
+                      description="AIが回答するときに以前の会話をすべて参照できるようにします。"
                     >
-                      <Toggle checked={persona.customInstructions} onChange={v => setPersona(p => ({ ...p, customInstructions: v }))} />
+                      <Toggle checked={persona.chatHistory} onChange={v => setPersona(p => ({ ...p, chatHistory: v }))} />
+                    </SettingRow>
+                    <SettingRow
+                      label="記録履歴を参照する"
+                      description="AIが回答するときに以前の記録の文字起こしとメモをすべて参照できるようにします。"
+                    >
+                      <Toggle checked={persona.recordHistory} onChange={v => setPersona(p => ({ ...p, recordHistory: v }))} />
                     </SettingRow>
                   </div>
-                  <div className="rounded-2xl border border-black/8 px-6">
-                    <SettingRow label="メモリを管理" description="AIが記憶している情報を確認・削除できます。">
-                      <button
-                        onClick={() => toast({ title: "近日公開予定" })}
-                        className="text-xs text-black/50 border border-black/12 px-3 py-1.5 rounded-xl hover:border-black/30 transition-colors"
-                      >
-                        管理する
-                      </button>
-                    </SettingRow>
-                  </div>
+
                 </div>
               </div>
             )}

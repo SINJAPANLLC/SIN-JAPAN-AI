@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, conversationsTable, messagesTable, aiModelsTable, agentsTable, categoriesTable, providersTable, creditWalletsTable, usageLogsTable, integrationProvidersTable, userIntegrationsTable } from "@workspace/db";
+import { db, conversationsTable, messagesTable, aiModelsTable, agentsTable, categoriesTable, providersTable, creditWalletsTable, usageLogsTable, integrationProvidersTable, userIntegrationsTable, usersTable } from "@workspace/db";
 import { eq, and, desc, count } from "drizzle-orm";
 import { requireAuth } from "../lib/auth.js";
 import { deductCredits } from "../lib/credits.js";
@@ -148,6 +148,18 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req, 
     .where(eq(messagesTable.conversationId, conversationId))
     .orderBy(messagesTable.createdAt);
 
+  // ユーザーのパーソナライズ設定を取得してシステムプロンプトに付加
+  const [dbUser] = await db.select().from(usersTable).where(eq(usersTable.id, user.id));
+  const personaPrefix = (() => {
+    if (!dbUser) return "";
+    const parts: string[] = [];
+    if (dbUser.nickname) parts.push(`【ユーザーの呼び方】${dbUser.nickname}`);
+    if (dbUser.occupation) parts.push(`【職業・事業背景】${dbUser.occupation}`);
+    if (dbUser.aboutYou) parts.push(`【ユーザーについて】${dbUser.aboutYou}`);
+    if (dbUser.customInstructions) parts.push(`【カスタム指示（最優先で遵守）】\n${dbUser.customInstructions}`);
+    return parts.length > 0 ? parts.join("\n\n") + "\n\n---\n\n" : "";
+  })();
+
   // System prompt + agent tools
   let systemPrompt = `あなたは「SIN JAPAN AI」の汎用AIアシスタントです。丁寧でわかりやすい回答をしてください。`;
   let agentTools: ToolDefinition[] = [];
@@ -169,6 +181,7 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req, 
     };
     systemPrompt = prompts[conv.type] ?? prompts["chat"];
   }
+  systemPrompt = personaPrefix + systemPrompt;
 
   // Get user's integration tokens
   const userIntegrationRows = await db.select({ ui: userIntegrationsTable, provider: integrationProvidersTable })

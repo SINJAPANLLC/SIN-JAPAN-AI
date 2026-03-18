@@ -19,6 +19,14 @@ export const usersTable = pgTable("users", {
   loginCount: integer("login_count").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+  // パーソナライズ設定
+  nickname: text("nickname"),
+  occupation: text("occupation"),
+  aboutYou: text("about_you"),
+  customInstructions: text("custom_instructions"),
+  personaMemory: boolean("persona_memory").notNull().default(true),
+  personaChatHistory: boolean("persona_chat_history").notNull().default(true),
+  personaRecordHistory: boolean("persona_record_history").notNull().default(false),
 });
 
 export const insertUserSchema = createInsertSchema(usersTable).omit({ id: true, createdAt: true, updatedAt: true });

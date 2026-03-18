@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, generationJobsTable, aiModelsTable, categoriesTable, providersTable, creditWalletsTable, usageLogsTable } from "@workspace/db";
+import { db, generationJobsTable, aiModelsTable, categoriesTable, providersTable, creditWalletsTable, usageLogsTable, usersTable } from "@workspace/db";
 import { eq, and, desc } from "drizzle-orm";
 import { requireAuth } from "../lib/auth.js";
 import { deductCredits } from "../lib/credits.js";
@@ -361,10 +361,23 @@ router.get("/generation/:id", requireAuth, async (req, res): Promise<void> => {
 
 /* 生成ページ共通 AI テキストチャット（画像・動画・音声） */
 router.post("/generation/ai-chat", requireAuth, async (req, res): Promise<void> => {
+  const reqUser = (req as any).user;
   const { messages, type = "image" } = req.body;
   if (!messages || !Array.isArray(messages) || messages.length === 0) {
     res.status(400).json({ error: "messages required" }); return;
   }
+
+  // ユーザーのパーソナライズ設定を取得
+  const [dbUser] = await db.select().from(usersTable).where(eq(usersTable.id, reqUser.id));
+  const personaPrefix = (() => {
+    const parts: string[] = [];
+    if (dbUser?.nickname) parts.push(`【ユーザーの呼び方】${dbUser.nickname}`);
+    if (dbUser?.occupation) parts.push(`【職業・事業背景】${dbUser.occupation}`);
+    if (dbUser?.aboutYou) parts.push(`【ユーザーについて】${dbUser.aboutYou}`);
+    if (dbUser?.customInstructions) parts.push(`【カスタム指示（最優先で遵守）】\n${dbUser.customInstructions}`);
+    return parts.length > 0 ? parts.join("\n\n") + "\n\n---\n\n" : "";
+  })();
+
   const systemPrompts: Record<string, string> = {
     image: `あなたは画像プロンプト専門家です。ユーザーが作りたい画像のイメージを聞き出し、最適な英語プロンプトを作成するのが仕事です。
 
@@ -438,7 +451,7 @@ PROMPT_READY: [female] あいうえお
 - テキストは日本語でも英語でも可。PROMPT_READY: はユーザーが生成を求めたときだけ使ってください。`,
   };
 
-  const systemContent = systemPrompts[type] ?? systemPrompts.image;
+  const systemContent = personaPrefix + (systemPrompts[type] ?? systemPrompts.image);
 
   try {
     const completion = await openrouter.chat.completions.create({
