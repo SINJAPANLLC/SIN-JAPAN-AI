@@ -37,6 +37,9 @@ const providerBrand: Record<string, { bg: string; label: string }> = {
   midjourney:  { bg: "#000000", label: "MJ"  },
   replicate:   { bg: "#000000", label: "REP" },
   black_forest_labs: { bg: "#18181b", label: "BFL" },
+  fal:         { bg: "#6c2bd9", label: "fal" },
+  venice:      { bg: "#1a0a2e", label: "VEN" },
+  recraft:     { bg: "#000000", label: "RC"  },
 };
 
 function ModelIcon({ model }: { model: any }) {

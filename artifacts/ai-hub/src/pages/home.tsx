@@ -52,8 +52,10 @@ function getCompany(model: any): string {
   if (key.startsWith("01-ai/")) return "01.AI";
   if (key.startsWith("moonshot/")) return "Moonshot";
   if (key.startsWith("el:")) return "ElevenLabs";
+  if (key.startsWith("venice:")) return "Venice.ai";
   // Fal.ai models
-  if (key.startsWith("fal:fal-ai/flux") || key.startsWith("fal:fal-ai/recraft")) return "Black Forest Labs";
+  if (key.startsWith("fal:fal-ai/flux")) return "Black Forest Labs";
+  if (key.startsWith("fal:fal-ai/recraft")) return "Recraft";
   if (key.startsWith("fal:fal-ai/stable-diffusion")) return "Stability AI";
   if (key.startsWith("fal:fal-ai/ideogram")) return "Ideogram";
   if (key.startsWith("fal:fal-ai/kling")) return "Kling AI";
@@ -98,6 +100,8 @@ function getCompany(model: any): string {
   if (thumb.includes("minimaxi")) return "MiniMax";
   if (thumb.includes("lumalabs")) return "Luma AI";
   if (thumb.includes("alibaba")) return "Alibaba";
+  if (thumb.includes("venice")) return "Venice.ai";
+  if (thumb.includes("fal")) return "Fal.ai";
 
   return "Other";
 }

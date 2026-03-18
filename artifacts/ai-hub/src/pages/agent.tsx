@@ -205,7 +205,7 @@ function IntegrationPanel({ agent, onClose }: { agent: any; onClose: () => void 
   const requiredSlugs: string[] = agent.requiredIntegrations ?? [];
   const requiredProviders = providers.filter((p: any) => requiredSlugs.includes(p.slug));
   const connectedMap: Record<string, boolean> = {};
-  for (const ui of (userIntgs as any[])) {
+  for (const ui of (Array.isArray(userIntgs) ? userIntgs : [])) {
     if (ui.status === "connected") connectedMap[ui.provider?.slug] = true;
   }
 

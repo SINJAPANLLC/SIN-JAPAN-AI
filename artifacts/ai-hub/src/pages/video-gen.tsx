@@ -22,9 +22,17 @@ import { ModelPickerPanel, ModelSelectorButton } from "@/components/model-picker
 import { useQueryClient } from "@tanstack/react-query";
 
 const providerBrand: Record<string, { bg: string; label: string }> = {
-  openai: { bg: "#000", label: "OAI" }, anthropic: { bg: "#c96442", label: "ANT" },
-  google: { bg: "#4285f4", label: "G" }, runway: { bg: "#0f0f0f", label: "RW" },
-  pika: { bg: "#6c47ff", label: "PK" }, sora: { bg: "#000", label: "SRA" },
+  openai:    { bg: "#000",     label: "OAI" },
+  anthropic: { bg: "#c96442", label: "ANT" },
+  google:    { bg: "#4285f4", label: "G"   },
+  runway:    { bg: "#0f0f0f", label: "RW"  },
+  pika:      { bg: "#6c47ff", label: "PK"  },
+  sora:      { bg: "#000",    label: "SRA" },
+  kling:     { bg: "#000",    label: "KL"  },
+  hailuo:    { bg: "#00b4d8", label: "HL"  },
+  luma:      { bg: "#000",    label: "LM"  },
+  fal:       { bg: "#6c2bd9", label: "fal" },
+  venice:    { bg: "#1a0a2e", label: "VEN" },
 };
 function ModelIcon({ model }: { model: any }) {
   const [imgFailed, setImgFailed] = useState(false);
