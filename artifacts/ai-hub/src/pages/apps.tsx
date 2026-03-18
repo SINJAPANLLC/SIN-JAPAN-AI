@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { AppSidebarLayout } from "@/components/app-sidebar-layout";
 import { useAuth } from "@/hooks/use-auth";
-import { ExternalLink, Search, LayoutGrid, Star, Gamepad2, Wrench, AppWindow, Clock } from "lucide-react";
+import { ExternalLink, Search, LayoutGrid, Star, Gamepad2, Wrench, AppWindow, Clock, PenSquare } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const HISTORY_KEY = "app_history";
@@ -178,6 +178,7 @@ export default function AppsPage() {
   const [category, setCategory] = useState("all");
   const [selectedApp, setSelectedApp] = useState<AppItem | null>(null);
   const [history, setHistory] = useState<AppItem[]>(loadHistory);
+  const [sidebarSearch, setSidebarSearch] = useState("");
 
   const handleOpen = useCallback((app: AppItem) => {
     addToHistory(app);
@@ -204,9 +205,36 @@ export default function AppsPage() {
   const featured = filtered.filter(a => a.isFeatured);
   const normal   = filtered.filter(a => !a.isFeatured);
 
+  const filteredHistory = sidebarSearch.trim()
+    ? history.filter(a =>
+        a.name.toLowerCase().includes(sidebarSearch.toLowerCase()) ||
+        (a.description || "").toLowerCase().includes(sidebarSearch.toLowerCase())
+      )
+    : history;
+
   const historySlot = (
     <>
-      <div className="flex items-center justify-between px-3 py-1.5 mb-0.5 flex-shrink-0">
+      <div className="space-y-1 flex-shrink-0 mb-1">
+        <button
+          onClick={() => { window.scrollTo(0, 0); document.querySelector<HTMLInputElement>('input[placeholder="検索..."]')?.focus(); }}
+          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-black/70 hover:text-black hover:bg-black/6 transition-colors font-medium"
+        >
+          <PenSquare className="w-4 h-4 flex-shrink-0" />
+          アプリを選ぶ
+        </button>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-black/25 pointer-events-none" />
+          <input
+            type="text"
+            placeholder="アプリを検索"
+            value={sidebarSearch}
+            onChange={e => setSidebarSearch(e.target.value)}
+            className="w-full pl-8 pr-3 py-2 rounded-xl text-sm bg-black/5 border-0 outline-none placeholder:text-black/30 text-black focus:bg-black/8 transition-colors"
+          />
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between px-3 py-1.5 mb-0.5 flex-shrink-0 mt-2">
         <span className="text-[10px] font-bold text-black/50 uppercase tracking-wider">アプリ履歴</span>
         {history.length > 0 && (
           <button
@@ -219,10 +247,12 @@ export default function AppsPage() {
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto">
         <div className="space-y-0.5 pr-1">
-          {history.length === 0 ? (
-            <div className="px-3 py-2 text-xs text-black/30">アプリ履歴はまだありません</div>
+          {filteredHistory.length === 0 ? (
+            <div className="px-3 py-2 text-xs text-black/30">
+              {sidebarSearch ? "見つかりません" : "アプリ履歴はまだありません"}
+            </div>
           ) : (
-            history.map(app => (
+            filteredHistory.map(app => (
               <a
                 key={app.id}
                 href={app.url || "#"}
