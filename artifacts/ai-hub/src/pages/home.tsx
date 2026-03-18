@@ -11,6 +11,7 @@ import { usePublicSettings } from "@/hooks/use-public-settings";
 import { useLanguage } from "@/contexts/language-context";
 
 const categoryOrder = ["models", "images", "videos", "audio", "code", "agents"];
+const HIDDEN_CATEGORIES = ["writing"];
 
 const categoryPath: Record<string, string> = {
   models:  "/chat",
@@ -379,6 +380,7 @@ function LandingPage() {
         ) : (
           <div className="space-y-10">
             {(categories ?? [])
+              .filter(cat => !HIDDEN_CATEGORIES.includes(cat.slug))
               .slice()
               .sort((a, b) => {
                 const ai = categoryOrder.indexOf(a.slug);
