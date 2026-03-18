@@ -90,9 +90,18 @@ The main app is at `artifacts/ai-hub` (React + Vite, dark purple/indigo theme).
 - New users get 100 free credits on registration
 
 ### Seeded Data
-- 4 plans, 3 users, 4 categories, 10 providers, 14 AI models, 4 agents, 5 integrations
+- 4 plans, 3 users, 4 categories, 34 providers, 148 AI models, 4 agents, 5 integrations
 - System settings and 5 feature flags
 - New DB tables (added Mar 2026): `coupons`, `announcements`, `support_tickets`
+- Venice.ai provider (id:34) with 5 text models (ids:144-148); VENICE_API_KEY set
+
+### Venice.ai Integration
+- `artifacts/api-server/src/lib/ai-client.ts` — `getTextClient(modelKey)` routes `venice:` prefix to Venice client at `https://api.venice.ai/api/v1`
+- Logo: `public/images/logos/venice.png`; home.tsx `getCompany()` maps `venice:` → "Venice.ai"
+
+### Default Model
+- `artifacts/api-server/src/lib/ai-client.ts`: `DEFAULT_MODEL = "anthropic/claude-3.7-sonnet"`
+- Frontend default resolution: searches `name === "Claude 3.7 Sonnet"`, fallback: Claude 3.5 Sonnet → GPT-4o → first model
 
 ## Packages
 
@@ -136,6 +145,14 @@ Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client insta
 - Agent cards on welcome screen show tool count badge
 
 Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
+
+## Deployment
+
+- **Build script**: `scripts/build-prod.sh` — builds frontend → copies to `artifacts/api-server/dist/public/` → builds API server bundle
+- **Run**: `node artifacts/api-server/dist/index.cjs` (reads PORT env var)
+- **Static serving**: `artifacts/api-server/src/app.ts` serves `dist/public/` in `NODE_ENV=production` with SPA fallback to `index.html`
+- **vite.config.ts**: PORT/BASE_PATH checks are skipped during `vite build` (only enforced for dev server)
+- **Root package.json**: `build` = `bash scripts/build-prod.sh`; `start` = `node artifacts/api-server/dist/index.cjs`
 
 ### `lib/api-spec` (`@workspace/api-spec`)
 
