@@ -398,10 +398,20 @@ export default function Chat() {
               </div>
 
               {/* Nav items */}
-              <div className="px-2 pt-2 pb-1">
-                {NAV_ITEMS.map(item => (
+              <div className="px-2 pt-3 pb-1">
+                <button
+                  onClick={toggleMenu}
+                  className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-black/8 transition-colors mb-0.5"
+                >
+                  <span className="text-[10px] font-bold text-black/50 uppercase tracking-wider">メニュー</span>
+                  <ChevronDown
+                    className="w-4 h-4 text-black/50"
+                    style={{ transform: menuOpen ? "rotate(0deg)" : "rotate(-90deg)", transition: "transform 0.2s" }}
+                  />
+                </button>
+                {menuOpen && NAV_ITEMS.map(item => (
                   <Link key={item.href + item.label} href={item.href}>
-                    <button className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-colors ${item.href === "/chat" ? "text-black bg-black/6 font-medium" : "text-black/60 hover:text-black hover:bg-black/6"}`}>
+                    <button className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-black/60 hover:text-black hover:bg-black/6 transition-colors">
                       <item.icon className="w-4 h-4 flex-shrink-0" />
                       {item.label}
                     </button>
