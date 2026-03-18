@@ -101,16 +101,11 @@ function AppCard({ app, onClick, onOpen }: { app: AppItem; onClick: () => void; 
   );
 }
 
-function AppDetailPanel({ app, onClose }: { app: AppItem; onClose: () => void }) {
+function AppDetailPanelInner({ app, onClose }: { app: AppItem; onClose: () => void }) {
   const catLabel: Record<string, string> = { app: "アプリ", game: "ゲーム", tool: "ツール" };
   return (
-    <motion.div
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: 20 }}
-      className="w-72 flex-shrink-0 border-l border-black/6 bg-[#fafafa] flex flex-col overflow-hidden"
-    >
-      <div className="flex items-center justify-between px-4 py-3 border-b border-black/6">
+    <>
+      <div className="flex items-center justify-between px-4 py-3 border-b border-black/6 flex-shrink-0">
         <span className="text-sm font-semibold text-black">詳細</span>
         <button onClick={onClose} className="w-6 h-6 flex items-center justify-center rounded-lg text-black/30 hover:text-black hover:bg-black/8 transition-colors text-lg">×</button>
       </div>
@@ -166,7 +161,42 @@ function AppDetailPanel({ app, onClose }: { app: AppItem; onClose: () => void })
           </a>
         )}
       </div>
-    </motion.div>
+    </>
+  );
+}
+
+function AppDetailPanel({ app, onClose }: { app: AppItem; onClose: () => void }) {
+  return (
+    <>
+      {/* デスクトップ: サイドパネル */}
+      <motion.div
+        initial={{ opacity: 0, x: 20 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={{ opacity: 0, x: 20 }}
+        className="hidden md:flex w-72 flex-shrink-0 border-l border-black/6 bg-[#fafafa] flex-col overflow-hidden"
+      >
+        <AppDetailPanelInner app={app} onClose={onClose} />
+      </motion.div>
+
+      {/* モバイル: ボトムシート */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="md:hidden fixed inset-0 bg-black/30 z-40"
+        onClick={onClose}
+      />
+      <motion.div
+        initial={{ y: "100%" }}
+        animate={{ y: 0 }}
+        exit={{ y: "100%" }}
+        transition={{ type: "spring", damping: 30, stiffness: 300 }}
+        className="md:hidden fixed inset-x-0 bottom-0 z-50 bg-white rounded-t-2xl flex flex-col max-h-[80vh] overflow-hidden shadow-2xl"
+      >
+        <div className="w-10 h-1 bg-black/15 rounded-full mx-auto mt-3 mb-1 flex-shrink-0" />
+        <AppDetailPanelInner app={app} onClose={onClose} />
+      </motion.div>
+    </>
   );
 }
 

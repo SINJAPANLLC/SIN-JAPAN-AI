@@ -58,15 +58,15 @@ function SelectRow({ label, description, value, options, onChange }: {
   onChange: (v: string) => void;
 }) {
   return (
-    <div className="flex items-center justify-between py-4 border-b border-black/6 last:border-0">
-      <div>
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 py-4 border-b border-black/6 last:border-0">
+      <div className="flex-1 min-w-0">
         <p className="text-sm text-black">{label}</p>
-        {description && <p className="text-xs text-black/35 mt-0.5">{description}</p>}
+        {description && <p className="text-xs text-black/35 mt-0.5 leading-relaxed">{description}</p>}
       </div>
       <select
         value={value}
         onChange={e => onChange(e.target.value)}
-        className="text-sm text-black/60 border border-black/12 rounded-xl px-3 py-1.5 outline-none focus:border-black/40 transition-colors bg-white cursor-pointer"
+        className="text-sm text-black/60 border border-black/12 rounded-xl px-3 py-1.5 outline-none focus:border-black/40 transition-colors bg-white cursor-pointer self-start sm:self-auto flex-shrink-0"
       >
         {options.map(o => (
           <option key={o.value} value={o.value}>{o.label}</option>
@@ -278,9 +278,31 @@ export default function Settings() {
           <p className="text-sm text-black/40">アカウント・プライバシー・カスタマイズの管理</p>
         </div>
 
+        {/* モバイル: 横スクロールタブ */}
+        <div className="md:hidden mb-5 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+          <div className="flex gap-2 pb-1">
+            {CATEGORIES.map(cat => {
+              const Icon = cat.icon;
+              const active = activeTab === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => setActiveTab(cat.id)}
+                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium whitespace-nowrap flex-shrink-0 transition-colors ${
+                    active ? "bg-black text-white" : "bg-black/6 text-black/55 hover:bg-black/10"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="flex gap-6">
-          {/* 左カテゴリナビ */}
-          <nav className="w-48 flex-shrink-0">
+          {/* 左カテゴリナビ（デスクトップのみ） */}
+          <nav className="hidden md:block w-44 flex-shrink-0">
             <ul className="space-y-0.5">
               {CATEGORIES.map(cat => {
                 const Icon = cat.icon;
