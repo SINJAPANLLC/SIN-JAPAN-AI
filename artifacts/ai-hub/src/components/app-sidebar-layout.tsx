@@ -89,7 +89,6 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
 
   const isMobile = useIsMobile();
   const badge = roleBadge(user?.role);
-  const isChatPage = location === "/chat" || location.startsWith("/chat") || location === "/agents" || location.startsWith("/agents");
 
   return (
     <div className="flex h-screen bg-white overflow-hidden">
@@ -126,7 +125,6 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
                 </button>
               </div>
 
-              {isChatPage && (
               <div className="px-2 py-1 space-y-1 flex-shrink-0">
                 <button
                   onClick={() => setLocation("/chat")}
@@ -146,7 +144,6 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
                   />
                 </div>
               </div>
-              )}
 
               <div className="px-2 pt-3 pb-1 flex-shrink-0">
                 <button
