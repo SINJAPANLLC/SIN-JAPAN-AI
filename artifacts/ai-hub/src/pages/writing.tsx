@@ -99,8 +99,8 @@ export default function WritingPage() {
 
   useEffect(() => {
     if (textModels.length > 0 && !selectedModelId) {
-      const preferred = textModels.find((m: any) => m.modelKey === "anthropic/claude-3.7-sonnet")
-        ?? textModels.find((m: any) => m.modelKey === "anthropic/claude-3.5-sonnet")
+      const preferred = textModels.find((m: any) => m.name === "Claude 3.7 Sonnet")
+        ?? textModels.find((m: any) => m.name === "Claude 3.5 Sonnet")
         ?? textModels.find((m: any) => m.name === "GPT-4o")
         ?? textModels[0];
       setSelectedModelId(preferred.id.toString());

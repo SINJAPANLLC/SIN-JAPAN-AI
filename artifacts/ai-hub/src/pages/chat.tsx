@@ -255,8 +255,8 @@ export default function Chat() {
   const [selectedModelId, setSelectedModelId] = useState<string>("");
 
   const getDefaultModelId = (models: typeof availableModels) => {
-    const preferred = models.find(m => m.modelKey === "anthropic/claude-3.7-sonnet")
-      ?? models.find(m => m.modelKey === "anthropic/claude-3.5-sonnet")
+    const preferred = models.find(m => m.name === "Claude 3.7 Sonnet")
+      ?? models.find(m => m.name === "Claude 3.5 Sonnet")
       ?? models.find(m => m.name === "GPT-4o")
       ?? models[0];
     return preferred?.id.toString() ?? "";
