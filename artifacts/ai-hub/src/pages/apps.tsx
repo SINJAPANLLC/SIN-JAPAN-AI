@@ -336,9 +336,9 @@ export default function AppsPage() {
                 <p className="text-sm font-medium text-black/40 mb-1">
                   {query ? "該当するアイテムが見つかりません" : "まだアイテムがありません"}
                 </p>
-                <p className="text-xs text-black/25">
-                  {query ? "別のキーワードで検索してみてください" : "管理者ダッシュボードからアイテムを追加できます"}
-                </p>
+                {query && (
+                  <p className="text-xs text-black/25">別のキーワードで検索してみてください</p>
+                )}
               </div>
             ) : (
               <div className="space-y-6">
