@@ -46,9 +46,10 @@ interface AppSidebarLayoutProps {
   headerLeft?: ReactNode;
   headerRight?: ReactNode;
   historySlot?: ReactNode;
+  topSlot?: ReactNode;
 }
 
-export function AppSidebarLayout({ children, headerLeft, headerRight, historySlot }: AppSidebarLayoutProps) {
+export function AppSidebarLayout({ children, headerLeft, headerRight, historySlot, topSlot }: AppSidebarLayoutProps) {
   const { user, logout, isAuthenticated } = useAuth();
   const [location, setLocation] = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== "undefined" ? window.innerWidth >= 768 : true);
@@ -126,7 +127,11 @@ export function AppSidebarLayout({ children, headerLeft, headerRight, historySlo
                 </button>
               </div>
 
-              {!historySlot && (
+              {topSlot ? (
+                <div className="px-2 py-1 flex-shrink-0">
+                  {topSlot}
+                </div>
+              ) : !historySlot && (
                 <div className="px-2 py-1 space-y-1 flex-shrink-0">
                   <button
                     onClick={() => setLocation("/chat")}
