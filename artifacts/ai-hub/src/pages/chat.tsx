@@ -260,8 +260,11 @@ export default function Chat() {
     } else if (requestedModelId) {
       setSelectedModelId(requestedModelId);
     } else if (availableModels.length > 0 && !selectedModelId) {
-      const gpt4o = availableModels.find(m => m.name === "GPT-4o") ?? availableModels[0];
-      setSelectedModelId(gpt4o.id.toString());
+      const preferred = availableModels.find(m => m.modelKey === "anthropic/claude-3.7-sonnet")
+        ?? availableModels.find(m => m.modelKey === "anthropic/claude-3.5-sonnet")
+        ?? availableModels.find(m => m.name === "GPT-4o")
+        ?? availableModels[0];
+      setSelectedModelId(preferred.id.toString());
     }
   }, [activeConversation, availableModels, requestedModelId]);
 

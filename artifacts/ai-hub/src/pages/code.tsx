@@ -162,8 +162,11 @@ export default function CodePage() {
 
   useEffect(() => {
     if (textModels.length > 0 && !selectedModelId) {
-      const gpt4o = textModels.find((m: any) => m.name === "GPT-4o") ?? textModels[0];
-      setSelectedModelId(gpt4o.id.toString());
+      const preferred = textModels.find((m: any) => m.modelKey === "anthropic/claude-3.7-sonnet")
+        ?? textModels.find((m: any) => m.modelKey === "anthropic/claude-3.5-sonnet")
+        ?? textModels.find((m: any) => m.name === "GPT-4o")
+        ?? textModels[0];
+      setSelectedModelId(preferred.id.toString());
     }
   }, [textModels.length]);
   useEffect(() => {
