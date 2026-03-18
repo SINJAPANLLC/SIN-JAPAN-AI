@@ -10,7 +10,7 @@ import {
 } from "@workspace/api-client-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
-  Bot, Plus, Loader2, PenSquare, Search,
+  Bot, Plus, Loader2, PenSquare, Search, LayoutGrid,
   Image, Video, Mic,  Code2,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
   Settings, HelpCircle, Menu, ChevronDown, ArrowUp, Download,
@@ -47,6 +47,7 @@ const NAV_ITEMS = [
   { label: "音声",         icon: Mic,           href: "/audio" },
   { label: "コード",       icon: Code2,         href: "/code" },
   { label: "エージェント", icon: Bot,           href: "/agents" },
+  { label: "アプリ",       icon: LayoutGrid,    href: "/apps" },
 ];
 
 type ChatMsg = { role: string; content: string; ts: number; jobId?: number };

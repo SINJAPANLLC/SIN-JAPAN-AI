@@ -12,7 +12,7 @@ import {
 } from "@workspace/api-client-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
-  Bot, Plus, Loader2, PenSquare,
+  Bot, Plus, Loader2, PenSquare, LayoutGrid,
   Search, Image, Video, Mic,  Code2,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
   Settings, HelpCircle, Menu, ChevronDown, X, ArrowUp,
@@ -75,6 +75,7 @@ const NAV_ITEMS = [
   { label: "音声",         icon: Mic,           href: "/audio" },
   { label: "コード",       icon: Code2,         href: "/code" },
   { label: "エージェント", icon: Bot,           href: "/agents" },
+  { label: "アプリ",       icon: LayoutGrid,    href: "/apps" },
 ];
 
 

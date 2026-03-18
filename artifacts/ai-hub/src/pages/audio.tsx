@@ -11,7 +11,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Bot, Plus, Loader2, PenSquare, Search,
-  Image, Video, Mic,  Code2,
+  Image, Video, Mic,  Code2, LayoutGrid,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
   Settings, HelpCircle, Menu, ChevronDown, ArrowUp, Download,
   User as UserIcon, Music, Volume2, MoreHorizontal, Trash2, Pin, PinOff, Pencil, Share2, Check,
@@ -45,6 +45,7 @@ const NAV_ITEMS = [
   { label: "音声",         icon: Mic,           href: "/audio" },
   { label: "コード",       icon: Code2,         href: "/code" },
   { label: "エージェント", icon: Bot,           href: "/agents" },
+  { label: "アプリ",       icon: LayoutGrid,    href: "/apps" },
 ];
 
 function speakText(text: string) {

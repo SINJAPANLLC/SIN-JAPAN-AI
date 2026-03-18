@@ -13,7 +13,7 @@ import {
 } from "@workspace/api-client-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
-  Bot, Plus, Loader2, PenSquare, Search,
+  Bot, Plus, Loader2, PenSquare, Search, LayoutGrid,
   Image, Video, Mic, FileText, Code2,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
   Settings, HelpCircle, Menu, ChevronDown, X, ArrowUp,
@@ -47,6 +47,7 @@ const NAV_ITEMS = [
   { label: "文章",         icon: FileText,       href: "/writing" },
   { label: "コード",       icon: Code2,         href: "/code" },
   { label: "エージェント", icon: Bot,           href: "/agents" },
+  { label: "アプリ",       icon: LayoutGrid,    href: "/apps" },
 ];
 
 function downloadText(text: string, filename: string) {

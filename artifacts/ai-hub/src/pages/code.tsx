@@ -17,7 +17,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Bot, Plus, Loader2, PenSquare, Search,
-  Image, Video, Mic, Code2,
+  Image, Video, Mic, Code2, LayoutGrid,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
   Settings, HelpCircle, Menu, ChevronDown, X, ArrowUp,
   User as UserIcon, Download, Copy, Monitor, RefreshCw,
@@ -54,6 +54,7 @@ const NAV_ITEMS = [
   { label: "音声",         icon: Mic,           href: "/audio" },
   { label: "コード",       icon: Code2,         href: "/code" },
   { label: "エージェント", icon: Bot,           href: "/agents" },
+  { label: "アプリ",       icon: LayoutGrid,    href: "/apps" },
 ];
 
 function downloadText(text: string, filename: string) {

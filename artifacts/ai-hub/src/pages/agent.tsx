@@ -16,7 +16,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Bot, Plus, Loader2, PenSquare, Search,
-  Image, Video, Mic, Code2,
+  Image, Video, Mic, Code2, LayoutGrid,
   MessageSquare, Zap, LayoutDashboard, LogOut, CreditCard,
   Settings, HelpCircle, Menu, ChevronDown, ArrowUp,
   User as UserIcon, ChevronRight, Copy, Check, Share2,
@@ -34,6 +34,7 @@ const NAV_ITEMS = [
   { label: "音声",         icon: Mic,           href: "/audio" },
   { label: "コード",       icon: Code2,         href: "/code" },
   { label: "エージェント", icon: Bot,           href: "/agents" },
+  { label: "アプリ",       icon: LayoutGrid,    href: "/apps" },
 ];
 
 function roleBadge(role?: string) {
