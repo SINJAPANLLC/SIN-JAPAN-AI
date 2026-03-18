@@ -3,7 +3,7 @@ import { db, generationJobsTable, aiModelsTable, categoriesTable, providersTable
 import { eq, and, desc } from "drizzle-orm";
 import { requireAuth } from "../lib/auth.js";
 import { deductCredits } from "../lib/credits.js";
-import { openrouter, DEFAULT_MODEL } from "../lib/ai-client.js";
+import { openrouter, DEFAULT_MODEL, getTextClient } from "../lib/ai-client.js";
 import { createFalClient } from "@fal-ai/client";
 import { ElevenLabsClient } from "elevenlabs";
 
@@ -283,8 +283,9 @@ router.post("/generation", requireAuth, async (req, res): Promise<void> => {
       };
       const systemPrompt = systemPrompts[type] ?? systemPrompts["text"];
 
-      const completion = await openrouter.chat.completions.create({
-        model: modelKey,
+      const { client: aiClient, key: aiModelKey } = getTextClient(modelKey);
+      const completion = await aiClient.chat.completions.create({
+        model: aiModelKey,
         max_tokens: 4096,
         messages: [
           { role: "system", content: systemPrompt },

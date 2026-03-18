@@ -3,7 +3,7 @@ import { db, conversationsTable, messagesTable, aiModelsTable, agentsTable, cate
 import { eq, and, desc, count } from "drizzle-orm";
 import { requireAuth } from "../lib/auth.js";
 import { deductCredits } from "../lib/credits.js";
-import { openrouter, DEFAULT_MODEL } from "../lib/ai-client.js";
+import { openrouter, DEFAULT_MODEL, getTextClient } from "../lib/ai-client.js";
 import { TOOL_CATALOG, executeTool, type ToolDefinition } from "../lib/tools.js";
 import type OpenAI from "openai";
 
@@ -236,8 +236,9 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req, 
       const MAX_LOOPS = 5;
 
       for (let i = 0; i < MAX_LOOPS; i++) {
-        const completion = await openrouter.chat.completions.create({
-          model: modelKey,
+        const { client: aiClient, key: aiModelKey } = getTextClient(modelKey);
+        const completion = await aiClient.chat.completions.create({
+          model: aiModelKey,
           max_tokens: 8192,
           messages: loopMessages,
           tools: agentTools,
@@ -291,8 +292,9 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req, 
       if (!aiResponse) aiResponse = "（最大ループ回数に達しました）";
     } else {
       // ── 通常のチャット ────────────────────────────────────────────────
-      const completion = await openrouter.chat.completions.create({
-        model: modelKey,
+      const { client: aiClient2, key: aiModelKey2 } = getTextClient(modelKey);
+      const completion = await aiClient2.chat.completions.create({
+        model: aiModelKey2,
         max_tokens: 8192,
         messages: chatMessages,
       });
