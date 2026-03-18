@@ -323,7 +323,7 @@ export default function Settings() {
                       type="text"
                       value={personaText.nickname}
                       onChange={e => setPersonaText(p => ({ ...p, nickname: e.target.value }))}
-                      placeholder="例：田中様、山田さん"
+                      placeholder=""
                       className="w-full rounded-xl border border-black/12 px-4 py-3 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 bg-white"
                     />
                   </div>
@@ -335,7 +335,7 @@ export default function Settings() {
                     <textarea
                       value={personaText.occupation}
                       onChange={e => setPersonaText(p => ({ ...p, occupation: e.target.value }))}
-                      placeholder="例：フリーランスエンジニア、スタートアップ経営者、マーケター"
+                      placeholder=""
                       rows={3}
                       className="w-full rounded-xl border border-black/12 px-4 py-3 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 bg-white resize-none"
                     />
@@ -348,7 +348,7 @@ export default function Settings() {
                     <textarea
                       value={personaText.aboutYou}
                       onChange={e => setPersonaText(p => ({ ...p, aboutYou: e.target.value }))}
-                      placeholder="例：日本とフィリピンを拠点に法人設立支援や物流マッチングを展開。金融・心理・法制度の統合思考を重視しています。"
+                      placeholder=""
                       rows={6}
                       className="w-full rounded-xl border border-black/12 px-4 py-3 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 bg-white resize-none leading-relaxed"
                     />
@@ -362,12 +362,7 @@ export default function Settings() {
                     <textarea
                       value={personaText.customInstructions}
                       onChange={e => setPersonaText(p => ({ ...p, customInstructions: e.target.value }))}
-                      placeholder={`例：
-抽象論より実務レベルの回答を構造的に提示してください。
-・複数選択肢の提示（メリット・デメリット・リスクを比較）
-・感情排除・ドライな判断補助
-・制度・心理・財務を統合した視点で回答
-・センシティブな話題にも合法性・制度背景を明示した上で最大限出力`}
+                      placeholder=""
                       rows={10}
                       className="w-full rounded-xl border border-black/12 px-4 py-3 text-sm outline-none focus:border-black/40 transition-colors placeholder:text-black/25 bg-white resize-none leading-relaxed"
                     />
