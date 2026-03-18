@@ -139,26 +139,103 @@ export default function Settings() {
 
   const [passwords, setPasswords] = useState({ current: "", next: "", confirm: "" });
   const [isChangingPw, setIsChangingPw] = useState(false);
+  const [isDeletingChats, setIsDeletingChats] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  const apiCall = async (path: string, options?: RequestInit) => {
+    const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
+    const token = (() => { try { return localStorage.getItem("token"); } catch { return null; } })();
+    return fetch(`${baseUrl}${path}`, {
+      ...options,
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options?.headers || {}) },
+    });
+  };
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
     if (passwords.next !== passwords.confirm) {
-      toast({ title: "新しいパスワードが一致しません", variant: "destructive" });
-      return;
+      toast({ title: "新しいパスワードが一致しません", variant: "destructive" }); return;
+    }
+    if (passwords.next.length < 8) {
+      toast({ title: "新しいパスワードは8文字以上にしてください", variant: "destructive" }); return;
     }
     setIsChangingPw(true);
-    await new Promise(r => setTimeout(r, 1000));
-    setIsChangingPw(false);
-    setPasswords({ current: "", next: "", confirm: "" });
-    toast({ title: "パスワードを変更しました" });
+    try {
+      const res = await apiCall("/api/auth/change-password", {
+        method: "POST",
+        body: JSON.stringify({ currentPassword: passwords.current, newPassword: passwords.next }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        toast({ title: err.error || "変更に失敗しました", variant: "destructive" }); return;
+      }
+      setPasswords({ current: "", next: "", confirm: "" });
+      toast({ title: "パスワードを変更しました" });
+    } catch {
+      toast({ title: "通信エラーが発生しました", variant: "destructive" });
+    } finally {
+      setIsChangingPw(false);
+    }
   };
 
   const handleDeleteAccount = () => {
     toast({ title: "アカウント削除はサポートまでご連絡ください", description: "info@sinjapanai.com" });
   };
 
-  const handleExportData = () => {
-    toast({ title: "データのエクスポートをリクエストしました", description: "準備ができ次第メールでお送りします" });
+  const handleExportData = async () => {
+    setIsExporting(true);
+    try {
+      const [meRes, convsRes] = await Promise.all([
+        apiCall("/api/users/me"),
+        apiCall("/api/conversations"),
+      ]);
+      const me = await meRes.json();
+      const convs = await convsRes.json();
+
+      // 各会話のメッセージを取得
+      const convDetails = await Promise.all(
+        (convs || []).slice(0, 50).map(async (c: any) => {
+          const msgRes = await apiCall(`/api/conversations/${c.id}/messages`);
+          const messages = await msgRes.json();
+          return { ...c, messages };
+        })
+      );
+
+      const exportData = {
+        exportedAt: new Date().toISOString(),
+        user: { id: me.id, name: me.name, email: me.email, createdAt: me.createdAt },
+        conversations: convDetails,
+      };
+
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `sinjapanai_export_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast({ title: "エクスポートが完了しました" });
+    } catch {
+      toast({ title: "エクスポートに失敗しました", variant: "destructive" });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleDeleteAllChats = async () => {
+    setIsDeletingChats(true);
+    try {
+      const res = await apiCall("/api/conversations", { method: "DELETE" });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setShowDeleteConfirm(false);
+      toast({ title: `${data.deleted}件のチャットを削除しました` });
+    } catch {
+      toast({ title: "削除に失敗しました", variant: "destructive" });
+    } finally {
+      setIsDeletingChats(false);
+    }
   };
 
   const handlePersonaSave = async () => {
@@ -398,6 +475,7 @@ export default function Settings() {
 
             {/* データコントロール */}
             {activeTab === "data" && (
+              <>
               <div>
                 <h2 className="text-base font-bold text-black mb-5">データコントロール</h2>
                 <div className="space-y-4">
@@ -418,22 +496,23 @@ export default function Settings() {
                   <div className="rounded-2xl border border-black/8 px-6">
                     <SettingRow
                       label="データをエクスポート"
-                      description="チャット履歴・アカウント情報をダウンロードします。"
+                      description="チャット履歴・アカウント情報をJSONファイルでダウンロードします。"
                     >
                       <button
                         onClick={handleExportData}
-                        className="flex items-center gap-1.5 text-xs text-black/50 border border-black/12 px-3 py-1.5 rounded-xl hover:border-black/30 transition-colors"
+                        disabled={isExporting}
+                        className="flex items-center gap-1.5 text-xs text-black/50 border border-black/12 px-3 py-1.5 rounded-xl hover:border-black/30 transition-colors disabled:opacity-50"
                       >
-                        <Download className="w-3.5 h-3.5" />
-                        エクスポート
+                        {isExporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                        {isExporting ? "処理中..." : "エクスポート"}
                       </button>
                     </SettingRow>
                     <SettingRow
                       label="すべてのチャットを削除"
-                      description="保存されたすべての会話を削除します。"
+                      description="保存されたすべての会話を完全に削除します。この操作は取り消せません。"
                     >
                       <button
-                        onClick={() => toast({ title: "チャット削除はサポートまでご連絡ください", description: "info@sinjapanai.com" })}
+                        onClick={() => setShowDeleteConfirm(true)}
                         className="flex items-center gap-1.5 text-xs text-red-500 border border-red-200 px-3 py-1.5 rounded-xl hover:bg-red-50 transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -443,6 +522,34 @@ export default function Settings() {
                   </div>
                 </div>
               </div>
+
+              {/* 削除確認ダイアログ */}
+              {showDeleteConfirm && (
+                <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                  <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl">
+                    <h3 className="text-base font-bold text-black mb-2">すべてのチャットを削除</h3>
+                    <p className="text-sm text-black/55 mb-6">すべての会話履歴が完全に削除されます。この操作は取り消せません。本当によろしいですか？</p>
+                    <div className="flex gap-3">
+                      <button
+                        onClick={() => setShowDeleteConfirm(false)}
+                        disabled={isDeletingChats}
+                        className="flex-1 py-2.5 text-sm rounded-xl border border-black/12 text-black/60 hover:bg-black/4 transition-colors disabled:opacity-50"
+                      >
+                        キャンセル
+                      </button>
+                      <button
+                        onClick={handleDeleteAllChats}
+                        disabled={isDeletingChats}
+                        className="flex-1 py-2.5 text-sm rounded-xl bg-red-500 text-white hover:bg-red-600 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                      >
+                        {isDeletingChats && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                        削除する
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+              </>
             )}
 
             {/* セキュリティ */}

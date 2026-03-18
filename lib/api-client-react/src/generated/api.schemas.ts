@@ -132,6 +132,7 @@ export interface UserDetail {
 
 export interface UpdateProfileBody {
   name?: string;
+  email?: string;
   /** @nullable */
   avatarUrl?: string | null;
 }

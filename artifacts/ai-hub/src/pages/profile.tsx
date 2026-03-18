@@ -37,12 +37,14 @@ export default function Profile() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState(user?.name || "");
+  const [email, setEmail] = useState(user?.email || "");
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || "");
   const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
     if (user) {
       setName(user.name || "");
+      setEmail(user.email || "");
       setAvatarUrl(user.avatarUrl || "");
     }
   }, [user?.id]);
@@ -64,18 +66,22 @@ export default function Profile() {
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast({ title: "有効なメールアドレスを入力してください", variant: "destructive" }); return;
+    }
     try {
       await updateProfileMutation.mutateAsync({
-        data: { name, avatarUrl: avatarUrl || null }
+        data: { name, email: email || undefined, avatarUrl: avatarUrl || null }
       });
       await refetchUser();
       toast({ title: "プロフィールを更新しました" });
-    } catch {
-      toast({ title: "更新に失敗しました", variant: "destructive" });
+    } catch (err: any) {
+      const msg = err?.response?.data?.error || err?.message || "更新に失敗しました";
+      toast({ title: msg, variant: "destructive" });
     }
   };
 
-  const isChanged = name !== user?.name || avatarUrl !== (user?.avatarUrl || "");
+  const isChanged = name !== user?.name || email !== (user?.email || "") || avatarUrl !== (user?.avatarUrl || "");
 
   if (!user) return null;
 
@@ -131,9 +137,11 @@ export default function Profile() {
               <div className="border border-black/12 rounded-xl overflow-hidden">
                 <label className="block px-4 pt-3 pb-0.5 text-xs text-black/40 font-medium">メールアドレス</label>
                 <input
-                  value={user.email}
-                  disabled
-                  className="w-full px-4 pb-3 pt-0.5 text-sm text-black/40 bg-transparent outline-none cursor-not-allowed"
+                  type="email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  required
+                  className="w-full px-4 pb-3 pt-0.5 text-sm text-black bg-transparent outline-none"
                 />
               </div>
             </div>

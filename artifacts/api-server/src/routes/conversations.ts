@@ -96,6 +96,18 @@ router.delete("/conversations/:id", requireAuth, async (req, res): Promise<void>
   res.sendStatus(204);
 });
 
+// 全会話を削除
+router.delete("/conversations", requireAuth, async (req, res): Promise<void> => {
+  const user = (req as any).user;
+  const convs = await db.select({ id: conversationsTable.id }).from(conversationsTable)
+    .where(eq(conversationsTable.userId, user.id));
+  for (const c of convs) {
+    await db.delete(messagesTable).where(eq(messagesTable.conversationId, c.id));
+  }
+  await db.delete(conversationsTable).where(eq(conversationsTable.userId, user.id));
+  res.json({ deleted: convs.length });
+});
+
 // Messages
 router.get("/conversations/:conversationId/messages", requireAuth, async (req, res): Promise<void> => {
   const user = (req as any).user;

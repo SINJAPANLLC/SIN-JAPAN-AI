@@ -41,14 +41,23 @@ router.get("/users/me", requireAuth, async (req, res): Promise<void> => {
 router.patch("/users/me", requireAuth, async (req, res): Promise<void> => {
   const user = (req as any).user;
   const {
-    name, avatarUrl,
+    name, avatarUrl, email,
     nickname, occupation, aboutYou, customInstructions,
     personaMemory, personaChatHistory, personaRecordHistory,
   } = req.body;
 
+  // メールアドレス変更時は重複チェック
+  if (email && email !== user.email) {
+    const [existing] = await db.select().from(usersTable).where(eq(usersTable.email, email));
+    if (existing) {
+      res.status(400).json({ error: "そのメールアドレスはすでに使用されています" }); return;
+    }
+  }
+
   const [updated] = await db.update(usersTable)
     .set({
       name: name || user.name,
+      email: email || user.email,
       avatarUrl: avatarUrl !== undefined ? avatarUrl : user.avatarUrl,
       nickname: nickname !== undefined ? nickname : user.nickname,
       occupation: occupation !== undefined ? occupation : user.occupation,

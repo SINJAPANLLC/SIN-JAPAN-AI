@@ -92,6 +92,26 @@ router.post("/auth/logout", (_req, res): void => {
   res.json({ success: true, message: "Logged out" });
 });
 
+router.post("/auth/change-password", requireAuth, async (req, res): Promise<void> => {
+  const user = (req as any).user;
+  const { currentPassword, newPassword } = req.body;
+
+  if (!currentPassword || !newPassword) {
+    res.status(400).json({ error: "currentPassword と newPassword が必要です" }); return;
+  }
+  if (newPassword.length < 8) {
+    res.status(400).json({ error: "新しいパスワードは8文字以上にしてください" }); return;
+  }
+
+  const [dbUser] = await db.select().from(usersTable).where(eq(usersTable.id, user.id));
+  if (!dbUser || dbUser.passwordHash !== hashPassword(currentPassword)) {
+    res.status(401).json({ error: "現在のパスワードが正しくありません" }); return;
+  }
+
+  await db.update(usersTable).set({ passwordHash: hashPassword(newPassword) }).where(eq(usersTable.id, user.id));
+  res.json({ success: true });
+});
+
 router.get("/auth/me", requireAuth, async (req, res): Promise<void> => {
   const user = (req as any).user;
   res.json({
