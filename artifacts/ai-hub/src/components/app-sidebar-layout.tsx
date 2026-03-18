@@ -283,8 +283,8 @@ export function AppSidebarLayout({ children, headerLeft, headerRight }: AppSideb
                       )}
                       {[
                         { href: "/profile",    icon: UserIcon,       label: "プロフィール" },
-                        { href: "/credits",    icon: Zap,           label: "クレジット" },
                         { href: "/plans",      icon: CreditCard,    label: "料金プラン" },
+                        { href: "/credits",    icon: Zap,           label: "クレジット追加" },
                         { href: "/developer",  icon: Code2,         label: "開発者" },
                         { href: "/settings",   icon: Settings,      label: "設定" },
                         { href: "/help",       icon: HelpCircle,    label: "ヘルプ" },
