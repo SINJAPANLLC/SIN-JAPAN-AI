@@ -8,7 +8,7 @@ import {
   useListGenerationJobs, useCreateGenerationJob,
   getListGenerationJobsQueryKey,
 } from "@workspace/api-client-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Bot, Plus, Loader2, PenSquare, Search, LayoutGrid,
   Image, Video, Mic,  Code2,
@@ -411,7 +411,7 @@ export default function VideoGen() {
               </div>
               <div className="flex-shrink-0 px-2 pb-3 pt-2 border-t border-black/6 mt-auto relative">
                 <button onClick={() => setShowUserMenu(!showUserMenu)} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-black/6 transition-colors">
-                  <Avatar className="w-7 h-7 border border-black/10"><AvatarFallback className="bg-black/10 text-xs font-bold">{user?.name?.charAt(0).toUpperCase() || "U"}</AvatarFallback></Avatar>
+                  <Avatar className="w-7 h-7 border border-black/10"><AvatarImage src={user?.avatarUrl || undefined} /><AvatarFallback className="bg-black/10 text-xs font-bold">{user?.name?.charAt(0).toUpperCase() || "U"}</AvatarFallback></Avatar>
                   <div className="flex-1 min-w-0 text-left"><p className="text-sm font-medium text-black truncate">{user?.name || "ユーザー"}</p></div>
                   <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${badge.cls}`}>{badge.label}</span>
                 </button>
@@ -472,7 +472,7 @@ export default function VideoGen() {
                           <div className="flex flex-col items-end gap-1 max-w-[80%]">
                             <div className="flex items-center gap-1.5">
                               <span className="text-xs text-black/25">{format(new Date(msg.ts), "H:mm", { locale: ja })}</span>
-                              <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0"><AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback></Avatar>
+                              <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0"><AvatarImage src={user?.avatarUrl || undefined} /><AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback></Avatar>
                             </div>
                             <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm bg-black/8 text-black/80 leading-relaxed">{msg.content}</div>
                           </div>
@@ -528,7 +528,7 @@ export default function VideoGen() {
                         <div className="flex flex-col items-end gap-1 max-w-[80%]">
                           <div className="flex items-center gap-1.5">
                             <span className="text-xs text-black/25">{format(new Date(job.createdAt), "H:mm", { locale: ja })}</span>
-                            <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0"><AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback></Avatar>
+                            <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0"><AvatarImage src={user?.avatarUrl || undefined} /><AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback></Avatar>
                           </div>
                           <div className="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm bg-black/8 text-black/80 leading-relaxed">{job.prompt}</div>
                         </div>

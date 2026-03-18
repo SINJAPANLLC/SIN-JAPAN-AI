@@ -10,7 +10,7 @@ import {
   useCreateGenerationJob,
   getListGenerationJobsQueryKey,
 } from "@workspace/api-client-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Bot, Plus, Loader2, PenSquare, LayoutGrid,
   Search, Image, Video, Mic,  Code2,
@@ -671,6 +671,7 @@ export default function ImageGen() {
                     className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-black/6 transition-colors"
                   >
                     <Avatar className="w-7 h-7 border border-black/10">
+                      <AvatarImage src={user?.avatarUrl || undefined} />
                       <AvatarFallback className="bg-black/10 text-black text-xs font-bold">
                         {user?.name?.charAt(0).toUpperCase() || "U"}
                       </AvatarFallback>
@@ -831,6 +832,7 @@ export default function ImageGen() {
                                 <div className="flex items-center gap-1.5">
                                   <span className="text-xs text-black/25">{format(new Date(m.timestamp), "H:mm", { locale: ja })}</span>
                                   <Avatar className="w-5 h-5 border border-black/10 flex-shrink-0">
+                                    <AvatarImage src={user?.avatarUrl || undefined} />
                                     <AvatarFallback className="bg-black/8 text-black text-[9px] font-bold">{user?.name?.charAt(0) || "U"}</AvatarFallback>
                                   </Avatar>
                                 </div>
