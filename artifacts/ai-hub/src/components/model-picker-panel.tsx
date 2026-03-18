@@ -2,19 +2,21 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Search, X, ChevronDown } from "lucide-react";
 
+function toImgSrc(url: string | undefined | null): string | null {
+  if (!url) return null;
+  if (url.startsWith("http")) return url;
+  return import.meta.env.BASE_URL + url.replace(/^\/+/, "");
+}
+
 function ModelIcon({ model }: { model: any }) {
   const [imgFailed, setImgFailed] = useState(false);
-  const iconSrc = model.thumbnailUrl
-    ? model.thumbnailUrl.startsWith("http")
-      ? model.thumbnailUrl
-      : import.meta.env.BASE_URL + model.thumbnailUrl
-    : null;
+  const iconSrc = toImgSrc(model.thumbnailUrl);
   if (iconSrc && !imgFailed) {
     return (
       <img
         src={iconSrc}
         alt={model.name}
-        className="w-full h-full object-cover mix-blend-multiply"
+        className="w-full h-full object-contain p-1"
         onError={() => setImgFailed(true)}
       />
     );
@@ -29,17 +31,13 @@ function ModelIcon({ model }: { model: any }) {
 
 function SmallModelIcon({ model }: { model: any }) {
   const [imgFailed, setImgFailed] = useState(false);
-  const iconSrc = model.thumbnailUrl
-    ? model.thumbnailUrl.startsWith("http")
-      ? model.thumbnailUrl
-      : import.meta.env.BASE_URL + model.thumbnailUrl
-    : null;
+  const iconSrc = toImgSrc(model.thumbnailUrl);
   if (iconSrc && !imgFailed) {
     return (
       <img
         src={iconSrc}
         alt={model.name}
-        className="w-full h-full object-cover mix-blend-multiply"
+        className="w-full h-full object-contain p-0.5"
         onError={() => setImgFailed(true)}
       />
     );

@@ -106,11 +106,18 @@ function getCompany(model: any): string {
   return "Other";
 }
 
+function toSrc(url: string): string {
+  if (!url) return FALLBACK_ICON;
+  if (url.startsWith("http")) return url;
+  const clean = url.replace(/^\/+/, "");
+  return import.meta.env.BASE_URL + clean;
+}
+
 function getCompanyLogo(models: any[]): string {
   const m = models.find(m => m.thumbnailUrl || m.thumbnail_url);
   if (!m) return FALLBACK_ICON;
   const url = m.thumbnailUrl || m.thumbnail_url || "";
-  return url.startsWith("http") ? url : import.meta.env.BASE_URL + url;
+  return toSrc(url);
 }
 
 function AppIcon({ model }: { model: any }) {
@@ -119,14 +126,14 @@ function AppIcon({ model }: { model: any }) {
 
   const thumbUrl = model.thumbnailUrl || model.thumbnail_url || "";
   const rawSrc = (thumbUrl && !imgFailed) ? thumbUrl : FALLBACK_ICON;
-  const src = rawSrc.startsWith("http") ? rawSrc : import.meta.env.BASE_URL + rawSrc;
+  const src = toSrc(rawSrc);
 
   if (!fallbackFailed) {
     return (
       <img
         src={src}
         alt={model.name}
-        className="w-full h-full object-cover mix-blend-multiply"
+        className="w-full h-full object-contain p-1"
         onError={() => {
           if (thumbUrl && !imgFailed) setImgFailed(true);
           else setFallbackFailed(true);
@@ -153,7 +160,7 @@ function CompanyBlock({ company, models, modelHref }: { company: string; models:
           <img
             src={logoSrc}
             alt={company}
-            className="w-full h-full object-contain mix-blend-multiply p-[2px]"
+            className="w-full h-full object-contain p-[2px]"
             onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
           />
         </div>
