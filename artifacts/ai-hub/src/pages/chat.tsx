@@ -254,19 +254,24 @@ export default function Chat() {
 
   const [selectedModelId, setSelectedModelId] = useState<string>("");
 
+  const getDefaultModelId = (models: typeof availableModels) => {
+    const preferred = models.find(m => m.modelKey === "anthropic/claude-3.7-sonnet")
+      ?? models.find(m => m.modelKey === "anthropic/claude-3.5-sonnet")
+      ?? models.find(m => m.name === "GPT-4o")
+      ?? models[0];
+    return preferred?.id.toString() ?? "";
+  };
+
   useEffect(() => {
     if (activeConversation?.aiModelId) {
       setSelectedModelId(activeConversation.aiModelId.toString());
     } else if (requestedModelId) {
       setSelectedModelId(requestedModelId);
-    } else if (availableModels.length > 0 && !selectedModelId) {
-      const preferred = availableModels.find(m => m.modelKey === "anthropic/claude-3.7-sonnet")
-        ?? availableModels.find(m => m.modelKey === "anthropic/claude-3.5-sonnet")
-        ?? availableModels.find(m => m.name === "GPT-4o")
-        ?? availableModels[0];
-      setSelectedModelId(preferred.id.toString());
+    } else if (availableModels.length > 0) {
+      // 新規チャット（conversationなし）の場合は必ずデフォルトモデルに戻す
+      setSelectedModelId(getDefaultModelId(availableModels));
     }
-  }, [activeConversation, availableModels, requestedModelId]);
+  }, [activeConversationId, activeConversation, availableModels, requestedModelId]);
 
   useEffect(() => {
     if (scrollRef.current) {
